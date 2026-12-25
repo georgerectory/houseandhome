@@ -1,0 +1,73 @@
+# app/ - how it fits together
+
+No build step: what is here is what the browser runs. One page, hash
+routes, one 10 KB library (`vendor/ui.js`: Preact, hooks, htm, signals).
+
+## Layers
+
+| Folder | Is | May import |
+|---|---|---|
+| `kernel/` | the house: vocabulary, commands, rules, history, places, time | nothing |
+| `sim/` | an invented household living in a drawn house | kernel |
+| `engine/` | the tested sums: budget, priority, roadmap, takeoff, Road Ahead, Marketplace, building model | engine, vendor |
+| `domain/` | household sums: chores, shopping, recipes, dates, bills, goals, energy, capture | kernel, domain |
+| `data/` | where rows come from and how they change | kernel, domain, vendor, data |
+| `ui/` | tokens, components, charts, icons | kernel, vendor |
+| `scene/` | the drawn house on a canvas | kernel, engine, vendor |
+| `home/` | the running house in this page, and asking it to do things | all above except modules |
+| `shell/` | frame, router, registry, find-or-add, words | all above |
+| `modules/<id>/` | one screen each | all above, and `modules/house/` for the drawing |
+
+`tests/unit/layers.test.mjs` holds this. Kernel, sim, engine and domain
+are pure: no DOM, no fetch, no clock of their own.
+
+## A module
+
+A line in `shell/registry.js`, an optional one-line answer in
+`shell/lines.js`, and `modules/<id>/view.js`:
+
+```js
+import { html } from '../../vendor/ui.js';
+import { Page, Section, Schedule, Row } from '../../ui/kit.js';
+export default function Bills({ route }) {           // route: { id, rest: [], query: {} }
+  return html`<${Page} title="Bills" lede="One plain sentence, or none.">...<//>`;
+}
+```
+
+- **Rows people change** (shopping, jobs, dates): `rows(table)`, `add`,
+  `patch`, `close`, `together` from `data/store.js`. Each returns
+  `{ undo }`; pass it to `say('Milk added', { undo })`. Reading `rows()`
+  while rendering subscribes.
+- **Plans rows** (projects, money, Road Ahead, Marketplace): `usePlans('house' | 'road' | 'market')`
+  from `data/plans.js`. Read only, always.
+- **The house**: `home`, `stateOf(id)`, `beat`, `minute`, `caught` from
+  `home/runtime.js`; `send`, `hold`, `open`, `scene` from `home/control.js`.
+  `caught.value < 1` means the week is still being worked out: say so.
+- **Place in the page** (tab, filter, what is open) goes in the address:
+  `setQuery({ tab: 'x' })` and `route.query.tab`; a thing of its own is
+  `#/recipes/<id>`, read from `route.rest[0]`.
+- Remembered conveniences: `data/prefs.js`. Nothing that a sum rests on.
+- Own drawing? `await styles(import.meta.url)` and a `style.css` beside
+  the view, every class starting with the module's id. Otherwise compose
+  `ui/kit.js` and write no CSS.
+- Old engines that return HTML strings (they escape for themselves) go
+  through `<${Html} of=${string} />`. Nothing else may.
+
+## How it looks and reads
+
+- A measured drawing: hairlines and rows, not cards. No shadows, no
+  boxes inside boxes, no pills around everything. One thing per screen
+  may be big.
+- Every colour and size from `ui/tokens.css`. Layout changes at 900px and
+  1040px with `min-width`; never between 600 and 800. No `100vw`, no raw
+  `vh`, no static inline style (a custom property is fine).
+- Colour means something: yellow is on, or yours to press. Red is only
+  for danger. Never colour alone.
+- Targets 44px, never under 24. Everything works by keyboard. Anything
+  dragged can also be done by pressing.
+- Words: name, state, number. British English, sentence case, no full
+  stop on a label, no exclamation, no emoji. If a line only explains the
+  screen, delete it.
+- A figure nobody has confirmed says so beside it, once, quietly. A sum
+  is never "you can afford this". Unknown is "Not known", never 0.
+- Charts from `ui/charts.js`, each with its numbers as a table.

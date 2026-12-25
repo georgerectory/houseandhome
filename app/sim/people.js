@@ -5,7 +5,7 @@
 // the same way. The plan drives everything a real household drives: the
 // lights, the kettle, the shower, the doors, the phones on the Wi-Fi.
 
-import { MIN, startOfDay, local, dateKey } from '../kernel/time.js';
+import { MIN, startOfDay, local, dateKey, BANK_HOLIDAYS } from '../kernel/time.js';
 import { between, chance } from '../kernel/rng.js';
 import { purpose } from '../kernel/places.js';
 
@@ -28,7 +28,7 @@ export function createPeople(building, people = PEOPLE) {
   function plan(person, t) {
     const key = `${person.id}|${dateKey(t)}`;
     if (plans.has(key)) return plans.get(key);
-    const { dow } = local(startOfDay(t) + 12 * 60 * MIN); const weekend = dow === 0 || dow === 6;
+    const { dow } = local(startOfDay(t) + 12 * 60 * MIN); const weekend = dow === 0 || dow === 6 || BANK_HOLIDAYS.has(dateKey(t));
     const j = (name, lo, hi) => between(lo, hi, key, name);
     const seg = []; let at = 0;
     const until = (to, where, what, extra) => { const end = Math.min(1440, Math.max(at, to)); if (end > at) seg.push({ from: at, to: end, room: where, what, ...extra }); at = end; };

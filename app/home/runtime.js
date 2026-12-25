@@ -1,0 +1,83 @@
+// runtime.js - the house, running in this page.
+//
+// One house at a time: the drawn building, the kernel over it, and
+// whatever feeds the kernel. Today that is the simulator; at home it
+// will be the hub. Screens read three things from here and nothing else:
+// a device's own signal, `beat` once a second, `minute` once a minute.
+import { signal, computed, batch } from '../vendor/ui.js';
+import { composeBuilding } from '../engine/building.js';
+import { simulate, TARIFF } from '../sim/run.js';
+import { RULES } from '../sim/defaults.js';
+import { DAY, MIN } from '../kernel/time.js';
+import { HELD, now as clock } from '../data/now.js';
+import { isActive } from '../kernel/capabilities.js';
+
+/** { name, building, sim, house, tariff, feed } or null until drawn. */
+export const home = signal(null);
+/** How much of the last week has been lived through, 0 to 1. */
+export const caught = signal(0);
+export const beat = signal(0);
+export const minute = signal(0);
+export const failed = signal(null);
+
+const states = new Map(); let timer = 0;
+/** The live state of one device. Reading it subscribes to it alone. */
+export function stateOf(id) { const s = states.get(id); return s ? s.value : null; }
+export const activeNow = (d) => d.status === 'in_use' && isActive(d, stateOf(d.id));
+/** The moment the house is at. A test can hold it still with ?at=. */
+export const clockNow = () => { void beat.value; return home.value?.sim.time() ?? clock(); };
+
+const json = async (url) => { const r = await fetch(new URL(`../../data/buildings/${url}`, import.meta.url)); if (!r.ok) throw new Error(`The drawings did not load (${r.status}).`); return r.json(); };
+
+/** Which house to draw. A real one is private and comes from the
+ *  database; this one is in the repository and is only an example. */
+export const EXAMPLE_HOUSE = { key: '48-ameysford-road', stage: 'post-extension', variant: 'post-extension--lived-in', name: 'The example house' };
+
+const RKEY = 'hh-rules'; const savedRules = () => { try { return JSON.parse(localStorage.getItem(RKEY)) ?? {}; } catch { return {}; } };
+export function setRule(id, on) { const h = home.value; const r = h.house.rules.find((x) => x.id === id); if (!r) return; r.enabled = on; const all = savedRules(); all[id] = on; try { localStorage.setItem(RKEY, JSON.stringify(all)); } catch { /* lasts as long as the page */ } home.value = { ...h }; }
+
+export async function start(which = EXAMPLE_HOUSE) {
+  stop(); failed.value = null;
+  try {
+    const [property, stage, variant] = await Promise.all([json(`${which.key}/building.json`), json(`${which.key}/stages/${which.stage}.json`), json(`${which.key}/variants/${which.variant}.json`)]);
+    const building = composeBuilding(property, stage, variant); const kept = savedRules();
+    const sim = simulate(building, { start: HELD ?? clock(), days: 8, lazy: true, overrides: { rules: RULES.map((r) => (r.id in kept ? { ...r, enabled: kept[r.id] } : r)) } });
+    states.clear(); for (const d of sim.house.devices) states.set(d.id, signal(sim.house.state(d.id)));
+    home.value = { name: which.name, building, sim, house: sim.house, graph: sim.graph, tariff: TARIFF, feed: 'simulated' }; caught.value = 0;
+    // Live through the last week a slice at a time, so the drawing is
+    // already turning while the charts fill.
+    await new Promise((done) => { const slice = () => { caught.value = sim.catchUp(caught.value < 0.02 ? 6 : 14); if (caught.value < 1) setTimeout(slice, 8); else done(); }; setTimeout(slice, 30); });
+    if (home.value?.sim !== sim) return;
+    for (const d of sim.house.devices) states.get(d.id).value = sim.house.state(d.id);
+    sim.house.subscribe((m) => { if (m.topic === 'state') { const s = states.get(m.id); if (s) s.value = m.state; } else if (m.topic === 'event') latest.value = m.event; });
+    beat.value += 1; minute.value += 1; if (HELD === null) run();
+  } catch (e) { failed.value = e.message; }
+}
+/** The newest thing that happened. */
+export const latest = signal(null);
+
+function run() {
+  clearInterval(timer); let last = 0;
+  const tick = () => { const h = home.value; if (!h) return; const now = clock(); batch(() => { h.sim.runTo(now, now - h.sim.time() > 10 * MIN ? 5 * MIN : 2 * MIN); beat.value += 1; const m = Math.floor(now / MIN); if (m !== last) { last = m; minute.value += 1; } }); };
+  timer = setInterval(() => { if (!document.hidden) tick(); }, 1000);
+}
+export function stop() { clearInterval(timer); home.value = null; caught.value = 0; }
+document.addEventListener('visibilitychange', () => { const h = home.value; if (!document.hidden && h && HELD === null && caught.value >= 1) { if (clock() - h.sim.time() > DAY) start(); else run(); } });
+
+// --- What the house says about itself, in one place --------------------
+export const devices = computed(() => home.value?.house.devices ?? []);
+export const ofKind = (...kinds) => devices.value.filter((d) => kinds.includes(d.kind));
+export const roomName = (id) => home.value?.building.rooms.find((r) => r.id === id)?.name ?? (id === 'outside' ? 'Outside' : id ?? '');
+/** Anything that needs a person now, worst first. */
+export function troubles() {
+  const h = home.value; if (!h || caught.value < 1) return []; void minute.value; void latest.value; const out = [];
+  for (const d of h.house.devices) {
+    if (d.status !== 'in_use') continue; const s = stateOf(d.id);
+    if (s.alert) out.push({ id: d.id, level: 'alarm', title: d.kind === 'smoke' ? `${d.name} sounding` : d.name.replace(/^Leak sensor, /, 'Water by the '), device: d });
+    else if (d.kind === 'fridge' && s.open) out.push({ id: d.id, level: 'warn', title: 'Fridge door open', device: d });
+    else if (d.kind === 'router' && !s.up) out.push({ id: d.id, level: 'warn', title: 'Internet down', sub: 'Everything in the house still works.', device: d });
+    else if (d.battery && s.battery <= 12) out.push({ id: d.id, level: 'info', title: `${d.name}: battery ${Math.round(s.battery)}%`, device: d });
+  }
+  if (h.sim.faults.has('boiler')) out.push({ id: 'boiler', level: 'warn', title: 'Boiler not answering', device: h.house.device('boiler') });
+  const rank = { alarm: 0, warn: 1, info: 2 }; return out.sort((a, b) => rank[a.level] - rank[b.level]);
+}

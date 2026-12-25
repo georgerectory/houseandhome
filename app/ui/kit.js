@@ -105,3 +105,8 @@ export const Seek = ({ value, onInput, label, placeholder, autofocus }) => { con
 /** Old renderers return HTML they have already escaped. This is the one
  *  place that is allowed to put it on the page. */
 export const Html = ({ of, class: c, tag = 'div' }) => html`<${tag} class=${c} dangerouslySetInnerHTML=${{ __html: of }} />`;
+
+/** A module that draws something nobody else draws keeps its own sheet:
+ *  `await styles(import.meta.url)` at the top of its view.js, and a
+ *  style.css beside it. Waits, so the page never shows unstyled. */
+export function styles(from, file = './style.css') { const href = new URL(file, from).href; const have = [...document.styleSheets].some((s) => s.href === href) || document.querySelector(`link[href="${href}"]`); if (have) return Promise.resolve(); return new Promise((done) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = done; l.onerror = done; document.head.append(l); }); }

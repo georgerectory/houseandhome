@@ -11,6 +11,7 @@ import { signal } from '../vendor/ui.js';
 import { example } from './example.js';
 import { TABLES } from './tables.js';
 import { dateKey } from '../kernel/time.js';
+import { now } from './now.js';
 
 const KEY = 'hh-example-2';
 const data = Object.fromEntries(Object.keys(TABLES).map((t) => [t, signal([])]));
@@ -23,7 +24,7 @@ let backend = null; let edits = {};
 
 export const rows = (table) => data[table].value;
 export const byId = (table, id) => rows(table).find((r) => r.id === id) ?? null;
-export const today = () => dateKey(Date.now());
+export const today = () => dateKey(now());
 export const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : `x${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`);
 
 const box = { read() { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } }, write() { try { localStorage.setItem(KEY, JSON.stringify(edits)); } catch { /* private browsing: it lasts as long as the page */ } } };

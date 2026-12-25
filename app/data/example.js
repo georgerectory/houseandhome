@@ -2,6 +2,7 @@
 // anything real is loaded. Dates are worked out from today, so it never
 // goes stale. Nobody in here exists, and every price is made up.
 import { addDays, atClock, dowOf } from '../kernel/time.js';
+import { now } from './now.js';
 import { RECIPES } from './cookbook.js';
 import { CHORES } from './chorebook.js';
 
@@ -30,8 +31,8 @@ export function example(today) {
   const pid = (name) => products.find((p) => p.name === name)?.id ?? null;
   const offer = (name, shop, price, q, label, days) => ({ id: id('o'), product_id: pid(name), shop, price, pack_qty: q, pack_label: label, seen_on: ago(days) });
   const prices = [offer('Toilet rolls', 'Amazon', 24.5, 54, '54 rolls', 9), offer('Dishwasher tablets', 'Warehouse club', 16.8, 110, '110', 12), offer('Coffee beans', 'Roaster', 42, 3000, '3 kg', 20), offer('Kitchen roll', 'Amazon', 19.9, 24, '24 rolls', 9), offer('Laundry liquid', 'Warehouse club', 17.5, 100, '100 washes', 12), offer('Olive oil', 'Warehouse club', 27, 5000, '5 litres', 30), offer('Rice', 'Grocer', 12, 10000, '10 kg', 40), offer('Chopped tomatoes', 'Supermarket', 9, 24, '24 tins', 30)];
-  const want = (name, quantity = 1, x = {}) => ({ id: id('b'), product_id: pid(name), label: name, quantity, state: 'wanted', at: Date.now() - 3600e3 * quantity, source: 'asked', added_by: 'alex', ...x });
-  const basket = [want('Spinach', 1, { added_by: 'sam' }), want('Salmon fillets'), want('Tortilla wraps'), want('Lemons', 1, { source: 'recipe' }), want('Coconut milk', 2, { source: 'recipe' }), { id: id('b'), product_id: null, label: 'Birthday card for Priya', aisle: 'Other', quantity: 1, state: 'wanted', at: Date.now() - 9e6, source: 'occasion', added_by: 'sam', price: 3 }];
+  const want = (name, quantity = 1, x = {}) => ({ id: id('b'), product_id: pid(name), label: name, quantity, state: 'wanted', at: now() - 3600e3 * quantity, source: 'asked', added_by: 'alex', ...x });
+  const basket = [want('Spinach', 1, { added_by: 'sam' }), want('Salmon fillets'), want('Tortilla wraps'), want('Lemons', 1, { source: 'recipe' }), want('Coconut milk', 2, { source: 'recipe' }), { id: id('b'), product_id: null, label: 'Birthday card for Priya', aisle: 'Other', quantity: 1, state: 'wanted', at: now() - 9e6, source: 'occasion', added_by: 'sam', price: 3 }];
   const orders = [{ id: id('ord'), shop: 'Amazon', placed_on: ago(3), status: 'placed', label: 'Hand soap and batteries', total: 15, arrives_on: on(1) }];
 
   const recipes = RECIPES.map((r) => ({ ...r, status: 'active', ingredients: r.ingredients.map(([label, quantity, unit, product, basic]) => ({ label, quantity, unit, product_id: product ? pid(product) : null, basic: !!basic })) }));
@@ -60,6 +61,6 @@ export function example(today) {
   const logins = [['Bank', 'Money', 'Password manager', true], ['Energy supplier', 'Home', 'Password manager', true], ['Council', 'Home', 'Password manager', false], ['Broadband and router', 'Home', 'Password manager, and a card in the study', true], ['Photo backup', 'Files', 'Password manager', true], ['Old email', 'Email', 'Written down, needs moving', false]].map(([service, category, where_kept, two_step]) => ({ id: id('l'), service, category, where_kept, two_step, status: 'active', reviewed_on: ago(two_step ? 40 : 300) }));
   const rec = (title, kind, x = {}) => ({ id: id('r'), title, kind, status: 'active', ...x });
   const records = [rec('Boiler', 'warranty', { device: 'boiler', starts_on: ago(700), ends_on: on(1120), notes: 'Needs a service every year to stay valid.' }), rec('Washing machine', 'warranty', { device: 'washer', starts_on: ago(330), ends_on: on(34) }), rec('Oven', 'manual', { device: 'oven' }), rec('Gas safety record', 'certificate', { ends_on: on(12) }), rec('Home insurance schedule', 'insurance', { ends_on: on(38) }), rec('Stopcock: under the kitchen sink, a quarter turn', 'where', {}), rec('Fuse board: hall cupboard, top shelf', 'where', {}), rec('Paint: hall is lime white, eggshell', 'finish', {}), rec('Wills', 'papers', { notes: 'Fire box, study.' })];
-  const inbox = [{ id: id('i'), text: 'Is the gutter over the back door meant to drip?', at: Date.now() - 86400e3, by: 'sam', status: 'open' }];
+  const inbox = [{ id: id('i'), text: 'Is the gutter over the back door meant to drip?', at: now() - 86400e3, by: 'sam', status: 'open' }];
   return { people, products, prices, basket, orders, recipes, meals, chores, chore_logs: choreLogs, events, occasions: occasionsList, gifts, cards, goals, goal_logs: goalLogs, bills, logins, records, inbox };
 }

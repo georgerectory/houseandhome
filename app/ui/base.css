@@ -97,7 +97,7 @@ input::placeholder { color: var(--ink-3); }
 .block__cell b { font-weight: 560; color: var(--ink); }
 .block__cell--name { padding-inline-start: var(--gutter); color: var(--ink); font-weight: 620; font-stretch: 108%; font-size: var(--size-m); }
 .block__cell--wide { display: none; }
-.block__fill { flex: 1; border-inline-end: 1px solid var(--rule); }
+.block__fill { flex: 1; }
 .block__cell--act { padding: 0; min-width: var(--target); justify-content: center; border-inline-end: 0; }
 
 /* Five places. A bar under the thumb; a rail beside the sheet. */
@@ -109,6 +109,7 @@ input::placeholder { color: var(--ink-3); }
 }
 .places__list { display: grid; grid-template-columns: repeat(5, 1fr); }
 .places__link {
+  width: 100%;
   display: grid; justify-items: center; align-content: center; gap: 0.15rem;
   height: var(--bar);
   font-size: 0.6875rem;
@@ -177,7 +178,7 @@ input::placeholder { color: var(--ink-3); }
   padding: var(--s5) 0 var(--s4);
 }
 .page__head h1 { flex: 1 1 14rem; }
-.page__lede { flex: 1 1 100%; order: 3; color: var(--ink-2); }
+.page__lede { flex: 1 1 100%; max-width: none; order: 3; color: var(--ink-2); }
 .page__acts { display: flex; flex-wrap: wrap; gap: var(--s2); }
 
 /* A section is titled the way a drawing is: a name and a line. */

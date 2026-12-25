@@ -1,5 +1,5 @@
 // dates.js - the diary, the days worth keeping, and the days that are free.
-import { addDays, daysBetween, dateKey, fromKey, dowOf, atClock, HOUR } from '../kernel/time.js';
+import { addDays, daysBetween, dateKey, fromKey, dowOf, atClock, BANK_HOLIDAYS, HOUR } from '../kernel/time.js';
 
 const nextOf = (month, day, today) => { const y = +today.slice(0, 4); const k = (yr) => `${yr}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`; return k(y) >= today ? k(y) : k(y + 1); };
 
@@ -23,8 +23,7 @@ export function busyHours(events, key) {
   return Math.min(12, h);
 }
 export const isWeekend = (key) => [0, 6].includes(dowOf(key));
-/** England's bank holidays, as published for these years. */
-export const BANK_HOLIDAYS = new Set(['2026-12-25', '2026-12-28', '2027-01-01', '2027-03-26', '2027-03-29', '2027-05-03', '2027-05-31', '2027-08-30', '2027-12-27', '2027-12-28', '2028-01-03', '2028-04-14', '2028-04-17', '2028-05-01', '2028-05-29', '2028-08-28', '2028-12-25', '2028-12-26']);
+export { BANK_HOLIDAYS };
 export const isFree = (key) => isWeekend(key) || BANK_HOLIDAYS.has(key);
 
 /**

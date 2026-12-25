@@ -1,0 +1,58 @@
+/* modules.css - the few shapes that belong to one place. */
+
+/* --- The drawing ---------------------------------------------------- */
+.draw { position: relative; }
+.draw__sheet { width: 100%; height: 100%; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.draw__sheet:active { cursor: grabbing; }
+.draw__turn { position: absolute; inset-block-end: 0; inset-inline-start: 0; }
+.draw--none { display: grid; place-content: center; padding: var(--s5); color: var(--ink-2); border: 1px dashed var(--rule-strong); }
+
+.hub__house .draw { height: min(56svh, 30rem); margin-inline: calc(var(--gutter) * -1); }
+.hub__house .draw__turn { inset-inline-start: calc(var(--gutter) - var(--s3)); }
+.scenes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--rule-strong); border-radius: var(--radius); margin-block: var(--s3) var(--s5); }
+.scene { display: grid; justify-items: center; align-content: center; gap: 0.25rem; min-height: 4.25rem; padding: var(--s2) 0.15rem; font-size: var(--size-s); text-align: center; line-height: 1.15; }
+.scene + .scene { border-inline-start: 1px solid var(--rule); }
+.scene:active { background: var(--press); }
+.scene[disabled] { color: var(--ink-3); }
+.costs { display: flex; flex-wrap: wrap; gap: 0 var(--s4); align-items: center; min-height: var(--target); text-decoration: none; border-block-start: 1px solid var(--rule); }
+.costs b { font-weight: 620; }
+@media (min-width: 900px) {
+  .hub { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(19rem, 1fr); gap: 0 clamp(1.5rem, 3vw, 3rem); align-items: start; }
+  .hub__house { position: sticky; top: calc(var(--target) + var(--s4)); }
+  .hub__house .draw { height: calc(100dvh - 21rem); min-height: 22rem; margin-inline: 0; }
+  .hub__house .draw__turn { inset-inline-start: 0; }
+}
+
+.layers { display: flex; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); border-block: 1px solid var(--rule-strong); }
+.layer { display: flex; align-items: center; gap: var(--s2); min-height: var(--target); padding: 0 var(--s3); font-size: 0.9375rem; color: var(--ink-2); white-space: nowrap; position: relative; }
+.layer[aria-pressed='true'] { color: var(--ink); font-weight: 620; }
+.layer[aria-pressed='true'] .icon { color: var(--tint); }
+.layer[aria-pressed='true']::after { content: ''; position: absolute; inset-inline: var(--s2); inset-block-end: -1px; height: 3px; background: var(--tint); }
+.house { position: relative; }
+.house .draw { height: min(62svh, 40rem); margin-inline: calc(var(--gutter) * -1); }
+.house .draw__turn { inset-inline-start: calc(var(--gutter) - var(--s3)); }
+.house__tools { position: absolute; inset-block-end: 0; inset-inline-end: 0; display: grid; gap: var(--s1); }
+.house__tools .btn:not([aria-pressed='true']) { background: var(--ground); }
+.house__bar .seg { justify-self: start; }
+.house__bar { display: grid; gap: var(--s2) var(--s5); padding-block: var(--s3); }
+.replay { display: grid; grid-template-columns: auto minmax(0, 1fr) 3.5rem; align-items: center; gap: var(--s2); }
+.replay__at { font-weight: 560; text-align: end; }
+.num { font-weight: 620; min-width: 1.5rem; text-align: center; }
+@media (min-width: 900px) {
+  .layers { margin-inline: 0; padding-inline: 0; }
+  .house .draw { height: calc(100dvh - 17rem); min-height: 26rem; margin-inline: 0; }
+  .house .draw__turn { inset-inline-start: 0; }
+  .house__bar { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+}
+
+/* --- Sheets, fields, the way in ------------------------------------- */
+.sheet__now { font-size: var(--size-l); font-weight: 560; margin-block: var(--s2) var(--s4); }
+.field { display: grid; gap: var(--s1); }
+.field > span { font-size: 0.9375rem; color: var(--ink-2); }
+.door { min-height: 100dvh; display: grid; place-content: center; padding: var(--s5) var(--gutter); }
+.door__card { width: min(21rem, 100%); display: grid; gap: var(--s4); }
+.door__card > .icon { width: 3rem; height: 3rem; stroke-width: 1; }
+.door__or { border-block-start: 1px solid var(--rule); padding-block-start: var(--s3); }
+.t-alarm { color: var(--alarm); }
+.t-warn { color: var(--warn); }
+@media (min-width: 900px) { .places__find { display: none; } }

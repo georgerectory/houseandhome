@@ -1,0 +1,58 @@
+// session.js - who is here, and which rows they get.
+//
+// Three modes. NONE: nothing is shown but the way in. EXAMPLE: an
+// invented household, for anyone. LIVE: signed in, and the database
+// decides what comes back. It fails closed: no session, no live rows.
+import { signal, computed } from '../vendor/ui.js';
+import { openExample, openLive, rows, whenWriteFails, source } from './store.js';
+import { TABLES } from './tables.js';
+
+const CONFIG = { url: 'https://fggexvcodgmpkxkgpxet.supabase.co', key: 'sb_publishable_8aJevWV59aW0A7KLFM4I8A_5ig6wyiG', ...(globalThis.__HH_CONFIG__ ?? {}) };
+const mem = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private browsing */ } } };
+
+export const mode = signal('starting');
+export const household = signal(null);
+/** Not everything came back: say so rather than show an empty list. */
+export const trouble = signal(null);
+const meId = signal(mem.get('hh-me'));
+export const members = computed(() => rows('people').filter((p) => p.kind === 'member' && p.status !== 'closed'));
+export const me = computed(() => members.value.find((p) => p.id === meId.value) ?? members.value[0] ?? null);
+export const iAm = (id) => { meId.value = id; mem.set('hh-me', id); };
+export const person = (id) => rows('people').find((p) => p.id === id) ?? null;
+
+let client = null;
+/** The database, or null when this page is not set up to reach one. */
+export async function database() { if (!CONFIG.url) return null; if (!client) { const { createClient } = await import('../vendor/supabase.js'); client = createClient(CONFIG.url, CONFIG.key); } return client; }
+const email = (username) => `${username.trim().toLowerCase()}@houseandhome.local`;
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => { setTimeout(() => no(new Error('No answer from the database.')), ms); })]);
+
+const toRow = (t, r) => { const out = { ...r }; for (const k of TABLES[t].times ?? []) if (out[k]) out[k] = Date.parse(out[k]); for (const k of TABLES[t].numbers ?? []) if (out[k] !== null && out[k] !== undefined) out[k] = Number(out[k]); return out; };
+const fromRow = (t, r) => { const out = {}; for (const k of TABLES[t].cols) if (k in r) out[k] = (TABLES[t].times ?? []).includes(k) && r[k] ? new Date(r[k]).toISOString() : r[k]; return out; };
+function backend(db, householdId) {
+  const must = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+  return {
+    async read(t) { const spec = TABLES[t]; const out = []; for (let from = 0; ; from += 1000) { const got = must(await within(db.from(spec.table).select(spec.nested ? `*, ${spec.nested}:${spec.nestedTable}(*)` : '*').eq('household_id', householdId).order('id').range(from, from + 999), 12000)); out.push(...got); if (got.length < 1000) break; } return out.map((r) => toRow(t, r)); },
+    async insert(t, row) { must(await within(db.from(TABLES[t].table).insert({ id: row.id, household_id: householdId, ...fromRow(t, row) }), 12000)); },
+    async update(t, id, changes) { const got = must(await within(db.from(TABLES[t].table).update(fromRow(t, changes)).eq('id', id).select('id'), 12000)); if (!got.length) throw new Error('That was not saved: you may not have the right to change it.'); },
+  };
+}
+
+async function goLive(db, user) {
+  const { data, error } = await within(db.from('household_members').select('household_id, person_id, role').eq('user_id', user.id).limit(1), 12000);
+  if (error || !data?.length) { trouble.value = error ? `The database answered with: ${error.message}` : 'This account belongs to no household.'; mode.value = 'none'; return; }
+  household.value = { id: data[0].household_id, role: data[0].role }; if (data[0].person_id) iAm(data[0].person_id);
+  const failed = await openLive(backend(db, data[0].household_id)); const n = Object.keys(failed).length;
+  trouble.value = n ? `${n} of ${Object.keys(TABLES).length} lists did not load.` : null; mode.value = 'live';
+}
+/** Open whatever this device was last allowed to see. */
+export async function begin() {
+  try { const db = await database(); if (db) { const { data } = await db.auth.getSession(); if (data.session) { await goLive(db, data.session.user); return; } } } catch (e) { trouble.value = e.message; }
+  if (!CONFIG.url || mem.get('hh-mode') === 'example') { openExample(); mode.value = 'example'; } else mode.value = 'none';
+}
+export async function signIn(username, password) {
+  const db = await database().catch(() => null); if (!db) return 'There is no database set up for this page.';
+  try { const { data, error } = await within(db.auth.signInWithPassword({ email: email(username), password }), 15000); if (error) return /fetch|network|timeout/i.test(error.message) ? 'The database did not answer. It may be asleep: try again in a minute.' : 'That name and password did not match.'; mem.set('hh-mode', null); await goLive(db, data.user); return mode.value === 'live' ? null : trouble.value; } catch { return 'The database did not answer. It may be asleep: try again in a minute.'; }
+}
+export function lookAround() { mem.set('hh-mode', 'example'); trouble.value = null; openExample(); mode.value = 'example'; }
+export async function signOut() { mem.set('hh-mode', null); const was = mode.value; mode.value = 'none'; household.value = null; if (was === 'live') { const db = await database(); await db.auth.signOut(); } location.hash = '#/'; }
+export { source, whenWriteFails };

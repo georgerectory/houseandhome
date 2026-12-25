@@ -133,7 +133,7 @@ end $$;
 -- As 90_policies.sql: anon gets nothing, and signed-in users reach the
 -- rows the policies above allow.
 revoke all on public.mp_new_buys, public.mp_benchmarks from anon;
-grant select, insert, update on public.mp_new_buys, public.mp_benchmarks to authenticated;
+grant select on public.mp_new_buys, public.mp_benchmarks to authenticated;
 
 -- ---------------------------------------------------------------
 -- mp_budget_position: the whole plan, one row per household.

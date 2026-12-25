@@ -1,0 +1,623 @@
+-- ------------------------------------------------------------------
+-- 98_household.sql - The everyday rows: people, shopping, meals, jobs,
+-- dates, presents, goals, records; and the house's own devices, rules
+-- and scenes.
+--
+-- These are the only tables the app writes. Everything else in this
+-- database is written in conversation, through the connector, and
+-- 99_access.sql refuses a browser that tries.
+--
+-- The app's side of this file is app/data/tables.js. A test reads both
+-- and fails if a column the app writes is not granted here.
+--
+-- Nothing is deleted: a row closes with a status. What a change replaced
+-- is kept in home_log.
+-- ------------------------------------------------------------------
+
+-- ---------------------------------------------------------------
+-- People. The two who live here, family, friends and trades, in one
+-- list: a birthday, a phone number and who did the job are all facts
+-- about a person. `kind = 'member'` is somebody who lives here, and is
+-- who jobs, goals and rows point at, signed in or not.
+-- ---------------------------------------------------------------
+create table if not exists public.home_people (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  name         text not null check (length(trim(name)) > 0),
+  initials     text,
+  kind         text not null default 'contact' check (kind in ('member','contact')),
+  relation     text,
+  birthday     date,
+  phone        text,
+  email        text,
+  address      text,
+  card_list    boolean not null default false,
+  presents     boolean not null default false,
+  trade        boolean not null default false,
+  have_back    boolean,
+  looks_after  text[] not null default '{}',
+  present_budget numeric(10,2) check (present_budget is null or present_budget >= 0),
+  notes        text,
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+comment on column public.home_people.looks_after is
+  'What somebody who lives here looks after: room:kitchen, device:boiler, list:shopping.';
+comment on column public.home_people.have_back is
+  'A trade: true, false, or empty when nobody has said.';
+create index if not exists home_people_household_idx on public.home_people (household_id, kind, status);
+
+-- Which person an account is. Roles: 'owner' and 'member' may change the
+-- everyday rows; 'viewer' looks; 'panel' is an iPad on a wall and 'hub'
+-- is the box in the cupboard, and neither is a person, so neither sees
+-- money, plans, contacts, logins, goals or presents.
+alter table public.household_members add column if not exists person_id uuid references public.home_people (id) on delete set null;
+alter table public.household_members drop constraint if exists household_members_role_check;
+alter table public.household_members add constraint household_members_role_check
+  check (role in ('owner','member','viewer','panel','hub'));
+
+-- ---------------------------------------------------------------
+-- Who is asking. is_household_member() guards every table written
+-- before this file, so leaving the two machines out of it there keeps
+-- them out of all of it, including any table added later.
+-- ---------------------------------------------------------------
+create or replace function public.is_household_member(p_household_id uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.household_members m
+     where m.household_id = p_household_id
+       and m.user_id = auth.uid()
+       and m.role not in ('panel','hub')
+  );
+$$;
+revoke execute on function public.is_household_member(uuid) from public, anon;
+grant execute on function public.is_household_member(uuid) to authenticated;
+
+-- The rest read the caller's own membership row through its own policy,
+-- so they need no special rights.
+create or replace function public.my_role(p_household_id uuid)
+returns text language sql stable set search_path = public as $$
+  select m.role from public.household_members m
+   where m.household_id = p_household_id and m.user_id = auth.uid();
+$$;
+create or replace function public.my_person(p_household_id uuid)
+returns uuid language sql stable set search_path = public as $$
+  select m.person_id from public.household_members m
+   where m.household_id = p_household_id and m.user_id = auth.uid();
+$$;
+comment on function public.my_person(uuid) is
+  'Which person the caller is. NULL for a panel, a hub or an unlinked account, and a private row is then hidden: it fails closed.';
+revoke execute on function public.my_role(uuid) from public, anon;
+revoke execute on function public.my_person(uuid) from public, anon;
+grant execute on function public.my_role(uuid) to authenticated;
+grant execute on function public.my_person(uuid) to authenticated;
+
+-- ---------------------------------------------------------------
+-- Shopping. A product is something bought again and again; a price is
+-- one shop's offer on a day; the basket is what is wanted; an order is
+-- what was asked for and has not turned up yet.
+-- ---------------------------------------------------------------
+alter table public.consumables
+  add column if not exists aisle      text not null default 'Other',
+  add column if not exists pack_label text,
+  add column if not exists pack_qty   numeric(12,3) check (pack_qty is null or pack_qty > 0),
+  add column if not exists unit       text,
+  add column if not exists shop       text not null default 'Supermarket',
+  add column if not exists shop_ref   text,
+  add column if not exists stock      numeric(12,3),
+  add column if not exists keeps_days integer check (keeps_days is null or keeps_days > 0),
+  add column if not exists status     text not null default 'active';
+alter table public.consumables drop constraint if exists consumables_status_check;
+alter table public.consumables add constraint consumables_status_check check (status in ('active','closed'));
+comment on column public.consumables.shop_ref is
+  'The shop''s own code for the thing (an Amazon ASIN), so a basket can be filled by link. Never an account or a card.';
+
+create table if not exists public.home_prices (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  product_id   uuid not null references public.consumables (id) on delete cascade,
+  shop         text not null,
+  price        numeric(10,2) not null check (price >= 0),
+  pack_qty     numeric(12,3) not null check (pack_qty > 0),
+  pack_label   text,
+  seen_on      date not null default current_date,
+  url          text check (url is null or url ~ '^https://'),
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists home_prices_product_idx on public.home_prices (product_id, seen_on desc);
+
+create table if not exists public.home_orders (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  shop         text not null,
+  label        text,
+  placed_on    date not null default current_date,
+  arrives_on   date,
+  total        numeric(10,2) check (total is null or total >= 0),
+  status       text not null default 'placed' check (status in ('placed','arrived','cancelled')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists home_orders_open_idx on public.home_orders (household_id, status, arrives_on);
+
+create table if not exists public.home_basket (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  product_id   uuid references public.consumables (id) on delete set null,
+  label        text not null check (length(trim(label)) > 0),
+  aisle        text,
+  quantity     numeric(10,2) not null default 1 check (quantity > 0),
+  price        numeric(10,2) check (price is null or price >= 0),
+  state        text not null default 'wanted' check (state in ('wanted','not_now','ordered','bought','dropped')),
+  until        date,
+  source       text not null default 'asked',
+  added_by     uuid references public.home_people (id) on delete set null,
+  order_id     uuid references public.home_orders (id) on delete set null,
+  at           timestamptz not null default now(),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists home_basket_state_idx on public.home_basket (household_id, state, at desc);
+
+-- ---------------------------------------------------------------
+-- Food. `method` was one block of prose; steps are what a cook reads
+-- one at a time, each with its own minutes.
+-- ---------------------------------------------------------------
+alter table public.recipes
+  add column if not exists picture text,
+  add column if not exists steps   jsonb not null default '[]'::jsonb,
+  add column if not exists note    text,
+  add column if not exists liked   boolean,
+  add column if not exists status  text not null default 'active';
+alter table public.recipes drop constraint if exists recipes_status_check;
+alter table public.recipes add constraint recipes_status_check check (status in ('active','closed'));
+alter table public.recipes drop constraint if exists recipes_steps_check;
+alter table public.recipes add constraint recipes_steps_check check (jsonb_typeof(steps) = 'array');
+
+alter table public.recipe_ingredients
+  add column if not exists amount numeric(12,3),
+  add column if not exists unit   text,
+  add column if not exists basic  boolean not null default false,
+  add column if not exists sort   smallint not null default 0;
+comment on column public.recipe_ingredients.amount is
+  'A number, so servings can change it. `quantity` is the older free text and is only read when this is empty.';
+
+create table if not exists public.home_meals (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  on_date      date not null,
+  meal         text not null default 'dinner' check (meal in ('breakfast','lunch','dinner')),
+  recipe_id    uuid references public.recipes (id) on delete set null,
+  label        text,
+  cook         uuid references public.home_people (id) on delete set null,
+  servings     smallint not null default 2 check (servings between 1 and 40),
+  status       text not null default 'planned' check (status in ('planned','cooked','dropped')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists home_meals_date_idx on public.home_meals (household_id, on_date);
+
+-- ---------------------------------------------------------------
+-- Jobs. The job is the standing fact; a log line is each time it was
+-- done or put off. When it is next needed is worked out, never stored.
+-- `rooms` are purposes ('kitchen', 'bathroom'), not one house's rooms,
+-- so the same jobs move house with the household.
+-- ---------------------------------------------------------------
+create table if not exists public.home_chores (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  title        text not null check (length(trim(title)) > 0),
+  rooms        text[] not null default '{}',
+  every_days   numeric(6,1) not null default 7 check (every_days > 0),
+  minutes      smallint not null default 10 check (minutes > 0),
+  "order"      smallint not null default 2 check ("order" between 1 and 5),
+  importance   smallint not null default 3 check (importance between 1 and 5),
+  kind         text not null default 'clean' check (kind in ('clean','look after','outside','admin')),
+  months       smallint[],
+  assigned_to  uuid references public.home_people (id) on delete set null,
+  last_done_on date,
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists home_chores_household_idx on public.home_chores (household_id, status);
+
+create table if not exists public.home_chore_logs (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  chore_id     uuid not null references public.home_chores (id) on delete cascade,
+  done_on      date not null default current_date,
+  done_by      uuid references public.home_people (id) on delete set null,
+  skipped      boolean not null default false,
+  undone       boolean not null default false,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists home_chore_logs_idx on public.home_chore_logs (chore_id, done_on desc);
+
+-- ---------------------------------------------------------------
+-- Dates. The diary table already existed for the works; it gains who
+-- is going and whether it takes the day.
+-- ---------------------------------------------------------------
+alter table public.scheduled_events
+  add column if not exists people uuid[] not null default '{}',
+  add column if not exists blocks boolean;
+comment on column public.scheduled_events.blocks is
+  'True or false when somebody has said whether this takes up the day; empty leaves it to its length.';
+
+create table if not exists public.home_occasions (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  title        text not null,
+  month        smallint not null check (month between 1 and 12),
+  day          smallint not null check (day between 1 and 31),
+  kind         text not null default 'other' check (kind in ('christmas','anniversary','other')),
+  presents     boolean not null default false,
+  cards        boolean not null default false,
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+
+-- A present can be hidden from the person it is for. The policy below
+-- does the hiding, so no list, total, search or download can give it away.
+create table if not exists public.home_gifts (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  person_id    uuid references public.home_people (id) on delete set null,
+  occasion     text not null default 'birthday',
+  year         smallint not null,
+  idea         text not null,
+  price        numeric(10,2) check (price is null or price >= 0),
+  url          text check (url is null or url ~ '^https://'),
+  state        text not null default 'idea' check (state in ('idea','ordered','bought','wrapped','given')),
+  bought_by    uuid references public.home_people (id) on delete set null,
+  hidden_from  uuid references public.home_people (id) on delete set null,
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists home_gifts_idx on public.home_gifts (household_id, year, person_id);
+
+create table if not exists public.home_cards (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  person_id    uuid not null references public.home_people (id) on delete cascade,
+  occasion     text not null default 'christmas',
+  year         smallint not null,
+  state        text not null default 'to_write' check (state in ('to_write','written','posted','none')),
+  from_them    boolean not null default false,
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  unique (household_id, person_id, occasion, year)
+);
+
+-- ---------------------------------------------------------------
+-- Goals. PRIVATE is the default. One marked private is its owner's
+-- alone: the other member cannot read it, count it or find it.
+-- ---------------------------------------------------------------
+create table if not exists public.home_goals (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  owner        uuid references public.home_people (id) on delete set null,
+  title        text not null check (length(trim(title)) > 0),
+  kind         text not null default 'once' check (kind in ('once','weekly','count','measure','avoid')),
+  target       numeric(12,2),
+  unit         text,
+  start_value  numeric(12,2),
+  starts_on    date,
+  year         smallint,
+  private      boolean not null default true,
+  note         text,
+  sort         smallint not null default 0,
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists home_goals_idx on public.home_goals (household_id, owner, status);
+
+create table if not exists public.home_goal_logs (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  goal_id      uuid not null references public.home_goals (id) on delete cascade,
+  on_date      date not null default current_date,
+  value        numeric(12,2),
+  undone       boolean not null default false,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists home_goal_logs_idx on public.home_goal_logs (goal_id, on_date desc);
+
+-- ---------------------------------------------------------------
+-- Records, and WHERE a login is kept. There is no column for a password
+-- and there must never be one: a password manager holds those.
+-- ---------------------------------------------------------------
+create table if not exists public.home_logins (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  service      text not null,
+  category     text not null default 'Other',
+  where_kept   text,
+  two_step     boolean,
+  reviewed_on  date,
+  notes        text,
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+comment on table public.home_logins is
+  'An index of accounts: what exists and where its password is kept. Never the password, a PIN, a recovery code or a hint to one.';
+
+create table if not exists public.home_records (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  property_id  uuid references public.properties (id) on delete cascade,
+  asset_id     uuid references public.assets (id) on delete set null,
+  title        text not null,
+  kind         text not null default 'other',
+  device       text,
+  starts_on    date,
+  ends_on      date,
+  url          text check (url is null or url ~ '^https://'),
+  notes        text,
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  check (starts_on is null or ends_on is null or starts_on <= ends_on)
+);
+create index if not exists home_records_ends_idx on public.home_records (household_id, status, ends_on);
+
+-- Anything said to the app that it could not file. Read at the start of
+-- the next conversation, dealt with there, and closed.
+create table if not exists public.home_inbox (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  text         text not null check (length(text) between 1 and 2000),
+  at           timestamptz not null default now(),
+  "by"         uuid references public.home_people (id) on delete set null,
+  outcome      text,
+  status       text not null default 'open' check (status in ('open','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+
+-- A bill can go up, go unused, and come to the end of its deal. The end
+-- of a DEAL is not the end of the bill: ends_on is that.
+alter table public.bills
+  add column if not exists previous_amount numeric(12,2) check (previous_amount is null or previous_amount >= 0),
+  add column if not exists deal_ends_on    date,
+  add column if not exists last_used_on    date;
+
+-- ---------------------------------------------------------------
+-- The house itself. The register of what is fitted or planned, the
+-- rules and the scenes. Written in conversation and read by the app and
+-- the hub. A rule written here is a PROPOSAL until somebody standing in
+-- the house accepts it on the hub, which is the only thing that runs it.
+-- No address, key, code or token of any device belongs here: those stay
+-- on the hub.
+-- ---------------------------------------------------------------
+create table if not exists public.home_devices (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  property_id  uuid not null references public.properties (id) on delete cascade,
+  asset_id     uuid references public.assets (id) on delete set null,
+  key          text not null check (key ~ '^[a-z0-9-]{2,60}$'),
+  kind         text not null,
+  name         text not null,
+  room         text,
+  level        text,
+  x            numeric(8,3),
+  y            numeric(8,3),
+  h            numeric(8,3),
+  status       text not null default 'planned' check (status in ('planned','in_use','spare','closed')),
+  source       text not null default 'simulated' check (source ~ '^[a-z0-9_-]{2,30}$'),
+  facts        jsonb not null default '{}'::jsonb check (jsonb_typeof(facts) = 'object'),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  unique (property_id, key)
+);
+
+create table if not exists public.home_rules (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  property_id  uuid references public.properties (id) on delete cascade,
+  key          text not null check (key ~ '^[a-z0-9-]{2,60}$'),
+  kind         text not null default 'rule' check (kind in ('rule','scene')),
+  name         text not null,
+  body         jsonb not null check (jsonb_typeof(body) = 'object'),
+  why          text,
+  status       text not null default 'proposed' check (status in ('proposed','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  unique (household_id, property_id, kind, key)
+);
+comment on table public.home_rules is
+  'Rules and scenes offered to the house. The hub shows them for approval at home; accepting one is recorded there, never here, so nobody holding this database can make the house do anything.';
+
+-- One line a day for each meter, so a year can be seen from anywhere
+-- without asking the house. Added by the hub.
+create table if not exists public.home_days (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  property_id  uuid not null references public.properties (id) on delete cascade,
+  on_date      date not null,
+  electricity_kwh numeric(10,3) check (electricity_kwh >= 0),
+  gas_kwh      numeric(10,3) check (gas_kwh >= 0),
+  water_l      numeric(10,1) check (water_l >= 0),
+  cost         numeric(10,2),
+  indoors_c    numeric(4,1),
+  outdoors_c   numeric(4,1),
+  online_share numeric(4,3) check (online_share between 0 and 1),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  unique (property_id, on_date)
+);
+
+-- ---------------------------------------------------------------
+-- What changed, who changed it and what it said before. Written by a
+-- trigger, so nothing can forget to, and nobody can edit it. A line
+-- about a present or a goal is marked secret and shown to no browser.
+-- ---------------------------------------------------------------
+create table if not exists public.home_log (
+  id           bigint generated always as identity primary key,
+  household_id uuid not null references public.households (id) on delete cascade,
+  at           timestamptz not null default now(),
+  user_id      uuid,
+  person_id    uuid,
+  tbl          text not null,
+  row_id       uuid not null,
+  action       text not null check (action in ('added','changed')),
+  was          jsonb,
+  secret       boolean not null default false
+);
+create index if not exists home_log_row_idx on public.home_log (tbl, row_id, at desc);
+create index if not exists home_log_recent_idx on public.home_log (household_id, at desc);
+
+create or replace function public.home_log_write()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare before jsonb; after jsonb; gone jsonb;
+begin
+  after := to_jsonb(new) - 'updated_at' - 'created_at';
+  if tg_op = 'UPDATE' then
+    before := to_jsonb(old) - 'updated_at' - 'created_at';
+    select jsonb_object_agg(b.key, b.value) into gone
+      from jsonb_each(before) b where b.value is distinct from after -> b.key;
+    if gone is null then return new; end if;
+  end if;
+  insert into public.home_log (household_id, user_id, person_id, tbl, row_id, action, was, secret)
+  values (new.household_id, auth.uid(),
+          (select m.person_id from public.household_members m where m.user_id = auth.uid() and m.household_id = new.household_id),
+          tg_table_name, new.id, case tg_op when 'INSERT' then 'added' else 'changed' end, gone,
+          tg_table_name in ('home_gifts','home_goals','home_goal_logs'));
+  return new;
+end $$;
+revoke execute on function public.home_log_write() from public, anon, authenticated;
+
+create or replace function public.home_log_fixed()
+returns trigger language plpgsql set search_path = public as $$
+begin raise exception 'The household log is only ever added to.'; end $$;
+revoke execute on function public.home_log_fixed() from public, anon, authenticated;
+drop trigger if exists home_log_fixed on public.home_log;
+create trigger home_log_fixed before update on public.home_log for each row execute function public.home_log_fixed();
+
+do $$
+declare t text;
+begin
+  foreach t in array array['home_people','home_prices','home_orders','home_basket','home_meals','home_chores','home_chore_logs',
+    'home_occasions','home_gifts','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_inbox',
+    'home_devices','home_rules','home_days'] loop
+    execute format('drop trigger if exists %I on public.%I', t || '_updated_at', t);
+    execute format('create trigger %I before update on public.%I for each row execute function public.set_updated_at()', t || '_updated_at', t);
+  end loop;
+  foreach t in array array['home_people','home_prices','home_orders','home_basket','home_meals','home_chores','home_chore_logs',
+    'home_occasions','home_gifts','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_inbox',
+    'home_devices','home_rules','consumables','recipes','scheduled_events'] loop
+    execute format('drop trigger if exists %I on public.%I', t || '_log', t);
+    execute format('create trigger %I after insert or update on public.%I for each row execute function public.home_log_write()', t || '_log', t);
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------
+-- A row may only point at its own household. A foreign key proves the
+-- other row exists; it does not prove whose it is.
+-- ---------------------------------------------------------------
+create or replace function public.home_same_household()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare spec text; col text; tbl text; ref uuid; theirs uuid;
+begin
+  foreach spec in array tg_argv loop
+    col := split_part(spec, ':', 1); tbl := split_part(spec, ':', 2);
+    ref := (to_jsonb(new) ->> col)::uuid;
+    if ref is null then continue; end if;
+    execute format('select household_id from public.%I where id = $1', tbl) into theirs using ref;
+    if theirs is distinct from new.household_id then
+      raise exception '% points at another household', col using errcode = '42501';
+    end if;
+  end loop;
+  return new;
+end $$;
+revoke execute on function public.home_same_household() from public, anon, authenticated;
+
+do $$
+declare r record;
+begin
+  for r in select * from (values
+    ('home_prices',        array['product_id:consumables']),
+    ('home_basket',        array['product_id:consumables','added_by:home_people','order_id:home_orders']),
+    ('recipe_ingredients', array['recipe_id:recipes','consumable_id:consumables']),
+    ('home_meals',         array['recipe_id:recipes','cook:home_people']),
+    ('home_chores',        array['assigned_to:home_people']),
+    ('home_chore_logs',    array['chore_id:home_chores','done_by:home_people']),
+    ('home_gifts',         array['person_id:home_people','bought_by:home_people','hidden_from:home_people']),
+    ('home_cards',         array['person_id:home_people']),
+    ('home_goals',         array['owner:home_people']),
+    ('home_goal_logs',     array['goal_id:home_goals']),
+    ('home_records',       array['property_id:properties','asset_id:assets']),
+    ('home_inbox',         array['by:home_people']),
+    ('home_devices',       array['property_id:properties','asset_id:assets']),
+    ('home_rules',         array['property_id:properties']),
+    ('home_days',          array['property_id:properties']),
+    ('household_members',  array['person_id:home_people'])) v(t, refs)
+  loop
+    execute format('drop trigger if exists %I on public.%I', r.t || '_same_household', r.t);
+    execute format('create trigger %I before insert or update on public.%I for each row execute function public.home_same_household(%s)',
+      r.t || '_same_household', r.t, (select string_agg(quote_literal(x), ',') from unnest(r.refs) x));
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------
+-- What the app reads where the plain table would say too much: a bill
+-- or a date belonging to a house that was let go is not this
+-- household's any more. in_default_scope() is that rule's one home.
+-- ---------------------------------------------------------------
+create or replace view public.home_bills with (security_invoker = true) as
+  select b.id, b.household_id, b.property_id, b.name, b.provider, b.category, b.amount, b.previous_amount, b.cadence, b.due_day,
+         b.next_due_on, b.is_variable, b.is_active, b.cost_class, b.starts_on, b.ends_on, b.deal_ends_on, b.last_used_on,
+         b.confidence, b.confirmed_at, b.notes
+    from public.bills b
+   where public.in_default_scope(b.household_id, b.property_id);
+
+create or replace view public.home_events with (security_invoker = true) as
+  select e.id, e.household_id, e.property_id, e.title, e.kind, e.starts_at, e.ends_at, e.all_day, e.location, e.people, e.blocks, e.notes, e.status
+    from public.scheduled_events e
+   where public.in_default_scope(e.household_id, e.property_id);
+
+-- ---------------------------------------------------------------
+-- home_context: the household at the start of a conversation. What was
+-- left in the inbox, what is close, and what is running out, in one
+-- call. brain_context() is the same thing for the house hunt.
+-- ---------------------------------------------------------------
+create or replace function public.home_context(p_household uuid default null)
+returns jsonb language sql stable set search_path = public as $$
+  with h as (select coalesce(p_household, public.current_household()) as id), d as (select public.london_today() as today)
+  select jsonb_build_object(
+    'inbox', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'text', i.text, 'at', i.at, 'by', p.name) order by i.at)
+        from home_inbox i left join home_people p on p.id = i."by", h where i.household_id = h.id and i.status = 'open'), '[]'::jsonb),
+    'people', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name) order by p.created_at)
+        from home_people p, h where p.household_id = h.id and p.kind = 'member' and p.status = 'active'), '[]'::jsonb),
+    'to_buy', (select count(*) from home_basket b, h where b.household_id = h.id and b.state = 'wanted'),
+    'orders_out', coalesce((select jsonb_agg(jsonb_build_object('shop', o.shop, 'label', o.label, 'arrives_on', o.arrives_on) order by o.arrives_on)
+        from home_orders o, h where o.household_id = h.id and o.status = 'placed'), '[]'::jsonb),
+    'running_low', coalesce((select jsonb_agg(c.name order by c.last_bought_on + c.reorder_interval_days)
+        from consumables c, h, d where c.household_id = h.id and c.status = 'active' and c.last_bought_on is not null and c.reorder_interval_days is not null
+         and c.last_bought_on + c.reorder_interval_days <= d.today + 3), '[]'::jsonb),
+    'next_two_weeks', coalesce((select jsonb_agg(jsonb_build_object('title', e.title, 'starts_at', e.starts_at, 'all_day', e.all_day) order by e.starts_at)
+        from home_events e, h, d where e.household_id = h.id and e.status in ('planned','confirmed') and e.starts_at >= d.today and e.starts_at < d.today + 14), '[]'::jsonb),
+    'ending_soon', coalesce((select jsonb_agg(jsonb_build_object('title', r.title, 'kind', r.kind, 'ends_on', r.ends_on) order by r.ends_on)
+        from home_records r, h, d where r.household_id = h.id and r.status = 'active' and r.ends_on between d.today - 30 and d.today + 60), '[]'::jsonb),
+    'deals_ending', coalesce((select jsonb_agg(jsonb_build_object('name', b.name, 'deal_ends_on', b.deal_ends_on, 'confidence', b.confidence) order by b.deal_ends_on)
+        from home_bills b, h, d where b.household_id = h.id and b.is_active and b.deal_ends_on <= d.today + 60), '[]'::jsonb),
+    'counts', (select jsonb_build_object(
+        'products', (select count(*) from consumables c where c.household_id = h.id and c.status = 'active'),
+        'recipes',  (select count(*) from recipes r where r.household_id = h.id and r.status = 'active'),
+        'chores',   (select count(*) from home_chores c where c.household_id = h.id and c.status = 'active'),
+        'goals',    (select count(*) from home_goals g where g.household_id = h.id and g.status = 'active'),
+        'devices',  (select count(*) from home_devices v where v.household_id = h.id and v.status = 'in_use'),
+        'rules_offered', (select count(*) from home_rules r where r.household_id = h.id and r.status = 'proposed')) from h));
+$$;
+revoke execute on function public.home_context(uuid) from public, anon;
+grant execute on function public.home_context(uuid) to authenticated;

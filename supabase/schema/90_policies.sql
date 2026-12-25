@@ -73,12 +73,6 @@ drop policy if exists households_read on public.households;
 create policy households_read on public.households
   for select to authenticated using (public.is_household_member(id));
 
-drop policy if exists households_update on public.households;
-create policy households_update on public.households
-  for update to authenticated
-  using (public.is_household_member(id))
-  with check (public.is_household_member(id));
-
 -- A user may always read their own membership row. Without this branch
 -- the policy would have to call is_household_member(), which reads this
 -- same table - the classic recursive-policy deadlock.
@@ -87,10 +81,8 @@ create policy household_members_read on public.household_members
   for select to authenticated
   using (user_id = auth.uid() or public.is_household_member(household_id));
 
-drop policy if exists household_members_insert on public.household_members;
-create policy household_members_insert on public.household_members
-  for insert to authenticated
-  with check (user_id = auth.uid());
+-- No insert policy: membership is given by the owner, through the
+-- connector. Being signed in is not a reason to be let in.
 
 -- ---------------------------------------------------------------
 -- Household-scoped tables: members may read, insert and update. No
@@ -193,7 +185,9 @@ revoke all on all functions in schema public from anon;
 revoke all on all sequences in schema public from anon;
 
 grant usage on schema public to authenticated;
-grant select, insert, update on all tables in schema public to authenticated;
+-- Read only. A browser changes the everyday rows and nothing else, and
+-- 99_access.sql, applied last, says which those are, column by column.
+grant select on all tables in schema public to authenticated;
 
 -- Every SECURITY DEFINER function is revoked from anon and granted
 -- explicitly. A SECURITY DEFINER function left executable by anon is

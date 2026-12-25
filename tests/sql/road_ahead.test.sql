@@ -707,9 +707,13 @@ begin
     perform fail('no delete', 'a member deleted a listing');
   exception when insufficient_privilege then null;
   end;
-  insert into ra_judgements (household_id, listing_id, field, value, reason, kind)
-  select household_id, id, 'premium', '2000', 'Garden faces south', 'information' from ra_listings where code = 'L02';
-  perform pass('road ahead RLS: a member reads and adds, never edits the record or deletes');
+  begin
+    insert into ra_judgements (household_id, listing_id, field, value, reason, kind)
+    select household_id, id, 'premium', '2000', 'Garden faces south', 'information' from ra_listings where code = 'L02';
+    perform fail('no browser writes', 'a member added a judgement from a browser');
+  exception when insufficient_privilege then null;
+  end;
+  perform pass('road ahead RLS: a member reads; the record is added to in conversation, never from a browser');
 end $$;
 
 reset role;

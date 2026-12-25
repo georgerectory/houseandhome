@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuse to push a commit that has not passed every check by itself.
+exec node tools/ship.mjs --hook

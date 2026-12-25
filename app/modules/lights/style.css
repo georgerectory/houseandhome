@@ -1,0 +1,15 @@
+/* lights - a room is one row, and its dimmer hangs under it when lit. */
+.lights__now { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3); }
+.lights__big { font-size: clamp(3rem, 2.4rem + 3vw, 4.5rem); font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+.lights__room { border-block-end: 1px solid var(--rule); }
+.lights__room > .row { border-block-end: 0; }
+.lights__dim { padding-inline-start: calc(1.35rem + var(--s3)); margin-block-start: calc(var(--s2) * -1); }
+.lights__bulb { display: grid; place-items: center; width: 1.35rem; color: var(--ink-3); }
+.lights__bulb[data-on='true'] { color: var(--lamp-ink); background: radial-gradient(circle, var(--lamp) calc(30% + var(--v) * 30%), transparent 72%); border-radius: 50%; box-shadow: 0 0 calc(var(--v) * 1.1rem) var(--lamp); }
+:root[data-theme='light'] .lights__bulb[data-on='true'] { box-shadow: none; }
+/* A window, and how far down its blind has come. */
+.lights__blind { display: block; width: 1.35rem; height: 1.6rem; border: 1.5px solid currentColor; background: linear-gradient(currentColor, currentColor) top / 100% calc(100% - var(--p) * 100%) no-repeat; opacity: 0.8; }
+.lights__off { margin-block: var(--s4) 0; }
+.lights__sheet { display: grid; gap: var(--s3); }
+.lights__sheet .row { border: 0; min-height: var(--target); }
+.lights__one { border-block-end: 1px solid var(--rule); }

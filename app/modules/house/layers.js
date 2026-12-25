@@ -52,10 +52,13 @@ export function runsOn(layer, house, state, C) {
   return [];
 }
 
+/** Wi-Fi strength at one spot, in dBm: distance, and 9 dB a floor. */
+export const signalAt = (aps, x, y, level) => Math.max(...aps.map((a) => -34 - Math.hypot(a.x - x, a.y - y) * 3.4 - (a.level === level ? 0 : 9)));
+
 /** Wi-Fi strength over every floor, in half-metre squares. The same sum
  *  the simulator uses: distance, and 9 dB for each floor between. */
 export function wifiField(house, building, C) {
   const aps = house.devices.filter((d) => ['router', 'access_point'].includes(d.kind) && d.status === 'in_use'); const out = []; const step = 0.45;
-  for (const r of building.rooms) for (const [x1, y1, x2, y2] of rects(r)) { const nx = Math.max(1, Math.round((x2 - x1) / step)); const ny = Math.max(1, Math.round((y2 - y1) / step)); const w = (x2 - x1) / nx; const h = (y2 - y1) / ny; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const x = x1 + (i + 0.5) * w; const y = y1 + (j + 0.5) * h; const db = Math.max(...aps.map((a) => -34 - Math.hypot(a.x - x, a.y - y) * 3.4 - (a.level === r.level ? 0 : 9))); const good = Math.min(1, Math.max(0, (db + 72) / 34)); out.push([x1 + i * w, y1 + j * h, x1 + (i + 1) * w, y1 + (j + 1) * h, r.level, mix(C.works, C.network, good * 1.5), 0.14 + 0.36 * Math.abs(good - 0.25)]); } }
+  for (const r of building.rooms) for (const [x1, y1, x2, y2] of rects(r)) { const nx = Math.max(1, Math.round((x2 - x1) / step)); const ny = Math.max(1, Math.round((y2 - y1) / step)); const w = (x2 - x1) / nx; const h = (y2 - y1) / ny; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const x = x1 + (i + 0.5) * w; const y = y1 + (j + 0.5) * h; const db = signalAt(aps, x, y, r.level); const good = Math.min(1, Math.max(0, (db + 72) / 34)); out.push([x1 + i * w, y1 + j * h, x1 + (i + 1) * w, y1 + (j + 1) * h, r.level, mix(C.works, C.network, good * 1.5), 0.14 + 0.36 * Math.abs(good - 0.25)]); } }
   return out;
 }

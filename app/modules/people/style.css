@@ -1,0 +1,12 @@
+/* People: the two of us side by side, and ways to reach the rest. */
+.people-both { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: var(--s4) var(--s6); border-block-start: 1px solid var(--rule); padding-block-start: var(--s3); }
+.people-us__head { display: flex; align-items: center; gap: var(--s3); min-height: var(--target); text-decoration: none; }
+.people-us__head .who { width: 2.5rem; height: 2.5rem; font-size: var(--size-m); }
+.people-us__head span:last-child { display: grid; line-height: 1.25; }
+.people-us__head b { font-size: var(--size-l); font-weight: 620; }
+.people-us__list { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--s1) var(--s2); align-items: baseline; padding-block-start: var(--s2); }
+.people-reach { display: flex; margin-inline-end: -0.7rem; }
+.people-ways { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); max-width: 30rem; border: 1px solid var(--rule-strong); border-radius: var(--radius); }
+.people-ways__one { display: grid; justify-items: center; align-content: center; gap: 0.25rem; min-height: 4.25rem; font-size: var(--size-s); text-decoration: none; }
+.people-ways__one + .people-ways__one { border-inline-start: 1px solid var(--rule); }
+@media (hover: hover) { .people-ways__one:hover { background: var(--press); } }

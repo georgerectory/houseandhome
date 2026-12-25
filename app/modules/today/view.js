@@ -16,6 +16,7 @@ import { likely, cost } from '../../domain/shopping.js';
 import { minutes as cookMinutes } from '../../domain/recipes.js';
 import { coming } from '../../domain/bills.js';
 import { wantsToday } from '../../domain/goals.js';
+import { goals } from '../../data/mine.js';
 import { days } from '../../domain/energy.js';
 import { sayWeather } from '../../sim/weather.js';
 import { dateKey } from '../../kernel/time.js';
@@ -30,7 +31,7 @@ function Jobs() {
   return html`<${Section} title="Jobs" side=${html`<a href="#/chores">${left ? say.minutes(left) : 'All done'}</a>`}><${Schedule}>${jobs.map((c) => html`<${Row} key=${c.id} lead=${html`<${Tick} on=${false} label=${c.title} onChange=${() => doneJob(c)} />`} title=${c.title} end=${html`<small>${c.minutes} min</small>`} />`)}${done.slice(0, 3).map((c) => html`<${Row} key=${c.id} done lead=${html`<${Tick} on=${true} label=${`${c.title}, done`} onChange=${() => { const l = doneToday(c); import('../../data/store.js').then((m) => m.close('chore_logs', l.id)); }} />`} title=${c.title} end=${(() => { const p = person(doneToday(c).done_by); return p && html`<${Who} person=${p} />`; })()} />`)}<//><//>`;
 }
 function Day() {
-  void minute.value; const t0 = now(); const k = today(); const list = onDay(rows('events'), k).filter((e) => (e.ends_at ?? e.starts_at) > t0); const next = list.length ? null : nextEvent(rows('events'), t0); const meal = rows('meals').find((m) => m.on_date === k && m.status !== 'dropped'); const dish = meal && rows('recipes').find((r) => r.id === meal.recipe_id); const basket = wanted(); const low = likely({ products: rows('products'), basket: rows('basket'), today: k, within: 2 }); const bill = coming(rows('bills'), k, 3)[0]; const goal = wantsToday(rows('goals'), rows('goal_logs'), k)[0];
+  void minute.value; const t0 = now(); const k = today(); const list = onDay(rows('events'), k).filter((e) => (e.ends_at ?? e.starts_at) > t0); const next = list.length ? null : nextEvent(rows('events'), t0); const meal = rows('meals').find((m) => m.on_date === k && m.status !== 'dropped'); const dish = meal && rows('recipes').find((r) => r.id === meal.recipe_id); const basket = wanted(); const low = likely({ products: rows('products'), basket: rows('basket'), today: k, within: 2 }); const bill = coming(rows('bills'), k, 3)[0]; const goal = wantsToday(goals(), rows('goal_logs'), k)[0];
   const running = caught.value >= 1 ? ofKind('washer', 'dishwasher', 'vacuum').filter(activeNow) : [];
   const ev = (e) => html`<${Row} key=${e.id} icon="calendar" title=${e.title} sub=${e.location} href="#/calendar" end=${html`<span class="row__when">${e.all_day ? 'All day' : say.when(e.starts_at)}</span>`} />`;
   return html`<${Section} title="Today"><${Schedule}>${list.map(ev)}${next && ev(next)}

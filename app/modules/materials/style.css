@@ -1,0 +1,36 @@
+/* materials - colour, as large as it will go. A swatch has a hairline so
+   that chalk still has an edge on tracing paper. */
+.materials-scheme { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin-block: var(--s2) var(--s5); }
+.materials-scheme a { display: grid; grid-template-rows: auto 1fr; text-decoration: none; min-width: 0; }
+.materials-scheme span { height: clamp(8rem, 24svh, 15rem); background: var(--swatch); border-block: 1px solid var(--rule-strong); }
+.materials-scheme a:first-child span { border-inline-start: 1px solid var(--rule-strong); } .materials-scheme a:last-child span { border-inline-end: 1px solid var(--rule-strong); }
+.materials-scheme small { padding: var(--s2) var(--s1) 0 0; font-size: var(--size-s); line-height: 1.25; color: var(--ink-2); overflow-wrap: break-word; }
+@media (hover: hover) { .materials-scheme a:hover small { color: var(--ink); text-decoration: underline; } }
+.materials-kinds { margin-block-end: var(--s2); }
+
+.materials-swatch { display: grid; place-items: center; width: 4.75rem; height: 4.75rem; background: var(--swatch); border: 1px solid var(--rule-strong); }
+.materials-swatch[data-plain] { background: repeating-linear-gradient(135deg, var(--rule) 0 1px, transparent 1px 7px); }
+.materials-swatch b { padding-inline: 0.2rem; background: var(--ground); font-size: 0.9375rem; font-weight: 600; }
+.materials-code { display: block; color: var(--ink); }
+
+.materials-hold { display: grid; grid-template-rows: 1fr; height: 40svh; border: 1px solid var(--rule-strong); }
+.materials-hold[data-two] { grid-template-rows: 2fr 1fr; }
+.materials-hold > div { background: var(--swatch); }
+.materials-hold__under { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); margin-block: var(--s3) var(--s4); }
+.materials-hold__under .btn { flex: none; }
+.materials-ask { font-size: var(--size-xl); font-weight: 600; line-height: 1.2; text-wrap: balance; max-width: 32ch; }
+.materials-body { margin-block-start: var(--s4); }
+.materials-take { display: grid; gap: var(--s3); } .materials-take dt { font-weight: 600; } .materials-take dd { margin: 0; color: var(--ink-2); max-width: 58ch; }
+.materials-facts { border-block-start: 1px solid var(--rule); margin-block-start: var(--s4); }
+.materials-facts > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: var(--s3); padding-block: var(--s2); border-block-end: 1px solid var(--rule); }
+.materials-facts dt { color: var(--ink-2); font-size: var(--size-s); line-height: 1.45rem; } .materials-facts dd { margin: 0; }
+
+.materials-full { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--ground); color: var(--ink); }
+.materials-full[open] { display: flex; flex-direction: column; }
+.materials-full > div { flex: 1; background: var(--swatch); }
+.materials-full > p { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); max-width: none; padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) {
+  .materials-list { columns: 2; column-gap: 3rem; } .materials-list > .sec { break-inside: avoid; margin-block: 0 var(--s6); }
+  .materials-hold[data-two] { grid-template: 1fr / 2fr 1fr; } .materials-facts { margin-block-start: 0; }
+}
+@media print { .materials-swatch, .materials-scheme span, .materials-hold > div { print-color-adjust: exact; } }

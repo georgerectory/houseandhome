@@ -1,0 +1,18 @@
+/* Records: what is ending, on one ninety-day scale. */
+.records-ends { border-block-start: 1px solid var(--rule); }
+.records-end { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 var(--s3); padding-block: 0.7rem 0; min-height: 3.75rem; text-decoration: none; }
+.records-end__body { display: grid; line-height: 1.3; }
+.records-end__body b { font-weight: 540; }
+.records-end__body small { color: var(--ink-2); font-size: var(--size-s); }
+.records-end__left { font-size: var(--size-l); font-weight: 620; white-space: nowrap; }
+.records-end__line { grid-column: 1 / -1; position: relative; height: 3px; margin-block-start: 0.6rem; border-block-end: 1px solid var(--rule-strong); }
+.records-end__line i { position: absolute; inset-block: 0 -1px; inset-inline-start: 0; width: calc(var(--v) * 100%); min-width: 2px; background: var(--ink); }
+.records-end[data-over='true'] .records-end__left { color: var(--alarm); }
+.records-rest { margin-block-start: var(--s6); }
+.records-two { display: inline-flex; align-items: center; gap: var(--s2); }
+.records-answer { font-size: var(--size-l); font-weight: 580; max-width: 34rem; margin-block-end: var(--s4); }
+.records-life { display: grid; gap: var(--s2); max-width: 34rem; margin-block-end: var(--s5); }
+.records-life .records-answer { margin: 0; }
+.records-life__ends { display: flex; justify-content: space-between; color: var(--ink-2); font-size: var(--size-s); }
+@media (hover: hover) { .records-end:hover { background: var(--press); } }
+@media (min-width: 900px) { .records-ends { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s6); } }

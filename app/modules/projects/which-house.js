@@ -1,0 +1,53 @@
+// which-house.js - the house Plans is about, and the one way its screens
+// read it. The switcher, waiting, a failed read and "no house yet" are
+// said here so that six screens say them the same way.
+import { html, useState } from '../../vendor/ui.js';
+import { Page, Button, Icon, Note, styles } from '../../ui/kit.js';
+import { usePlans, chooseHouse, loadPlans } from '../../data/plans.js';
+import { say } from '../../shell/words.js';
+import { isTrusted, provenance } from '../../engine/format.js';
+
+await styles(import.meta.url, './which-house.css');
+
+/** Which house, and one line about it. Nothing to press when there is
+ *  only one. */
+export function WhichHouse({ data, children }) {
+  const list = data?.properties ?? []; const now = data?.property; const pick = list.length > 1 || (!now && list.length > 0);
+  return html`<div class="which">${pick ? html`<label class="which__pick"><span class="sr">Which house</span><select value=${now?.ref ?? ''} onChange=${(e) => chooseHouse(e.target.value)}>${!now && html`<option value="" disabled selected>No house chosen yet</option>`}${list.map((p) => html`<option key=${p.ref} value=${p.ref} selected=${p.ref === now?.ref}>${p.name ?? p.ref}</option>`)}</select><${Icon} name="right" /></label>` : html`<b>${now ? now.name : 'No house chosen yet'}</b>`}${children && html`<span class="which__say">${children}</span>`}</div>`;
+}
+
+/**
+ * A page about the house. `children` is given the rows once they are
+ * here. A read that failed says so and offers to try again: it never
+ * looks like an empty list.
+ */
+export function HousePage({ title, lede, acts, bare, children }) {
+  const { data, error, busy } = usePlans('house'); const told = (x) => (typeof x === 'function' ? data && x(data) : x);
+  return html`<${Page} title=${told(title) ?? 'Projects'} lede=${bare ? told(lede) : null} acts=${told(acts)}>
+    ${data && !bare && html`<${WhichHouse} data=${data}>${told(lede)}<//>`}
+    ${error ? html`<${Note} kind="alarm" title="Could not read the plans" act=${html`<${Button} onClick=${() => loadPlans('house', { again: true })}>Try again<//>`}>${error}<//>` : !data ? html`<div class="wait" role="status">${busy ? 'Reading the plans' : ''}</div>` : children(data)}<//>`;
+}
+
+/** Some answers are worked out for the chosen house and no other. For a
+ *  candidate they are not empty, they are not worked out: said, not
+ *  shown as nothing. */
+export const NotWorkedOut = ({ what, data }) => html`<p class="empty">${what} for the house being worked on, not for ${data.property?.name ?? 'a house that is not chosen'}.</p>`;
+export const workedOut = (data) => !!data.property && data.propertyIsDefault !== false;
+
+/** A line that opens where it stands to show what is behind it. */
+export function Fold({ title, sub, end, open = false, onOpen, children }) {
+  const [on, set] = useState(open); const flip = () => { set(!on); onOpen?.(!on); };
+  return html`<div class="which-fold" role="listitem"><button type="button" class="which-fold__top" aria-expanded=${on ? 'true' : 'false'} onClick=${flip}><${Icon} name="right" /><span class="which-fold__name"><b>${title}</b>${sub && html`<small>${sub}</small>`}</span>${end && html`<span class="which-fold__end">${end}</span>`}</button>${on && html`<div class="which-fold__in">${children}</div>`}</div>`;
+}
+
+/** Pounds, with pence only when there are some to say. */
+export const money = (v, exact) => (v != null && !exact && Number.isInteger(Number(v)) ? `${v < 0 ? '-' : ''}\u00a3${Math.abs(Number(v)).toLocaleString('en-GB')}` : say.pounds(v == null ? v : Number(v), exact));
+/** A sum of money that says when nobody has confirmed it. */
+export function Price({ value, confidence, sure = isTrusted(confidence), exact }) {
+  if (value === null || value === undefined) return html`<span class="t-2">Not known</span>`;
+  return html`<span class="row__fig">${sure ? '' : html`<span class="t-2">about </span>`}${money(value, exact)}</span>`;
+}
+const SHORT = { carried_over: 'from before', drafted: 'a guess', researched: 'looked up', quoted: 'quoted', confirmed: 'confirmed', actual: 'paid' };
+export const howSure = (c) => SHORT[c] ?? 'not known';
+export const howSureLong = (c) => provenance(c).label;
+export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

@@ -1,0 +1,9 @@
+/* climate - one big reading, and a nudge up or down. */
+.climate__now { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s4); padding-block-end: var(--s3); }
+.climate__big { font-size: clamp(3rem, 2.4rem + 3vw, 4.5rem); font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+.climate__nudge { display: grid; grid-template-columns: var(--target) 2.6rem var(--target); align-items: center; text-align: center; }
+.climate__nudge output { font-weight: 560; }
+.climate__t { display: block; min-width: 3.1rem; font-size: var(--size-l); font-weight: 600; }
+.climate__pick { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); margin-block-end: var(--s2); }
+.climate__pick select { flex: 1 1 11rem; width: auto; min-width: 0; }
+.climate__notes { margin-block-end: var(--s4); }

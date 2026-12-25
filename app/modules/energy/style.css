@@ -1,0 +1,15 @@
+/* energy - the meter's face. */
+.energy__meter { display: grid; justify-items: center; gap: var(--s2); margin-block-end: var(--s4); }
+.energy__dial { width: min(100%, 30rem); height: auto; overflow: visible; }
+.energy__dial text { fill: var(--ink-2); font: 480 11px var(--font); }
+.energy__rim, .energy__tick { fill: none; stroke: var(--line-faint); stroke-width: 1; }
+.energy__hour, .energy__base { fill: none; stroke-width: 9; }
+.energy__hour { stroke: var(--power); opacity: 0.32; }
+.energy__base { stroke: var(--ink-3); }
+.energy__hand { fill: var(--power); stroke: var(--ground); stroke-width: 1.5; transform-origin: 160px 158px; transform: rotate(var(--turn)); transition: transform 700ms var(--ease); }
+.energy__dial .energy__now { fill: var(--ink); font: 620 44px var(--font); letter-spacing: -0.02em; }
+.energy__dial .energy__cost { font-size: 15px; }
+.energy__big { font-size: var(--size-fig); font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+.energy__meter .legend { justify-content: center; }
+.energy__key { display: flex; align-items: center; gap: 0.4rem; }
+@media (prefers-reduced-motion: reduce) { .energy__hand { transition: none; } }

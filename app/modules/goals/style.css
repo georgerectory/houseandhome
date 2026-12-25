@@ -1,0 +1,35 @@
+/* Goals: every line on the same twelve months, so a year reads down. */
+.goals-months { position: relative; height: 1.3rem; font-size: var(--size-s); color: var(--ink-2); }
+.goals-months > span { position: absolute; inset-inline-start: calc(var(--x) * 100%); }
+.goals-months > span > span { display: none; }
+/* The months stay in sight while the list goes past under them. */
+.goals-all > .goals-months { position: sticky; top: calc(var(--target) + env(safe-area-inset-top) + 1px); z-index: 3; height: 1.9rem; line-height: 1.9rem; background: var(--ground); }
+.goals-all > .goals-months + .sec { margin-block-start: var(--s3); }
+.goals-list { border-block-start: 1px solid var(--rule); }
+.goals-row { position: relative; display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: center; column-gap: var(--s2); padding-block: var(--s2) 0; }
+.goals-row__act { position: relative; z-index: 1; }
+.goals-row__year { grid-column: 1 / -1; line-height: 0; }
+/* Something to do once has no year to draw until it is done. */
+.goals-row[data-bare='true'] { padding-block-end: var(--s2); border-block-end: 1px solid var(--rule-strong); }
+.goals-row[data-bare='true'] .goals-row__year { display: none; }
+.goals-row__title { font-weight: 540; overflow-wrap: anywhere; display: block; width: 100%; }
+.goals-row__title::after { content: ''; position: absolute; inset: 0; }
+.goals-row[data-done='true'] .goals-row__title { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
+.goals-days { display: grid; place-items: center; min-height: var(--target); margin-inline-start: -0.6rem; font-size: var(--size-l); font-weight: 620; }
+.goals-row .btn--icon { margin-inline-start: -0.6rem; }
+
+.goals-year { width: 100%; height: 1.6rem; fill: var(--ink-3); }
+.goals-year path { vector-effect: non-scaling-stroke; }
+.goals-year .is-full, .goals-year .is-held { fill: var(--ok); }
+.goals-year__base { stroke: var(--rule-strong); stroke-width: 1; }
+.goals-year__now { stroke: var(--rule-strong); stroke-width: 1; stroke-dasharray: 2 3; }
+.goals-year__line { fill: none; stroke: var(--ok); stroke-width: 2; stroke-linejoin: round; }
+.goals-entry { display: flex; align-items: end; gap: var(--s2); }
+@media (hover: hover) { .goals-row:hover { background: linear-gradient(90deg, transparent, var(--press) 12%, var(--press) 88%, transparent); } }
+@media (min-width: 900px) {
+  .goals-months > span > span { display: inline; }
+  .goals-all > .goals-months { margin-inline-start: calc(3.75rem + 20rem + var(--s4)); }
+  .goals-row, .goals-row[data-bare='true'] { grid-template-columns: 2.75rem 20rem minmax(0, 1fr); padding-block: var(--s2); border-block-end: 1px solid var(--rule); }
+  .goals-row[data-bare='true'] .goals-row__year { display: block; }
+  .goals-row__year { grid-column: 3; padding-inline-start: var(--s4); }
+}

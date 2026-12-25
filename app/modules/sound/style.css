@@ -1,0 +1,10 @@
+/* sound - the tune is the big thing; under it, where it is playing. */
+.sound__now { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2) var(--s4); padding-block-end: var(--s4); }
+.sound__title { font-size: clamp(1.75rem, 1.4rem + 2vw, 2.75rem); font-weight: 620; font-stretch: 112%; line-height: 1.05; letter-spacing: -0.015em; text-wrap: balance; }
+.sound__play { min-height: 4rem; min-width: 4rem; justify-content: center; border-radius: 50%; }
+.sound__play .icon { width: 1.7rem; height: 1.7rem; }
+.sound__room { border-block-end: 1px solid var(--rule); }
+.sound__room > .row { border-block-end: 0; }
+.sound__vol { display: grid; grid-template-columns: minmax(0, 1fr) 2.25rem; align-items: center; gap: var(--s3); padding-inline-start: calc(1.35rem + var(--s3)); margin-block-start: calc(var(--s2) * -1); }
+.sound__vol output { text-align: end; font-size: var(--size-s); color: var(--ink-2); }
+.sound__group + .sound__group { margin-block-start: var(--s6); }

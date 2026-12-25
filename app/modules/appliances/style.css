@@ -1,0 +1,8 @@
+/* appliances - time left first, drawn as a dimension line. */
+.appliances__run { display: grid; gap: var(--s2); padding-block: var(--s2) var(--s4); border-block-end: 1px solid var(--rule); }
+.appliances__run + .appliances__run { padding-block-start: var(--s4); }
+.appliances__run:has(+ .sched) { border: 0; }
+.appliances__line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3); }
+.appliances__left { font-size: clamp(2.25rem, 1.8rem + 2vw, 3.25rem); font-weight: 600; line-height: 1; letter-spacing: -0.03em; white-space: nowrap; }
+.appliances__still { font-size: var(--size-l); font-weight: 600; }
+.appliances__temp { font-size: var(--size-l); font-weight: 600; }

@@ -1,0 +1,41 @@
+/* money - funding bars, cost ranges and the plan over time. */
+.money-tabs { margin-block-end: var(--s4); }
+.money-body { margin-block-start: var(--s2); }
+.money-end { display: grid; justify-items: end; line-height: 1.3; }
+.money-end small { font-size: var(--size-s); color: var(--ink-2); white-space: nowrap; }
+.money-nth { display: inline-block; min-width: 1.4rem; text-align: end; font-size: var(--size-s); color: var(--ink-2); }
+.money-try { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 var(--s4); margin-block: var(--s3); color: var(--ink-2); }
+.money-try > span { font-size: var(--size-s); } .money-try > b { grid-row: 1 / 3; grid-column: 2; font-size: var(--size-l); font-weight: 600; color: var(--ink); min-width: 4rem; text-align: end; } .money-try > .range { color: var(--ink); }
+
+/* Saved already is solid; what this would add is the lamp's yellow. */
+.money-fund { display: block; position: relative; height: 0.55rem; margin-block: 0.3rem 0.2rem; background: linear-gradient(var(--rule-strong), var(--rule-strong)) center / 100% 1px no-repeat; border-inline: 1px solid var(--rule-strong); }
+.money-fund i, .money-fund b { position: absolute; inset-block: 0; inset-inline-start: 0; }
+.money-fund i { width: calc(var(--was) * 100%); background: var(--ink); z-index: 1; }
+.money-fund b { width: max(2px, calc(var(--now) * 100%)); background: var(--lamp); }
+
+.money-sure { display: flex; gap: 2px; height: 1.5rem; margin-block-end: var(--s2); }
+.money-sure i { flex: var(--w) 1 0; min-width: 3px; } .money-key { display: block; width: 0.9rem; height: 0.9rem; }
+.money-sure__confirmed { background: var(--ok); } .money-sure__quoted { background: var(--c1); } .money-sure__researched { background: var(--c5); }
+.money-sure__drafted { background: repeating-linear-gradient(135deg, var(--ink-3) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px var(--ink-3); }
+.money-sure__carried_over { box-shadow: inset 0 0 0 1px var(--rule-strong); }
+
+.money-costs { margin-block-start: var(--s3); border-block-start: 1px solid var(--rule); }
+.money-cost { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s3); padding-block: var(--s2) var(--s3); border-block-end: 1px solid var(--rule); }
+.money-cost__name { font-weight: 540; } .money-cost__name small { margin-inline-start: var(--s2); font-size: var(--size-s); font-weight: 400; color: var(--ink-2); }
+.money-cost__fig { font-weight: 560; white-space: nowrap; } .money-cost__fig .t-2 { font-weight: 400; }
+.money-cost__bar { grid-column: 1 / -1; position: relative; height: 0.8rem; margin-block-start: 0.3rem; }
+.money-cost__bar i { position: absolute; inset-block: 0; inset-inline-start: calc(var(--lo) * 100%); width: max(2px, calc((var(--hi) - var(--lo)) * 100%)); background: color-mix(in srgb, var(--c1) 38%, transparent); }
+.money-cost__bar u { position: absolute; inset-block: 0.28rem; inset-inline-start: 0; width: calc(var(--sure) * 100%); background: var(--ok); z-index: 1; }
+.money-cost__bar b { position: absolute; inset-block: -0.1rem; inset-inline-start: calc(var(--mid) * 100% - 1px); width: 3px; background: var(--c1); z-index: 2; }
+.money-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); } .money-legend i { width: 1.2rem; height: 0.8rem; } .money-legend i:not(:first-child) { margin-inline-start: var(--s3); }
+.money-legend__range { background: color-mix(in srgb, var(--c1) 38%, transparent); } .money-legend .money-legend__mid { width: 3px; height: 1rem; background: var(--c1); } .money-legend .money-legend__sure { height: 0.25rem; background: var(--ok); }
+
+.money-switch { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); min-height: 3.25rem; border-block: 1px solid var(--rule); }
+.money-switch small { display: block; font-size: var(--size-s); color: var(--ink-2); }
+.money-time { position: relative; margin-block: var(--s4) var(--s3); }
+.money-time__years { position: relative; height: 1.4rem; border-block-end: 1px solid var(--rule-strong); font-size: var(--size-s); color: var(--ink-2); }
+.money-time__years span { position: absolute; inset-block-end: 0; inset-inline-start: calc(var(--at) * 100%); padding-inline-start: 0.25rem; height: 1.4rem; border-inline-start: 1px solid var(--rule-strong); }
+.money-time__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s3); padding-block: var(--s2); border-block-end: 1px solid var(--rule); }
+.money-time__name { font-weight: 540; } .money-time__name small { margin-inline-start: var(--s2); font-size: var(--size-s); font-weight: 400; color: var(--ink-2); } .money-time__when { color: var(--ink-2); white-space: nowrap; }
+.money-time__track { grid-column: 1 / -1; position: relative; height: 0.7rem; margin-block-start: 0.25rem; }
+.money-time__track i { position: absolute; inset-block: 0; inset-inline-start: min(calc(var(--a) * 100%), calc(100% - 4px)); width: max(4px, calc((var(--b) - var(--a)) * 100%)); background: var(--c1); border-inline-end: 3px solid var(--ink); }

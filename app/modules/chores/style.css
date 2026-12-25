@@ -1,0 +1,60 @@
+/* chores - how long there is, the way round, and what to do on it. */
+.chores-ask { display: flex; align-items: center; gap: var(--s4); padding-block-end: var(--s2); }
+.chores-ask__how { display: grid; gap: var(--s2); justify-items: start; min-width: 0; }
+.chores-dial { width: 5.75rem; height: 5.75rem; flex: none; fill: none; stroke: var(--line); stroke-width: 1.4; }
+.chores-dial__left { fill: color-mix(in srgb, var(--clean) 45%, var(--ground)); stroke: none; }
+.chores-dial__hand { stroke-width: 2; stroke-linecap: round; transition: transform 400ms var(--ease); }
+.chores-dial__pin { fill: var(--line); }
+.chores-draw { position: relative; }
+.chores-draw > .btn { position: absolute; inset-block-end: 0; inset-inline-end: 0; z-index: 2; }
+.chores-plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--s4); padding-block-start: var(--s2); }
+.chores-plan__sheet { position: relative; }
+.chores-plan svg { display: block; width: 100%; height: auto; }
+.chores-plan figcaption { font-size: var(--size-s); color: var(--ink-2); min-height: var(--target); padding-block-start: var(--s2); }
+.chores-plan__room { fill: color-mix(in srgb, var(--clean) calc(8% + var(--a) * 42%), var(--ground)); cursor: pointer; }
+.chores-plan__thing { fill: none; stroke: var(--line-faint); stroke-width: 0.8; vector-effect: non-scaling-stroke; opacity: 0.55; pointer-events: none; }
+.chores-plan__fine { fill: none; stroke: var(--line-faint); stroke-width: 0.8; vector-effect: non-scaling-stroke; pointer-events: none; }
+.chores-plan__wall { stroke: var(--line); pointer-events: none; }
+.chores-plan__halo, .chores-plan__way { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.chores-plan__halo { stroke: var(--ground); stroke-width: 6; }
+.chores-plan__way { stroke: var(--lamp); stroke-width: 2.5; }
+.chores-no { position: absolute; inset-inline-start: calc(var(--x) * 100%); inset-block-start: calc(var(--y) * 100%); translate: calc(-50% + var(--i) * 1.3rem) -50%; width: 1.35rem; height: 1.35rem; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--ground); font-size: 0.75rem; font-weight: 680; pointer-events: none; }
+.chores-no[data-next] { background: var(--lamp); color: var(--lamp-ink); }
+.chores-no[data-over] { background: var(--ground); color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.chores-map .draw { height: min(46svh, 27rem); margin-inline: calc(var(--gutter) * -1); }
+.chores-map .draw__turn { inset-inline-start: calc(var(--gutter) - var(--s3)); }
+
+.chores-stop { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s3); padding-block-end: var(--s4); position: relative; }
+.chores-stop::before { content: ''; position: absolute; inset-inline-start: 0.875rem; inset-block: 1.9rem 0; border-inline-start: 1px dashed var(--rule-strong); }
+.chores-stop:last-child::before { display: none; }
+.chores-stop__n { width: 1.75rem; height: 1.75rem; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--ground); font-size: var(--size-s); font-weight: 640; }
+.chores-stop[data-next] .chores-stop__n { background: var(--lamp); color: var(--lamp-ink); }
+.chores-stop[data-over] .chores-stop__n { background: none; color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.chores-stop h3 { min-height: 1.75rem; display: flex; align-items: center; padding-block-end: var(--s1); }
+.chores-stop[data-over] h3 { color: var(--ink-3); }
+.chores-again { padding-block: var(--s2) var(--s4); }
+
+.chores-by { padding-block-end: var(--s2); }
+.chores-group { padding-block-start: var(--s4); break-inside: avoid; }
+.chores-group h3 { padding-block-end: var(--s1); }
+.chores-need { display: flex; width: 4.5rem; }
+.chores-real { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+
+.chores-share { display: flex; gap: 2px; height: 0.75rem; border-inline: 1px solid var(--rule-strong); }
+.chores-share span { flex: var(--w) 1 0; background: var(--clean); margin-block: 0.2rem; }
+.chores-share span + span { background: var(--water); }
+.chores-share span + span + span { background: var(--sound); }
+.chores-share__who { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2) var(--s5); padding-block-start: var(--s3); }
+.chores-share__who > span { display: inline-flex; align-items: center; gap: var(--s2); }
+.chores-share__who b { font-weight: 620; }
+
+@media (min-width: 900px) {
+  .chores { display: grid; grid-template: auto auto 1fr / minmax(0, 1.25fr) minmax(20rem, 1fr); gap: 0 clamp(2rem, 4vw, 4rem); align-items: start; }
+  .chores-list { grid-area: 1 / 2 / span 2; }
+  .chores-all { grid-area: 2 / 1 / span 2; }
+  .chores-between { grid-area: 3 / 2; }
+  .chores-map .draw { height: 26rem; margin-inline: 0; }
+  .chores-map .draw__turn { inset-inline-start: 0; }
+  .chores-no { width: 1.75rem; height: 1.75rem; font-size: 0.875rem; translate: calc(-50% + var(--i) * 1.9rem) -50%; }
+  .chores-list > .sec:first-child { margin-block-start: 0; }
+}

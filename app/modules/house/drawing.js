@@ -18,7 +18,7 @@ export function palette() { const s = getComputedStyle(document.documentElement)
 const ICONS = Object.fromEntries([...new Set([...Object.values(KIND_ICON), 'info'])].map((n) => [n, iconPath(n)]));
 
 /** People stand near the middle of their room, side by side. */
-function folk(h) { const at = h.house.people(); return at.filter((p) => p.home && p.room).map((p) => { const n = h.graph.nodes.get(p.room); const same = at.filter((q) => q.room === p.room); const i = same.indexOf(p); return n && { initials: p.initials, x: n.x + (i - (same.length - 1) / 2) * 0.7, y: n.y + 0.35, h: h.building.levels.find((l) => l.id === n.level).elevation + 1.15, level: n.level }; }).filter(Boolean); }
+function folk(h) { const at = h.house.people(); return at.filter((p) => p.home && p.room).map((p) => { const n = h.graph.nodes.get(p.room); const same = at.filter((q) => q.room === p.room); const i = same.indexOf(p); return n && { initials: p.initials, x: n.x + (i - (same.length - 1) / 2) * 0.02, y: n.y + 0.35, h: h.building.levels.find((l) => l.id === n.level).elevation + 1.15, level: n.level }; }).filter(Boolean); }
 
 /**
  * `past` is a function id -> state, for looking back at an earlier hour.
@@ -34,7 +34,7 @@ export function Drawing({ layer = 'all', focus = null, opened = true, own = fals
       try { sc = createScene(canvas, { building: h.building, icons: ICONS, colours: palette(), own, still: false, onTap: (hit) => { if (hit?.device) open(hit.device); else props.current.onRoom?.(hit); }, onHold: hold }); } catch (e) { console.error(e); setBad(true); return; }
       s.current = sc; if (control) control.current = sc; sc.setSpin(turning.value); sc.setOpen(opened); sc.focus(focus); painting();
       stop = effect(() => { void poke.current.value; void theme.value; const p = props.current; const C = palette(); const read = p.past ?? stateOf; void caught.value; for (const t of ['chores', 'chore_logs']) void rows(t); sc.setThings(thingsOn(p.layer, h.house, read, C, { tidy: p.tidy, room: p.room })); sc.setRooms(roomsOn(p.layer, h.house, h.building, read, C)); sc.setRuns(runsOn(p.layer, h.house, read, C)); sc.setPeople(p.people ?? (caught.value >= 1 ? folk(h) : [])); });
-    }).catch(() => setBad(true));
+    }).catch((e) => { console.error(e); setBad(true); });
     return () => { live = false; stop(); s.current?.dispose(); s.current = null; };
   }, [h?.building]);
   const painting = () => { if (h && s.current) s.current.setField(props.current.layer === 'network' ? wifiField(h.house, h.building, palette()) : null); };

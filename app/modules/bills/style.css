@@ -1,0 +1,40 @@
+/* Bills. One rule everywhere: solid is confirmed, open is not. */
+.bills-key { display: inline-block; width: 0.7rem; height: 0.7rem; border: 1.5px dashed var(--ink-2); }
+.bills-key[data-sure='true'] { background: var(--ink); border: 1.5px solid var(--ink); }
+.bills-line { padding: 1.4rem 0.9rem 1.6rem; }
+.bills-line__in { position: relative; height: 5.9rem; border-block-end: 1px solid var(--rule-strong); }
+.bills-stem { position: absolute; inset-block-end: 0; inset-inline-start: calc(var(--x) * 100% + var(--nth) * 7px - 3px); width: 7px; height: calc(4px + var(--h) * 5.5rem); }
+.bills-stem i { position: absolute; inset: 0; border: 1.5px dashed var(--ink-2); border-block-end: 0; }
+.bills-stem[data-sure='true'] i { background: var(--ink); border: 0; }
+.bills-stem b { position: absolute; inset-block-end: calc(100% + 1px); inset-inline-start: 50%; transform: translateX(-50%); font-size: var(--size-s); font-weight: 580; line-height: 1.2; }
+.bills-stem .is-wide { display: none; }
+.bills-tick { position: absolute; inset-block-start: calc(100% + 0.4rem); inset-inline-start: calc(var(--x) * 100%); transform: translateX(-50%); font-size: var(--size-s); color: var(--ink-2); white-space: nowrap; }
+.bills-tick::before { content: ''; position: absolute; inset-block-end: 100%; inset-inline-start: 50%; width: 1px; height: 0.4rem; background: var(--rule-strong); }
+.bills-day { display: grid; justify-items: center; line-height: 1.1; min-width: 1.75rem; }
+.bills-day b { font-size: var(--size-m); font-weight: 620; }
+.bills-day small { font-size: 0.75rem; color: var(--ink-2); }
+.bills-sum { white-space: nowrap; }
+
+.bills-ideas { border-block-start: 1px solid var(--rule); }
+.bills-idea { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem var(--s3); padding-block: var(--s3); border-block-end: 1px solid var(--rule); align-items: baseline; }
+.bills-idea b { font-weight: 540; }
+.bills-idea__sum { font-size: var(--size-l); font-weight: 620; white-space: nowrap; }
+.bills-idea__sum small { font-size: var(--size-s); font-weight: 400; color: var(--ink-2); }
+.bills-idea p { grid-column: 1 / -1; font-size: var(--size-s); color: var(--ink-2); max-width: 34rem; }
+.bills-unsure { white-space: nowrap; }
+
+.bills-bar { display: block; height: 0.6rem; width: max(3px, calc(var(--v) * 100%)); border: 1.5px dashed var(--ink-2); }
+.bills-bar[data-sure='true'] { background: var(--ink); border: 0; }
+.bills-used { padding-block: var(--s3); border-block-start: 1px solid var(--rule); }
+.bills-used h3 { font-size: var(--size-m); font-weight: 580; }
+.bills-used dl { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; gap: var(--s1) var(--s2); padding-block: var(--s2); font-size: var(--size-s); }
+.bills-used dd { display: grid; grid-template-columns: minmax(0, 1fr) 6rem; align-items: center; gap: var(--s2); }
+.bills-used dd span { text-align: end; }
+.bills-used summary { min-height: var(--target); display: flex; align-items: center; font-size: var(--size-s); color: var(--ink-2); text-decoration: underline; cursor: pointer; }
+.bills-used details p { font-size: var(--size-s); color: var(--ink-2); max-width: 34rem; }
+
+.bills-each { border-block-start: 1px solid var(--rule); }
+.bills-each > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem var(--s3); align-items: end; padding-block: var(--s2) var(--s3); border-block-end: 1px solid var(--rule); }
+.bills-each dt small { display: block; font-size: var(--size-s); color: var(--ink-2); }
+.bills-each .bills-bar { grid-column: 1 / -1; }
+@media (min-width: 900px) { .bills-stem .is-wide { display: block; } .bills-each { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s6); } .bills-cols { align-items: start; } }

@@ -1,0 +1,14 @@
+/* This system: the map of screens, and batteries on one scale. */
+.system-low { border-block-start: 1px solid var(--rule); }
+.system-low li { border-block-end: 1px solid var(--rule); }
+.system-low button { display: grid; grid-template-columns: minmax(0, 1fr) 5rem 2.75rem; align-items: center; gap: var(--s3); width: 100%; min-height: var(--target); }
+.system-low b { text-align: end; font-weight: 580; }
+.system-acts { display: flex; flex-wrap: wrap; gap: var(--s2); padding-block-start: var(--s3); }
+.system-new { display: grid; gap: var(--s2); padding-inline-start: 1rem; list-style: square; color: var(--ink-2); }
+.system-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: var(--s5) var(--s6); }
+.system-map__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); padding-block-end: var(--s2); border-block-end: 1px solid var(--rule-strong); }
+.system-map h3 { font-size: var(--size-m); font-weight: 620; }
+.system-map ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); column-gap: var(--s4); }
+.system-map li { border-block-end: 1px solid var(--rule); }
+.system-map a, .system-map button { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--s2); width: 100%; min-height: var(--target); text-decoration: none; }
+@media (hover: hover) { .system-map :is(a, button):hover, .system-low button:hover { background: var(--press); } }

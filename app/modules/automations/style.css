@@ -1,0 +1,20 @@
+/* automations - the next thing large, then rules read as sentences. */
+.automations__next { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s4); padding-block-end: var(--s4); }
+.automations__next .row__open { min-height: 0; }
+.automations__out { padding-block-end: var(--s3); }
+.automations__at { font-size: clamp(2.75rem, 2.2rem + 3vw, 4.25rem); font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+.automations__why { display: block; margin-block-start: 0.15rem; }
+.automations__offer { display: grid; gap: var(--s1); padding-block: var(--s3); border-block-start: 1px solid var(--rule); }
+.automations__offers + .automations__next, .automations__offers + .automations__say { margin-block-start: var(--s6); }
+.automations__answer { display: grid; grid-template-columns: repeat(2, minmax(0, 12rem)); gap: var(--s3); margin-block-start: var(--s2); }
+/* The way home: the house at one end, people somewhere along it. */
+.automations__way { position: relative; height: 6.25rem; margin-inline: 1.1rem 1.4rem; }
+.automations__way::before { content: ''; position: absolute; inset-inline: 0; inset-block-start: 3.1rem; height: 2px; background: var(--rule-strong); }
+.automations__mark { position: absolute; inset-inline-start: var(--a); inset-block-start: 2.5rem; display: grid; justify-items: center; gap: 0.35rem; transform: translateX(-50%); white-space: nowrap; font-size: var(--size-s); color: var(--ink-2); }
+.automations__mark::before { content: ''; width: 2px; height: 1.25rem; background: var(--ink-2); }
+.automations__mark[data-on='true'] { color: var(--ink); }
+.automations__mark[data-on='true']::before { background: var(--lamp); width: 4px; }
+.automations__home { position: absolute; inset-inline-start: -1rem; inset-block-start: 2.35rem; padding: 0.1rem; background: var(--ground); }
+.automations__who { position: absolute; inset-inline-start: var(--a); inset-block-start: 0.1rem; transform: translateX(calc(-50% + var(--i) * 2.2rem)); }
+.automations__steps .row__title { font-weight: 480; }
+.automations__say { font-size: var(--size-l); line-height: 1.4; }

@@ -1,0 +1,45 @@
+/* Birthdays and cards: a dimensioned run of days, a year on a line, and
+   envelopes. */
+.occasions-when { font-size: var(--size-l); font-weight: 560; margin-block-end: var(--s2); }
+
+.occasions-line { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding-block: var(--s5) var(--s2); }
+.occasions-line li { position: relative; display: grid; justify-items: center; text-align: center; padding-block-start: var(--s3); }
+.occasions-line li::before { content: ''; position: absolute; inset-block-start: -0.3rem; inset-inline-start: 50%; width: 1.5px; height: 0.7rem; background: var(--ink-2); transform: rotate(35deg); }
+.occasions-line li:not(:last-child)::after { content: ''; position: absolute; inset-block-start: 0; inset-inline: 50% -50%; height: 1px; background: var(--rule-strong); }
+.occasions-line__at { font-size: var(--size-s); font-weight: 620; line-height: 1.2; }
+.occasions-line__gap { position: absolute; inset-block-start: -1.35rem; inset-inline: 50% -50%; color: var(--ink-2); text-align: center; white-space: nowrap; }
+.occasions-line__main::before { width: 3px; height: 1rem; inset-block-start: -0.45rem; background: var(--lamp); }
+
+.occasions-date { display: grid; justify-items: center; width: 2.25rem; font-size: var(--size-s); line-height: 1.15; color: var(--ink-2); }
+.occasions-date b { font-size: var(--size-l); font-weight: 620; color: var(--ink); }
+.occasions-idea { display: flex; gap: var(--s2); padding-block: var(--s3); }
+
+.occasions-year { position: relative; isolation: isolate; height: calc(1.6rem + var(--lanes, 1) * 2.4rem); border-block-start: 1px solid var(--line-faint); margin-block-start: 1.6rem; }
+.occasions-year__month { position: absolute; inset-block-start: -1.55rem; inset-inline-start: calc(var(--x) * 100%); padding-inline-start: 0.2rem; border-inline-start: 1px solid var(--rule-strong); height: 1.55rem; }
+.occasions-year__mark { position: absolute; inset-inline-start: calc(var(--x) * 100%); inset-block-start: calc(0.6rem + var(--lane) * 2.4rem); width: 1.9rem; height: 1.9rem; margin-inline-start: -0.95rem; display: grid; place-items: center; border: 1.5px solid var(--ink-2); border-radius: 50%; background: var(--ground); font-size: var(--size-s); font-weight: 640; text-decoration: none; }
+.occasions-year__mark::before { content: ''; position: absolute; z-index: -1; inset-block-end: 100%; width: 1px; height: calc(0.55rem + var(--lane) * 2.4rem); background: var(--rule-strong); }
+.occasions-year__mark[data-first] { background: var(--lamp); color: var(--lamp-ink); border-color: var(--lamp); }
+
+.occasions-env { width: 100%; fill: none; stroke: var(--line); stroke-width: 1.4; }
+.occasions-env > * { vector-effect: non-scaling-stroke; }
+.occasions-env__flap { stroke: var(--line-faint); stroke-width: 1; }
+.occasions-env__stamp { stroke-width: 1.2; }
+.occasions-env__mark { stroke: var(--ink-2); stroke-width: 1.2; }
+.occasions-env__tick { stroke: var(--ground); stroke-width: 2.4; }
+.occasions-env[data-state='to_write'] .occasions-env__edge, .occasions-env[data-state='to_write'] .occasions-env__stamp { stroke-dasharray: 4 3; stroke: var(--line-faint); }
+.occasions-env[data-state='posted'] .occasions-env__stamp { fill: var(--ok); stroke: var(--ok); }
+.occasions-env[data-state='none'] { opacity: 0.35; }
+
+.occasions-top { margin-block-end: var(--s5); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); align-items: end; gap: var(--s3) var(--s5); }
+.occasions-top__side { display: grid; gap: var(--s2); max-width: 26rem; }
+.occasions-top__env { position: relative; max-width: 26rem; }
+.occasions-top__to { position: absolute; inset-block-start: 36%; inset-inline: 22% 6%; display: grid; line-height: 1.4; }
+.occasions-top__to b { font-size: var(--size-l); font-weight: 620; }
+.occasions-top__do { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s2); }
+.occasions-none { min-height: 1.75rem; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 0.2em; }
+.occasions-run { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: var(--s4) var(--s3); }
+.occasions-run__env { position: relative; display: block; width: 100%; }
+.occasions-run__name { position: absolute; inset-block-end: 14%; inset-inline: 10%; text-align: center; font-weight: 600; line-height: 1.15; }
+.occasions-run__env[data-state='to_write'] .occasions-run__name, .occasions-run__env[data-state='none'] .occasions-run__name { color: var(--ink-2); font-weight: 480; }
+.occasions-run__in { display: flex; align-items: center; }
+.occasions-run__came { margin-inline: auto 0.75rem; }

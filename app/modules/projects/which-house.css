@@ -1,0 +1,21 @@
+/* which-house - the house, set as the first words of the page. */
+.which { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s3); min-height: var(--target); margin-block: calc(-1 * var(--s3)) var(--s4); color: var(--ink-2); }
+.which > b { color: var(--ink); font-weight: 600; }
+.which__pick { position: relative; display: inline-flex; align-items: center; color: var(--ink); }
+.which__pick select { appearance: none; width: auto; max-width: 100%; padding: 0 1.4rem 0 0; border: 0; background: transparent; font-weight: 600; text-overflow: ellipsis; cursor: pointer; }
+.which__pick select option { background: var(--sheet); color: var(--ink); }
+.which__pick .icon { position: absolute; inset-inline-end: 0; width: 1.05rem; height: 1.05rem; transform: rotate(90deg); pointer-events: none; color: var(--ink-2); }
+@media print { .which__pick .icon { display: none; } }
+
+/* A line that opens where it stands. */
+.which-fold { border-block-end: 1px solid var(--rule); }
+.which-fold__top { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr) auto; align-items: center; gap: var(--s3); width: 100%; min-height: 3.25rem; padding-block: var(--s2); text-align: start; }
+.which-fold__top .icon { width: 1.05rem; height: 1.05rem; color: var(--ink-2); transition: transform var(--quick) var(--ease); }
+.which-fold__top[aria-expanded='true'] .icon { transform: rotate(90deg); }
+.which-fold__name b { display: block; font-weight: 560; }
+.which-fold__name small { display: block; font-size: var(--size-s); color: var(--ink-2); }
+.which-fold__end { text-align: end; font-size: var(--size-m); }
+.which-fold__end small { font-size: var(--size-s); color: var(--ink-2); }
+.which-fold__in { padding-inline-start: calc(1.1rem + var(--s3)); padding-block-end: var(--s4); }
+.which-fold__in > .sched > .row:last-child { border-block-end: 0; }
+@media print { .which-fold__top .icon { display: none; } }

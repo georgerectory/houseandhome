@@ -1,0 +1,56 @@
+/* shopping - a ruled list, and what is not on it, side by side. */
+.shopping-add { margin-block-end: var(--s4); }
+.shopping-add__hits { display: flex; flex-wrap: wrap; gap: var(--s2); padding-block-start: var(--s2); }
+.shopping-add__hits .chip { min-height: 2.5rem; padding-inline: var(--s3); font-size: 0.9375rem; color: var(--ink); }
+
+.shopping-shop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-height: var(--target); padding-block: var(--s2); border-block-end: 1px solid var(--rule-strong); }
+.shopping-shop h3 { flex: 1; min-width: 7rem; }
+.shopping-shop .btn:last-child { margin-inline-start: auto; }
+.shopping-shop h3 small { font-weight: 400; font-size: var(--size-s); color: var(--ink-2); margin-inline-start: var(--s1); }
+.shopping-buying [role='group'] + [role='group'] { margin-block-start: var(--s5); }
+.shopping-low + .shopping-low { margin-block-start: var(--s4); }
+.shopping-on { display: grid; place-items: center; width: var(--target); height: var(--target); }
+.shopping-aisle > h4 { font-size: var(--size-s); font-weight: 480; color: var(--ink-2); padding-block: var(--s2) 0; }
+.shopping-none { color: var(--ink-2); padding-block: var(--s2); }
+
+/* The line, and what is under it when it moves. */
+.shopping-slide { position: relative; touch-action: pan-y; overflow: clip; border-block-end: 1px solid var(--rule); }
+.shopping-slide__row { position: relative; z-index: 1; background: var(--ground); transform: translateX(var(--x, 0)); transition: transform 150ms var(--ease); }
+.shopping-slide[data-held] .shopping-slide__row { transition: none; border-inline: 1px solid var(--rule-strong); }
+.shopping-slide__to { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; background: var(--raised); color: var(--ink-2); font-size: 0.9375rem; visibility: hidden; }
+.shopping-slide[data-held] .shopping-slide__to { visibility: visible; }
+.shopping-slide__to b { padding-inline: var(--s3); font-weight: 560; opacity: 0; }
+.shopping-slide__to b[data-for='left'] { margin-inline-start: auto; }
+.shopping-slide[data-side='right'] b[data-for='right'], .shopping-slide[data-side='left'] b[data-for='left'] { opacity: 1; }
+.shopping-slide[data-far] .shopping-slide__to { background: var(--lamp); color: var(--lamp-ink); }
+
+.shopping-row { display: flex; align-items: center; gap: var(--s2); min-height: 3.25rem; -webkit-user-select: none; user-select: none; }
+.shopping-row__name { flex: 1; min-width: 0; min-height: 3.25rem; padding-block: var(--s2); }
+.shopping-row__name .row__title { font-weight: 540; }
+.shopping-row--off .row__title { font-weight: 480; }
+.shopping-row__n { display: flex; align-items: center; }
+.shopping-row__n .num { min-width: 1.25rem; }
+.shopping-step { display: grid; place-items: center; width: 2.5rem; height: var(--target); color: var(--ink-2); }
+.shopping-step .icon { width: 1.05rem; height: 1.05rem; }
+.shopping-row__grip { color: var(--ink-3); cursor: grab; }
+.shopping-row__grip .icon { width: 1.1rem; }
+@media (hover: hover) { .shopping-row__name:hover .row__title { text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 0.2em; } .shopping-step:hover { color: var(--ink); } }
+
+.shopping-bigger { padding-block-end: var(--s1); }
+.shopping-bigger__line { display: flex; align-items: center; gap: var(--s2); min-height: 2.5rem; text-align: start; font-size: var(--size-s); color: var(--ok); }
+.shopping-bigger__line .icon { width: 1rem; height: 1rem; }
+.shopping-bigger__sum { padding: var(--s1) 0 var(--s2) calc(1rem + var(--s2)); display: grid; gap: var(--s3); justify-items: start; font-size: var(--size-s); color: var(--ink-2); }
+.shopping-less { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding-block: var(--s2); font-size: var(--size-s); color: var(--ink-2); border-block-end: 1px solid var(--rule); }
+.shopping-order { display: flex; gap: var(--s2); padding-block-start: var(--s2); margin-inline-start: 0; }
+.shopping-got { margin-block-start: var(--s4); }
+.shopping-got summary { min-height: 2.5rem; color: var(--ink-2); cursor: pointer; }
+.shopping-left { display: flex; align-items: center; gap: var(--s3); padding-block-start: 0.2rem; }
+.shopping-left > span { min-width: 4.5rem; }
+.shopping-side > .sec { margin-block-start: var(--s6); }
+
+@media (min-width: 1040px) {
+  .shopping { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 clamp(2rem, 4vw, 4rem); align-items: start; }
+  .shopping-side > .sec:first-child { margin-block-start: 0; }
+  .shopping-usuals { columns: 2; column-gap: clamp(2rem, 4vw, 4rem); }
+  .shopping-usuals .row { break-inside: avoid; }
+}

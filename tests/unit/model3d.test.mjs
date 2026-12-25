@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 
 // three.js is a browser bundle, so the mapping is re-stated here rather
 // than imported. If these two ever disagree, the first assertion fails.
-const SOURCE = readFileSync('assets/js/engine/model3d/geom.js', 'utf8');
+const SOURCE = readFileSync('app/engine/model3d/geom.js', 'utf8');
 
 test('the mapping in geom.js is the one this file reasons about', () => {
   assert.match(SOURCE, /export const v = \(x, h, y\) => new THREE\.Vector3\(x, h, y\);/,

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isLive, demandsByItem, demandState, costInScope, shoppingList, shoppingTotals,
-} from '../../assets/js/engine/demand.js';
+} from '../../app/engine/demand.js';
 
 const job = (o = {}) => ({ id: 'j', kind: 'renovation', status: 'planned', horizon: 'next', ...o });
 const buy = (o = {}) => ({

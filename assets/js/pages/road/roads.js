@@ -3,10 +3,10 @@
 // ladder (every purchase, sale and further advance, in order) and its
 // cash line. Returns markup.
 import { escape } from '../../core/format.js';
-import { provenance as trace, trustLine, DEPENDS } from '../../engine/road-ahead/provenance.js';
-import { kilo, seriesOf } from '../../engine/road-ahead/charts/scale.js';
-import { cashSpark } from '../../engine/road-ahead/charts/spark.js';
-import { shortMonth } from '../../engine/road-ahead/charts/timeline.js';
+import { provenance as trace, trustLine, DEPENDS } from '../../../../app/engine/road-ahead/provenance.js';
+import { kilo, seriesOf } from '../../../../app/engine/road-ahead/charts/scale.js';
+import { cashSpark } from '../../../../app/engine/road-ahead/charts/spark.js';
+import { shortMonth } from '../../../../app/engine/road-ahead/charts/timeline.js';
 
 const ym = (s) => (s ? shortMonth(s.split('-').map(Number)) : '—');
 const k = (v) => (v == null ? '—' : kilo(v));

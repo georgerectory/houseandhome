@@ -5,8 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { stageDiff } from '../../assets/js/engine/building.js';
-import { roomArea } from '../../assets/js/engine/floorplan.js';
+import { stageDiff } from '../../app/engine/building.js';
+import { roomArea } from '../../app/engine/floorplan.js';
 
 const stage = (id) => JSON.parse(readFileSync(`data/buildings/forest-view/stages/${id}.json`, 'utf8'));
 const s0 = stage('as-bought');

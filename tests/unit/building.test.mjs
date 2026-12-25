@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import {
   composeBuilding, stageDiff, variantDiff, grossInternalArea,
   newExternalWallPlanLength, newExternalWallLength, wallLength, roofArea, stageArea,
-} from '../../assets/js/engine/building.js';
+} from '../../app/engine/building.js';
 
 const read = (f) => JSON.parse(readFileSync(`data/buildings/48-ameysford-road/${f}`, 'utf8'));
 const property = read('building.json');

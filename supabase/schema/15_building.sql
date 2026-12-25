@@ -18,7 +18,7 @@
 -- does the rest.
 --
 -- The quantities on building_changes are MEASURED OFF THE GEOMETRY by
--- stageDiff() in assets/js/engine/building.js, not typed. That is what
+-- stageDiff() in app/engine/building.js, not typed. That is what
 -- makes them worth having: twelve metres of new outer wall is a number
 -- the model can defend. It is also why they are drafted and drive
 -- nothing: the geometry they come from is researched at best, and

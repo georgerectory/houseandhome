@@ -5,8 +5,8 @@
 // inputs. The owner's own figures live in Supabase only (RA-06).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { breakdown, maxPrice, tenderRound, cashAt, offerPlan, offerInputs } from '../../assets/js/engine/offer.js';
-import { sdlt } from '../../assets/js/engine/road-ahead/money.js';
+import { breakdown, maxPrice, tenderRound, cashAt, offerPlan, offerInputs } from '../../app/engine/offer.js';
+import { sdlt } from '../../app/engine/road-ahead/money.js';
 
 const terms = (cash, reserve, fees = 3000) => ({
   loan: 300000, maxLtv: 0.95, ftb: true, cash, reserve, fees: [{ amount: fees }],

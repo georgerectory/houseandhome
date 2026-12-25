@@ -5,8 +5,8 @@
 // routes engine. Nothing here types a figure; a route whose terms rest
 // on an unconfirmed input is labelled as a model, never as affordable.
 import { escape, money } from '../../core/format.js';
-import { variable } from '../../engine/cash-plan.js';
-import { walk, priceToMatch, resolveInputs } from '../../engine/routes.js';
+import { variable } from '../../../../app/engine/cash-plan.js';
+import { walk, priceToMatch, resolveInputs } from '../../../../app/engine/routes.js';
 
 const label = (m) => {
   if (!m) return 'not within the horizon';

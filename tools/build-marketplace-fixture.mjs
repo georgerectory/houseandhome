@@ -16,7 +16,7 @@ import { writeFileSync } from 'node:fs';
 import {
   board, ledger, tierTotals, priceEvidence, thresholdReview, lineBenchmark,
   budgetPosition, versusBenchmarks,
-} from '../assets/js/engine/marketplace.js';
+} from '../app/engine/marketplace.js';
 
 const TODAY = '2026-06-01';
 const HH = 'demo';

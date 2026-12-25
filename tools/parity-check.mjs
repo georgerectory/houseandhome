@@ -9,10 +9,10 @@ import { writeFileSync, unlinkSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { allocate } from '../assets/js/engine/allocate.js';
-import { shoppingList } from '../assets/js/engine/demand.js';
-import { rank } from '../assets/js/engine/priority.js';
-import { readinessReport } from '../assets/js/engine/readiness.js';
+import { allocate } from '../app/engine/allocate.js';
+import { shoppingList } from '../app/engine/demand.js';
+import { rank } from '../app/engine/priority.js';
+import { readinessReport } from '../app/engine/readiness.js';
 import { roadAheadParity } from './parity-road-ahead.mjs';
 import { marketplaceParity } from './parity-marketplace.mjs';
 

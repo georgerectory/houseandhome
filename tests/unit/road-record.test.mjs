@@ -6,13 +6,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { showFigure, unitOf, variableGroups, PAGE_UNITS } from '../../assets/js/engine/road-ahead/page/figures.js';
+import { showFigure, unitOf, variableGroups, PAGE_UNITS } from '../../app/engine/road-ahead/page/figures.js';
 import {
   decisionGroups, signalGroups, unreflected, changeRows, ledgerRows, sinceAccepted, movesText, judgementText,
-} from '../../assets/js/engine/road-ahead/page/record.js';
-import { resolve } from '../../assets/js/engine/road-ahead/page/resolve.js';
-import { runAll } from '../../assets/js/engine/road-ahead/page/model.js';
-import { sitDownMessage, rebaseMessage } from '../../assets/js/engine/road-ahead/page/message.js';
+} from '../../app/engine/road-ahead/page/record.js';
+import { resolve } from '../../app/engine/road-ahead/page/resolve.js';
+import { runAll } from '../../app/engine/road-ahead/page/model.js';
+import { sitDownMessage, rebaseMessage } from '../../app/engine/road-ahead/page/message.js';
 import { calibrationHtml } from '../../assets/js/pages/road/calibration.js';
 import { decisionsHtml } from '../../assets/js/pages/road/decisions.js';
 import { variablesHtml } from '../../assets/js/pages/road/variables.js';

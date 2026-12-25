@@ -3,9 +3,9 @@
 // principle, the pay path, the family stay and the renting, the rules
 // no house may break, and the next dated actions. Returns markup.
 import { escape, money, provenance } from '../../core/format.js';
-import { monthName, dayName } from '../../engine/road-ahead/page/state.js';
-import { keysMonth } from '../../engine/road-ahead/page/resolve.js';
-import { monthIndex } from '../../engine/road-ahead/money.js';
+import { monthName, dayName } from '../../../../app/engine/road-ahead/page/state.js';
+import { keysMonth } from '../../../../app/engine/road-ahead/page/resolve.js';
+import { monthIndex } from '../../../../app/engine/road-ahead/money.js';
 
 /** A stored figure with its provenance: dotted when it is not confirmed. */
 function figure(value, confidence, fmt = money) {

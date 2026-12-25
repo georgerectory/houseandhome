@@ -3,10 +3,10 @@
 // unchanged except that it takes its inputs as one object rather than
 // reading the page module's variables.
 import { confidenceBanner } from '../../core/shell.js';
-import { confidenceSummary } from '../../engine/selectors.js';
+import { confidenceSummary } from '../../../../app/engine/selectors.js';
 import { emptyState } from '../../core/page.js';
 import { money, provenance, titleCase, escape } from '../../core/format.js';
-import { roomLabel } from '../../engine/floorplan.js';
+import { roomLabel } from '../../../../app/engine/floorplan.js';
 import { locationHtml } from './location.js';
 
 /** Everything that is not the drawing, folded away.

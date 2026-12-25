@@ -6,7 +6,7 @@
 // lands the same way. No figure is written in this file: every value
 // comes from the extract at run time.
 
-import { REGISTRY } from '../assets/js/engine/road-ahead/registry.js';
+import { REGISTRY } from '../app/engine/road-ahead/registry.js';
 
 const MEANING = Object.fromEntries(REGISTRY.map((r) => [r.key, r.meaning]));
 export const KIT = 'Rectory kit v5.0';

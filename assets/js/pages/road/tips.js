@@ -5,7 +5,7 @@
 // series the chart carries. Tooltips add to the page and never gate it:
 // every value is also written beside its mark or in a table. Labels can be
 // anybody's text, so they go in as text, never as markup.
-import { kilo } from '../../engine/road-ahead/charts/scale.js';
+import { kilo } from '../../../../app/engine/road-ahead/charts/scale.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthAfter = (start, n) => {

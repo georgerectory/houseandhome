@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 import {
   buildParams, helpSettings, appraisalSettings, simulate, runRoute, withHelp, withWorksFactor,
   withStageAt, applyOverrides, saleProfits, sustainability, appraise,
-} from '../assets/js/engine/road-ahead/index.js';
+} from '../app/engine/road-ahead/index.js';
 import { valuesOf, validateExtract } from './road-ahead-lib.mjs';
 import { kitTests } from './road-ahead-kit-tests.mjs';
 

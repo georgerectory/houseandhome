@@ -5,9 +5,9 @@
 // a figure changes through Claude, with its reason, and comes back here.
 // Returns markup.
 import { escape, money, isTrusted } from '../../core/format.js';
-import { dayName } from '../../engine/road-ahead/page/state.js';
-import { variableGroups } from '../../engine/road-ahead/page/figures.js';
-import { ledgerRows, changeRows } from '../../engine/road-ahead/page/record.js';
+import { dayName } from '../../../../app/engine/road-ahead/page/state.js';
+import { variableGroups } from '../../../../app/engine/road-ahead/page/figures.js';
+import { ledgerRows, changeRows } from '../../../../app/engine/road-ahead/page/record.js';
 import { labelTag, trustTag } from './tags.js';
 
 const SHOWN_CHANGES = 12;

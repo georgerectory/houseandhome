@@ -4,11 +4,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { composeBuilding } from '../../assets/js/engine/building.js';
+import { composeBuilding } from '../../app/engine/building.js';
 import {
   auditDimensions, auditSummary, auditAreas, auditIntegrity, integritySummary,
   clearanceReport, swingRect, elevationSvg, SIDES,
-} from '../../assets/js/engine/survey.js';
+} from '../../app/engine/survey.js';
 
 const read = (f) => JSON.parse(readFileSync(`data/buildings/48-ameysford-road/${f}`, 'utf8'));
 const property = read('building.json');

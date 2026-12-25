@@ -3,7 +3,7 @@
 // the share resting on unconfirmed costs travels with the answer.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cashOverTime, addMonths, monthsBetween, spareIn } from '../../assets/js/engine/cash-over-time.js';
+import { cashOverTime, addMonths, monthsBetween, spareIn } from '../../app/engine/cash-over-time.js';
 
 test('month arithmetic crosses year ends', () => {
   assert.equal(addMonths('2027-11', 3), '2028-02');

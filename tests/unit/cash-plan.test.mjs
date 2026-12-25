@@ -3,7 +3,7 @@
 // then each stage) where cost_rollup's ideas and cases overlap.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planGroups, spareSteps, cashPlan, variable } from '../../assets/js/engine/cash-plan.js';
+import { planGroups, spareSteps, cashPlan, variable } from '../../app/engine/cash-plan.js';
 
 const rollup = [
   { dim: 'case', key: 'low', cost_base: 4000, cost_base_unconfirmed: 4000 },

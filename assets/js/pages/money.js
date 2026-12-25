@@ -6,10 +6,10 @@
 import { requireAuth } from '../core/auth.js';
 import { mountShell, showProperty, render, confidenceBanner } from '../core/shell.js';
 import { load, loadRoadAhead } from '../core/store.js';
-import { fundable, totalOutstanding, confidenceSummary, houseFunds } from '../engine/selectors.js';
+import { fundable, totalOutstanding, confidenceSummary, houseFunds } from '../../../app/engine/selectors.js';
 import { emptyState } from '../core/page.js';
 import { money, preciseMoney, provenance, titleCase, escape } from '../core/format.js';
-import { allocate, projectFunding } from '../../js/engine/allocate.js';
+import { allocate, projectFunding } from '../../../app/engine/allocate.js';
 import { purchaseHtml, cashHtml, realisticPlan, isOfferHouse, notForThisHouse } from './forest/sections.js';
 import { offerHtml } from './forest/offer.js';
 import { routesHtml } from './forest/routes.js';

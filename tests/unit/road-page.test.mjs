@@ -5,14 +5,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readState, writeState, control, dayName, CONTROLS, FILTERS } from '../../assets/js/engine/road-ahead/page/state.js';
+import { readState, writeState, control, dayName, CONTROLS, FILTERS } from '../../app/engine/road-ahead/page/state.js';
 import {
   resolve, currentValues, withStageWhatIfs, keysMonth, depositsOf, defaultScenario,
-} from '../../assets/js/engine/road-ahead/page/resolve.js';
+} from '../../app/engine/road-ahead/page/resolve.js';
 import {
   runAll, compare, listingInputs, currentJudgement, registerRows, ruleChecks, sortRows, movedSince,
-} from '../../assets/js/engine/road-ahead/page/model.js';
-import { scenarioMessage, judgementMessage, assessMessage } from '../../assets/js/engine/road-ahead/page/message.js';
+} from '../../app/engine/road-ahead/page/model.js';
+import { scenarioMessage, judgementMessage, assessMessage } from '../../app/engine/road-ahead/page/message.js';
 import { assessHtml } from '../../assets/js/pages/road/assess.js';
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));

@@ -6,8 +6,8 @@
 // says which are in force, as ra_current_decisions does for a session.
 // Returns markup.
 import { escape } from '../../core/format.js';
-import { dayName } from '../../engine/road-ahead/page/state.js';
-import { decisionGroups, signalGroups, FIRMNESS } from '../../engine/road-ahead/page/record.js';
+import { dayName } from '../../../../app/engine/road-ahead/page/state.js';
+import { decisionGroups, signalGroups, FIRMNESS } from '../../../../app/engine/road-ahead/page/record.js';
 import { labelTag } from './tags.js';
 
 const FIRM = new Map(FIRMNESS);

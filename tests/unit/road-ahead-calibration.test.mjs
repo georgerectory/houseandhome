@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { combinedAgenda } from '../../assets/js/engine/road-ahead/sensitivity.js';
+import { combinedAgenda } from '../../app/engine/road-ahead/sensitivity.js';
 import { sensitivitySql, runsSql } from '../../tools/road-ahead-sql.mjs';
 
 // Invented swings: nothing here is anybody's figure.

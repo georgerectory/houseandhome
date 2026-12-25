@@ -7,9 +7,9 @@
 // show it as provisional. That is the point: the launch condition is
 // that the system works, and is honest, with nothing yet verified.
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { rank } from '../assets/js/engine/priority.js';
-import { shoppingList, shoppingTotals } from '../assets/js/engine/demand.js';
-import { readinessReport } from '../assets/js/engine/readiness.js';
+import { rank } from '../app/engine/priority.js';
+import { shoppingList, shoppingTotals } from '../app/engine/demand.js';
+import { readinessReport } from '../app/engine/readiness.js';
 
 const ROOMS = [
   ['hallway','Hallway','hallway',4], ['lounge','Lounge','living',4],

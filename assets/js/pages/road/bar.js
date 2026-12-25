@@ -4,8 +4,8 @@
 // Copy for Claude. Rendered once; syncBar() keeps it in step afterwards,
 // so dragging a slider never rebuilds the slider being dragged.
 import { escape } from '../../core/format.js';
-import { CONTROLS, GROUPS, showValue, formatValue, control } from '../../engine/road-ahead/page/state.js';
-import { kilo } from '../../engine/road-ahead/charts/scale.js';
+import { CONTROLS, GROUPS, showValue, formatValue, control } from '../../../../app/engine/road-ahead/page/state.js';
+import { kilo } from '../../../../app/engine/road-ahead/charts/scale.js';
 
 /** A slider's bounds: the control's own, widened by the variable's range and the value itself. */
 function bounds(c, variable, value) {

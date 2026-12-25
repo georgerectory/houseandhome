@@ -1,7 +1,7 @@
 // The dates, tidied for reading.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { upcoming, whenLabel } from '../../assets/js/engine/diary.js';
+import { upcoming, whenLabel } from '../../app/engine/diary.js';
 
 const row = (o) => ({ source: 'milestone', on_date: '2026-09-26', days_until: 3,
   title: 'T', description: null, location: null, open_items: 0, ...o });

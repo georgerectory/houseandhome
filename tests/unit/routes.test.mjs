@@ -1,8 +1,8 @@
 // Routes to the next home: invented inputs only (RA-06).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { payAt, balanceAfter, valueAt, cashNeeded, walk, priceToMatch, resolveInputs } from '../../assets/js/engine/routes.js';
-import { sdlt } from '../../assets/js/engine/road-ahead/money.js';
+import { payAt, balanceAfter, valueAt, cashNeeded, walk, priceToMatch, resolveInputs } from '../../app/engine/routes.js';
+import { sdlt } from '../../app/engine/road-ahead/money.js';
 
 const p = { start: '2027-01', cash: 30000, gross: 50000, grossRise: 2000, net: 3000, netRise: 100, bonus: 1000, spend: 1200, horizon: 60 };
 const next = { price: 300000, multiple: 5, maxLtv: 0.95, costs: 2000, reserve: 1000 };

@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { viewpointsFor, frontBearing, standOffset } from '../../assets/js/engine/viewpoints.js';
+import { viewpointsFor, frontBearing, standOffset } from '../../app/engine/viewpoints.js';
 
 const read = (id) => JSON.parse(readFileSync(`data/buildings/${id}/building.json`, 'utf8'));
 const by = (b, id) => viewpointsFor(b).find((v) => v.id === id);

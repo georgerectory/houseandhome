@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import {
   pyRound, sdlt, pmtN, annuityPv, growthIndex, salary, netPay, lenderIncome, endgameMaxLoan, maxEndgamePrice,
   buildParams, helpSettings, simulate, runRoute, withHelp, withWorksFactor, sustainability, appraise,
-} from '../../assets/js/engine/road-ahead/index.js';
+} from '../../app/engine/road-ahead/index.js';
 
 const G = JSON.parse(readFileSync(new URL('../fixtures/road-ahead-golden.json', import.meta.url), 'utf8'));
 const P = (...ov) => buildParams(G.variables, ...ov);

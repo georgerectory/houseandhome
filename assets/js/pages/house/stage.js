@@ -14,7 +14,7 @@
 // miss again.
 
 import { escape } from '../../core/format.js';
-import { levelSvg } from '../../engine/floorplan-svg.js';
+import { levelSvg } from '../../../../app/engine/floorplan-svg.js';
 
 /** The compass. The needle turns with the camera and the bearing is
  *  spelled out in words beside it, because "north-east" is checkable at

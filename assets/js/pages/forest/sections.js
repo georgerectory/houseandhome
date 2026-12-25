@@ -5,7 +5,7 @@
 // it can be trusted. Nothing here says "affordable": a total of drafted
 // figures is a model, and the page says so beside the number.
 import { escape, money, titleCase } from '../../core/format.js';
-import { variable, cashPlan } from '../../engine/cash-plan.js';
+import { variable, cashPlan } from '../../../../app/engine/cash-plan.js';
 
 const share = (s) => (s == null ? '' : `<span class="chip">${Math.round(Number(s) * 100)}% unconfirmed</span>`);
 const row = (cells) => `<tr>${cells.map((c, i) => `<td${i ? ' class="num"' : ''}>${c}</td>`).join('')}</tr>`;

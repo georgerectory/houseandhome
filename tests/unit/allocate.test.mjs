@@ -1,7 +1,7 @@
 // The allocation rule, tested as stated rather than as implemented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allocate, weightForRank, projectFunding, DEFAULTS } from '../../assets/js/engine/allocate.js';
+import { allocate, weightForRank, projectFunding, DEFAULTS } from '../../app/engine/allocate.js';
 
 const items = (n, cost = 1000) =>
   Array.from({ length: n }, (_, i) => ({ id: `i${i}`, title: `Item ${i + 1}`, targetCost: cost, allocatedBalance: 0 }));

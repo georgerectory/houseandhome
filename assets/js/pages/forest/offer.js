@@ -5,7 +5,7 @@
 // it and what it rests on; it never says the price is affordable, and a
 // figure nobody has confirmed is shown as provisional beside it.
 import { escape, money } from '../../core/format.js';
-import { offerInputs, offerPlan } from '../../engine/offer.js';
+import { offerInputs, offerPlan } from '../../../../app/engine/offer.js';
 
 const monthName = (ym) => {
   const [y, m] = String(ym).split('-').map(Number);

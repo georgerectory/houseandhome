@@ -5,10 +5,10 @@
 // auctioneers move them. A step reported done is gone from here and from
 // the Dashboard; the listing's card keeps it. Returns markup.
 import { escape, money } from '../../core/format.js';
-import { dayName, monthName } from '../../engine/road-ahead/page/state.js';
+import { dayName, monthName } from '../../../../app/engine/road-ahead/page/state.js';
 import {
   agenda, monthGrid, sales, resultRows, playbookByKind, daysBetween,
-} from '../../engine/road-ahead/page/auctions.js';
+} from '../../../../app/engine/road-ahead/page/auctions.js';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const when = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 0 ? `${-n} days ago` : `in ${n} days`);

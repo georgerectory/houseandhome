@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseDetails, itemsOf, checklistFor, totalItems, tierOf, TIER_LABEL,
-} from '../../assets/js/engine/checklist.js';
+} from '../../app/engine/checklist.js';
 
 const row = (o = {}) => ({
   id: 'w1', title: 'A section', summary: 'why', status: 'ready',

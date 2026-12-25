@@ -4,8 +4,8 @@
 // protocol, into a message for Claude. The page keeps none of it; the
 // pasted text lives only in this tab. Returns markup.
 import { escape, money } from '../../core/format.js';
-import { dayName } from '../../engine/road-ahead/page/state.js';
-import { kilo } from '../../engine/road-ahead/charts/scale.js';
+import { dayName } from '../../../../app/engine/road-ahead/page/state.js';
+import { kilo } from '../../../../app/engine/road-ahead/charts/scale.js';
 import { labelTag } from './tags.js';
 
 /** The first of these figures' evidence labels, as a tag beside the figure. */

@@ -38,8 +38,8 @@ import { join } from 'node:path';
 import {
   brickTakeoff, ufhTakeoff, restorationTakeoff, pavingTakeoff, gravelTakeoff,
   internalFaceM2, ceilingAreaM2, floorAreaM2, newWallFaceM2, roomTakeoff,
-} from '../assets/js/engine/takeoff.js';
-import { stageDiff } from '../assets/js/engine/building.js';
+} from '../app/engine/takeoff.js';
+import { stageDiff } from '../app/engine/building.js';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {

@@ -4,9 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { shortlist, reactionRank, linkLabel } from '../../assets/js/engine/road-ahead/page/shortlist.js';
-import { resolve } from '../../assets/js/engine/road-ahead/page/resolve.js';
-import { registerRows } from '../../assets/js/engine/road-ahead/page/model.js';
+import { shortlist, reactionRank, linkLabel } from '../../app/engine/road-ahead/page/shortlist.js';
+import { resolve } from '../../app/engine/road-ahead/page/resolve.js';
+import { registerRows } from '../../app/engine/road-ahead/page/model.js';
 import { shortlistHtml } from '../../assets/js/pages/road/shortlist.js';
 
 const D = JSON.parse(readFileSync(new URL('../../data/fixtures/road-ahead.json', import.meta.url), 'utf8'));

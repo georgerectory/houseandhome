@@ -12,7 +12,7 @@
 import {
   band, grade, travelBand, verdictRefusal, unseenChecks,
   board, huntQueue, alertsToSet, budgetPosition, versusBenchmarks,
-} from '../assets/js/engine/marketplace.js';
+} from '../app/engine/marketplace.js';
 
 function seeded(seed) {
   let a = seed >>> 0;

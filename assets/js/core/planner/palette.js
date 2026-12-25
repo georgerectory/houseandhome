@@ -5,7 +5,7 @@
 // first. Tokens are oklch, which three.js does not parse, so each one is
 // round-tripped through the browser's own colour engine.
 
-import { THREE } from '../../engine/model3d.js';
+import { THREE } from '../../../../app/engine/model3d.js';
 
 function tokenColour(name, fallback) {
   try {

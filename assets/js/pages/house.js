@@ -15,12 +15,12 @@
 import { requireAuth } from '../core/auth.js';
 import { mountShell, showProperty, render } from '../core/shell.js';
 import { load } from '../core/store.js';
-import { openItems } from '../engine/selectors.js';
+import { openItems } from '../../../app/engine/selectors.js';
 import { emptyState } from '../core/page.js';
 import { provenance, titleCase, escape } from '../core/format.js';
 import {
   levels, levelById, placeAll, placedOn, roomLabel, roomsNotOnPlan, spreadInferred,
-} from '../engine/floorplan.js';
+} from '../../../app/engine/floorplan.js';
 import { loadComposed, loadStageOnly } from '../core/building-data.js';
 import { surveyHtml } from './house/survey-view.js';
 import { loadDisplay, saveDisplay, layersFor } from './house/display.js';

@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { featuresHtml } from '../../assets/js/engine/floorplan-svg/plot.js';
+import { featuresHtml } from '../../app/engine/floorplan-svg/plot.js';
 
 const b = JSON.parse(readFileSync('data/buildings/forest-view/building.json', 'utf8'));
 const { plot, envelope } = b;

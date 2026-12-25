@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import {
   resolveCollision, climbAt, stepFrom, headingName, headingDeg,
   EYE_HEIGHT, BODY_RADIUS,
-} from '../../assets/js/engine/walk.js';
+} from '../../app/engine/walk.js';
 
 // A wall along y = 3, running west to east from x 0 to 8, 0.2 thick,
 // with a 0.8m doorway centred 4m along it.

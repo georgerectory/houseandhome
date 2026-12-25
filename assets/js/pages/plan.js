@@ -16,7 +16,7 @@ import { mountShell, showProperty, render } from '../core/shell.js';
 import { load, loadRoadAhead } from '../core/store.js';
 import { emptyState } from '../core/page.js';
 import { escape } from '../core/format.js';
-import { checklistFor, totalItems, tierOf, TIER_LABEL } from '../engine/checklist.js';
+import { checklistFor, totalItems, tierOf, TIER_LABEL } from '../../../app/engine/checklist.js';
 import { costsHtml, cashHtml, realisticPlan } from './forest/sections.js';
 
 const user = await requireAuth();

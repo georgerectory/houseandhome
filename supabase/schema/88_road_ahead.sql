@@ -10,7 +10,7 @@
 --
 -- PRIVACY. These rows hold the owner's pay, savings, borrowing, plans
 -- and bid limits. They live here, behind RLS, and never in the public
--- repository; the engine that reads them (assets/js/engine/road-ahead/)
+-- repository; the engine that reads them (app/engine/road-ahead/)
 -- carries no figure of its own.
 --
 -- THE RULES THIS FILE KEEPS:

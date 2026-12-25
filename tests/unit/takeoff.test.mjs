@@ -10,15 +10,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { roomFaces, roomTakeoff } from '../../assets/js/engine/takeoff.js';
+import { roomFaces, roomTakeoff } from '../../app/engine/takeoff.js';
 import {
   RATES, BRICK_SIZES, JOINT_M, bricksPerM2Skin,
   newWallFaceM2, brickTakeoff, ufhTakeoff, pavingTakeoff, gravelTakeoff,
   internalFaceM2, ceilingAreaM2, floorAreaM2, beadM, plasterTakeoff,
   plasterSundriesTakeoff, stripWasteTakeoff, electricalTakeoff,
   plumbingTakeoff, radiatorTakeoff, restorationTakeoff,
-} from '../../assets/js/engine/takeoff.js';
-import { stageDiff } from '../../assets/js/engine/building.js';
+} from '../../app/engine/takeoff.js';
+import { stageDiff } from '../../app/engine/building.js';
 
 const read = (f) => JSON.parse(readFileSync(`data/buildings/48-ameysford-road/${f}`, 'utf8'));
 const property = read('building.json');

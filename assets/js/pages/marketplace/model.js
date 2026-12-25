@@ -5,7 +5,7 @@
 import {
   huntQueue, alertsToSet, sweepsDue, ledgerTotals, lessons, tripWorth, offerRange,
   questionsFor, sellerMessage, grade, evidenceSummary, isStale, budgetVerdict,
-} from '../../engine/marketplace.js';
+} from '../../../../app/engine/marketplace.js';
 
 const LIVE = new Set(['spotted', 'messaged', 'offered', 'agreed']);
 const VERDICT_ORDER = { buy: 0, offer: 1, watch: 2 };

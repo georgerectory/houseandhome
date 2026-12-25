@@ -3,11 +3,11 @@
 // price-against-profit scatter. Each listing opens its card (card.js).
 // Returns markup; the page wires the clicks.
 import { escape, money } from '../../core/format.js';
-import { FILTERS, dayName } from '../../engine/road-ahead/page/state.js';
-import { sortRows } from '../../engine/road-ahead/page/model.js';
-import { kilo, seriesOf } from '../../engine/road-ahead/charts/scale.js';
-import { fitHeatmap } from '../../engine/road-ahead/charts/heatmap.js';
-import { scatter } from '../../engine/road-ahead/charts/scatter.js';
+import { FILTERS, dayName } from '../../../../app/engine/road-ahead/page/state.js';
+import { sortRows } from '../../../../app/engine/road-ahead/page/model.js';
+import { kilo, seriesOf } from '../../../../app/engine/road-ahead/charts/scale.js';
+import { fitHeatmap } from '../../../../app/engine/road-ahead/charts/heatmap.js';
+import { scatter } from '../../../../app/engine/road-ahead/charts/scatter.js';
 
 const COLUMNS = [
   ['name', 'Listing'], ['status', 'Status'], ['auction', 'Auction'], ['buy', 'Likely buy', 'num'],

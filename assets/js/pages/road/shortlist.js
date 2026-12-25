@@ -4,7 +4,7 @@
 // the Register below has every figure. Returns markup; the page wires
 // the clicks.
 import { escape, money } from '../../core/format.js';
-import { shortlist } from '../../engine/road-ahead/page/shortlist.js';
+import { shortlist } from '../../../../app/engine/road-ahead/page/shortlist.js';
 
 function priceHtml(s) {
   const listed = s.price ? `${escape(money(s.price.amount))} <span class="rd-quiet">${escape(s.price.kind)}</span>` : '—';

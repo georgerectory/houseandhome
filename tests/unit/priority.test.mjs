@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { priorityScore, rank, explainInWords } from '../../assets/js/engine/priority.js';
+import { priorityScore, rank, explainInWords } from '../../app/engine/priority.js';
 
 test('the three axes multiply rather than add', () => {
   // If they added, a cosmetic job in the best room (5+1+1=7) would beat

@@ -12,8 +12,8 @@
 import {
   auditDimensions, auditSummary, auditAreas, auditIntegrity, integritySummary,
   clearanceReport, elevationSvg, SIDES,
-} from '../../engine/survey.js';
-import { stageDiff } from '../../engine/building.js';
+} from '../../../../app/engine/survey.js';
+import { stageDiff } from '../../../../app/engine/building.js';
 import { escape, titleCase } from '../../core/format.js';
 import { emptyState } from '../../core/page.js';
 

@@ -6,8 +6,8 @@
 // principle and the owner's plans. It lives in data/road-ahead/, which
 // is gitignored, and the secrets gate fails if it is ever tracked.
 
-import { REGISTRY } from '../assets/js/engine/road-ahead/registry.js';
-import { buildParams, problems } from '../assets/js/engine/road-ahead/params.js';
+import { REGISTRY } from '../app/engine/road-ahead/registry.js';
+import { buildParams, problems } from '../app/engine/road-ahead/params.js';
 
 export const FORMAT = 'road-ahead-kit-extract/1';
 // What road_ahead_export() returns: the extract without its raw data

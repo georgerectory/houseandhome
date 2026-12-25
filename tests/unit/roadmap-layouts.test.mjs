@@ -4,10 +4,10 @@
 // strip, and the counts in the roll-up.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { context, markRecency } from '../../assets/js/engine/roadmap-model.js';
-import { timeline, placeItem, placedWithChildren } from '../../assets/js/engine/roadmap-timeline.js';
-import { cascade } from '../../assets/js/engine/roadmap-cascade.js';
-import { summary, liveWork, tradeGroups } from '../../assets/js/engine/roadmap-summary.js';
+import { context, markRecency } from '../../app/engine/roadmap-model.js';
+import { timeline, placeItem, placedWithChildren } from '../../app/engine/roadmap-timeline.js';
+import { cascade } from '../../app/engine/roadmap-cascade.js';
+import { summary, liveWork, tradeGroups } from '../../app/engine/roadmap-summary.js';
 
 const THEMES = [
   { key: 'make_safe', label: 'Make safe', sort_order: 10 },

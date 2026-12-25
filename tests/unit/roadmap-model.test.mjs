@@ -9,7 +9,7 @@ import {
   topLevel, barKids, stepsOf, workList, isQuickJob, inTrade, byTrade,
   byRoom, bySearch, byOrder, childOrder, timelineOrder, context,
   themeLabel, bandLabel, endBandLabel, progressOf, childStats, groupBy,
-} from '../../assets/js/engine/roadmap-model.js';
+} from '../../app/engine/roadmap-model.js';
 
 const item = (o = {}) => ({
   id: o.id ?? Math.random().toString(36).slice(2),

@@ -17,9 +17,9 @@
 // cannot leave the demo showing figures the engine no longer produces.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { REGISTRY } from '../assets/js/engine/road-ahead/registry.js';
+import { REGISTRY } from '../app/engine/road-ahead/registry.js';
 import { ROAD_SHAPE } from '../assets/js/core/road-shape.js';
-import { buildParams, appraisalSettings, appraise } from '../assets/js/engine/road-ahead/index.js';
+import { buildParams, appraisalSettings, appraise } from '../app/engine/road-ahead/index.js';
 import { auctionParts } from './road-fixture/auctions.mjs';
 import { recordParts } from './road-fixture/record.mjs';
 

@@ -16,8 +16,8 @@
 // loss and the engine copies it faithfully, but jsonb stores numbers as
 // numeric, which has no negative zero, so the database can only ever
 // return 0. They are the same pound.
-import { appraise, appraisalSettings, buildParams } from '../assets/js/engine/road-ahead/index.js';
-import { listingInputs } from '../assets/js/engine/road-ahead/page/model.js';
+import { appraise, appraisalSettings, buildParams } from '../app/engine/road-ahead/index.js';
+import { listingInputs } from '../app/engine/road-ahead/page/model.js';
 import { ROAD_SHAPE } from '../assets/js/core/road-shape.js';
 
 /** A small seeded generator (mulberry32), so every run draws the same cases. */

@@ -7,7 +7,7 @@
 // furniture, so nothing catches it but arithmetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { partsOf, frame, HEIGHT, SHAPED_KINDS } from '../../assets/js/engine/model3d/furniture-parts.js';
+import { partsOf, frame, HEIGHT, SHAPED_KINDS } from '../../app/engine/model3d/furniture-parts.js';
 
 const within = (part, rect) =>
   part.rect[0] >= rect[0] - 1e-9 && part.rect[1] >= rect[1] - 1e-9

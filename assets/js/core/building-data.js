@@ -9,7 +9,7 @@
 // the structure, a variant carries the furniture. A reader who only
 // wants the empty shell never downloads the furnished one.
 
-import { composeBuilding } from '../engine/building.js';
+import { composeBuilding } from '../../../app/engine/building.js';
 import { load } from './store.js';
 
 const BUILDING = 'forest-view';  // the active property, P-003 (decision RA-05)

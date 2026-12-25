@@ -10,9 +10,9 @@ import {
   openingSegment, bounds, roomAt, roomByKey, roomLabel, roomCentre, roomArea,
   place, placeAll, placedOn, roomsNotOnPlan, axis, spreadInferred,
   INFERRED_DROP,
-} from '../../assets/js/engine/floorplan.js';
-import { levelSvg } from '../../assets/js/engine/floorplan-svg.js';
-import { composeBuilding } from '../../assets/js/engine/building.js';
+} from '../../app/engine/floorplan.js';
+import { levelSvg } from '../../app/engine/floorplan-svg.js';
+import { composeBuilding } from '../../app/engine/building.js';
 
 // The real model, composed the way the page composes it, so the tests
 // exercise the object the renderers are actually handed.

@@ -19,7 +19,7 @@
 
 import {
   pmt, sdlt, salary, netPay, growthIndex, maxEndgamePrice, addMonths, monthIndex, ym, runRoute,
-} from '../assets/js/engine/road-ahead/index.js';
+} from '../app/engine/road-ahead/index.js';
 
 /**
  * @param {{data?:object, assumptions?:object}|null} X the extract, or null for none

@@ -3,7 +3,7 @@
 import { requireAuth } from '../core/auth.js';
 import { mountShell, showProperty, render, confidenceBanner } from '../core/shell.js';
 import { load } from '../core/store.js';
-import { openItems, confidenceSummary } from '../engine/selectors.js';
+import { openItems, confidenceSummary } from '../../../app/engine/selectors.js';
 import { itemDetail, itemChips } from '../core/page.js';
 import { money, duration, provenance, titleCase, escape } from '../core/format.js';
 

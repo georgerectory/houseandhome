@@ -3,9 +3,9 @@
 // of what is asserted here is provenance discipline rather than layout.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { context, markRecency } from '../../assets/js/engine/roadmap-model.js';
-import { drawerHtml, itemExport } from '../../assets/js/engine/roadmap-detail.js';
-import { toCSV, toJSON, EXPORT_COLUMNS } from '../../assets/js/engine/roadmap-export.js';
+import { context, markRecency } from '../../app/engine/roadmap-model.js';
+import { drawerHtml, itemExport } from '../../app/engine/roadmap-detail.js';
+import { toCSV, toJSON, EXPORT_COLUMNS } from '../../app/engine/roadmap-export.js';
 
 const THEMES = [{ key: 'make_safe', label: 'Make safe', sort_order: 10 }];
 

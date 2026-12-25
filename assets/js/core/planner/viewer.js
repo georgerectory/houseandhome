@@ -15,16 +15,16 @@
 // converts at the edge, so a position here means the same thing it means
 // on the floor plan.
 
-import { buildModel, THREE } from '../../engine/model3d.js';
-import { OrbitControls } from '../../../vendor/OrbitControls.js';
+import { buildModel, THREE } from '../../../../app/engine/model3d.js';
+import { OrbitControls } from '../../../../app/vendor/OrbitControls.js';
 import {
   resolveCollision, climbAt, stepFrom, headingName,
   EYE_HEIGHT, WALK_SPEED, RUN_MULTIPLIER,
-} from '../../engine/walk.js';
+} from '../../../../app/engine/walk.js';
 import { palette } from './palette.js';
 import { destinations, resolvePlace, spawnPlace } from './places.js';
 import { WalkInput } from './input.js';
-import { viewpointsFor, standOffset } from '../../engine/viewpoints.js';
+import { viewpointsFor, standOffset } from '../../../../app/engine/viewpoints.js';
 
 /** The named viewpoints. Bearings that mean "front" or "garden" come
  *  from the building's declared orientation (engine/viewpoints.js); this

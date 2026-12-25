@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {
   TRIP_AXES, axisFor, purchases, targetCost, funding, totals, trips,
   readyToBuy, nextUp, benchmarks, estimateCheck, STALE_DAYS,
-} from '../../assets/js/engine/shopping.js';
+} from '../../app/engine/shopping.js';
 
 const buy = (o = {}) => ({
   id: o.id ?? Math.random().toString(36).slice(2),

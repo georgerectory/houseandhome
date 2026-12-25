@@ -9,7 +9,7 @@ import {
   monthIndex, addMonths, months, ym, parseYm, fmt0, pyRound,
   simulate, runRoad, withHelp, withWorksFactor, headline, highestSustainableBid,
   appraise, bestRoad, feeOn, fitScore, fitCheck, focusRoad, provenance, trustLine, DEPENDS,
-} from '../../assets/js/engine/road-ahead/index.js';
+} from '../../app/engine/road-ahead/index.js';
 import { kitTests } from '../../tools/road-ahead-kit-tests.mjs';
 
 const G = JSON.parse(readFileSync(new URL('../fixtures/road-ahead-golden.json', import.meta.url), 'utf8'));
@@ -22,7 +22,7 @@ test("the kit's own tests hold on invented inputs (the 35 that are about the eng
 });
 
 test('every parameter the engine reads is in the registry', () => {
-  const dir = new URL('../../assets/js/engine/road-ahead/', import.meta.url);
+  const dir = new URL('../../app/engine/road-ahead/', import.meta.url);
   // Keys a scenario may set that are not variables: the route model's
   // test levers, and the family stay's last month, which is derived.
   const LEVERS = new Set(['works_overrun', 'motivated_draw', 'equity_path', 'timeline.family_until']);
@@ -201,7 +201,7 @@ test('the privacy guard finds the owner\'s markers in every written form, and no
 });
 
 test("the owner's judgement sits beside the maths, never over it, and says what it costs", async () => {
-  const { judged } = await import('../../assets/js/engine/road-ahead/appraise.js');
+  const { judged } = await import('../../app/engine/road-ahead/appraise.js');
   const V = G.appraisal;
   const L = { likely_buy: 280000, fin_lo: 380000, fin_hi: 410000, works: 30000, mins: 20, fee: 600 };
   const maths = appraise(V, L);
@@ -223,7 +223,7 @@ test("the owner's judgement sits beside the maths, never over it, and says what 
 });
 
 test('the calibration agenda puts the estimates that move the answer most first', async () => {
-  const { sensitivity, rangesOf, calibrationAgenda, foreverBudget, walkAwayOf } = await import('../../assets/js/engine/road-ahead/sensitivity.js');
+  const { sensitivity, rangesOf, calibrationAgenda, foreverBudget, walkAwayOf } = await import('../../app/engine/road-ahead/sensitivity.js');
   const rows = Object.fromEntries(Object.entries(G.variables).map(([k, v]) => [k, { value: v }]));
   rows['mortgage.rate'].low = 0.04; rows['mortgage.rate'].high = 0.06;
   const ranges = rangesOf(rows);

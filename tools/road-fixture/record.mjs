@@ -9,9 +9,9 @@
 // pay was raised after the runs were accepted, the change is logged with
 // its reason, and Calibration shows what it moved.
 
-import { buildParams, helpSettings } from '../../assets/js/engine/road-ahead/params.js';
-import { runRoad, headline } from '../../assets/js/engine/road-ahead/roads.js';
-import { sensitivity, rangesOf, combinedAgenda, foreverBudget } from '../../assets/js/engine/road-ahead/sensitivity.js';
+import { buildParams, helpSettings } from '../../app/engine/road-ahead/params.js';
+import { runRoad, headline } from '../../app/engine/road-ahead/roads.js';
+import { sensitivity, rangesOf, combinedAgenda, foreverBudget } from '../../app/engine/road-ahead/sensitivity.js';
 
 // How much the invented take-home rose after the runs were accepted.
 const PAY_RISE = 150;

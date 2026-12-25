@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   readinessOf, readinessReport, whatCanIDoToday, blockersOf, missingMaterialsOf,
-} from '../../assets/js/engine/readiness.js';
+} from '../../app/engine/readiness.js';
 
 const job = (o = {}) => ({ id: 'j', title: 'Job', kind: 'renovation', status: 'planned', ...o });
 const link = (kind, from, to, o = {}) => ({

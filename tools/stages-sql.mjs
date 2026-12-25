@@ -18,7 +18,7 @@
 // longer produces stays, and is for a person to close.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { stageDiff, roofArea } from '../assets/js/engine/building.js';
+import { stageDiff, roofArea } from '../app/engine/building.js';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {

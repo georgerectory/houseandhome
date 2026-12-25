@@ -31,11 +31,11 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { composeBuilding, stageDiff } from '../assets/js/engine/building.js';
-import { auditDimensions, auditSummary } from '../assets/js/engine/survey/dimensions.js';
-import { auditIntegrity } from '../assets/js/engine/survey/integrity.js';
-import { clearanceReport } from '../assets/js/engine/survey/clearance.js';
-import { elevationSvg, SIDES } from '../assets/js/engine/survey/elevation.js';
+import { composeBuilding, stageDiff } from '../app/engine/building.js';
+import { auditDimensions, auditSummary } from '../app/engine/survey/dimensions.js';
+import { auditIntegrity } from '../app/engine/survey/integrity.js';
+import { clearanceReport } from '../app/engine/survey/clearance.js';
+import { elevationSvg, SIDES } from '../app/engine/survey/elevation.js';
 
 const root = resolve(dirname(new URL(import.meta.url).pathname), '..');
 const read = (p) => JSON.parse(readFileSync(p, 'utf8'));

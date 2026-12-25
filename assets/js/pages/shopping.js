@@ -9,14 +9,14 @@
 import { requireAuth } from '../core/auth.js';
 import { mountShell, showProperty, render, confidenceBanner } from '../core/shell.js';
 import { load } from '../core/store.js';
-import { confidenceSummary } from '../engine/selectors.js';
+import { confidenceSummary } from '../../../app/engine/selectors.js';
 import { emptyState } from '../core/page.js';
 import { money, preciseMoney, provenance, titleCase, escape } from '../core/format.js';
 import {
   TRIP_AXES, trips, totals, funding, readyToBuy, nextUp,
   benchmarks, estimateCheck, targetCost,
-} from '../engine/shopping.js';
-import { secondHandCheck } from '../engine/marketplace.js';
+} from '../../../app/engine/shopping.js';
+import { secondHandCheck } from '../../../app/engine/marketplace.js';
 import * as store from '../core/prefs.js';
 
 const user = await requireAuth();

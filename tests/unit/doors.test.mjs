@@ -18,7 +18,7 @@ const openingOf = (id) => stage.openings.find((o) => o.id === id);
 // doors.js imports three.js, which is a browser bundle, so the swing
 // rule is re-stated here from the same formula. The shape of the source
 // is asserted first, so the two cannot drift apart silently.
-const SOURCE = readFileSync('assets/js/engine/model3d/doors.js', 'utf8');
+const SOURCE = readFileSync('app/engine/model3d/doors.js', 'utf8');
 
 test('doors.js hangs the leaf on the jamb the spec names', () => {
   assert.match(SOURCE, /const t = hinge === 'a' \? at - half : at \+ half;/,

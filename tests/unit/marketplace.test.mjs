@@ -9,7 +9,7 @@ import {
   board, houseState, canBuyNow, huntQueue, alertsToSet, sweepsDue, tierTotals, ledgerTotals,
   priceEvidence, thresholdReview, evidenceSummary, lessons, lineBenchmark, secondHandCheck, isStale,
   budgetPosition, versusBenchmarks, budgetVerdict,
-} from '../../assets/js/engine/marketplace.js';
+} from '../../app/engine/marketplace.js';
 
 const P = { id: 'p1', key: 'chest', name: 'Chest', category: 'storage', tier: 'day_one', wanted_qty: 2,
   price_steal: 40, price_good: 80, price_fair: 130, price_max: 200, price_new: 650,

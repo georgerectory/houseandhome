@@ -5,14 +5,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { linear, pct, niceCeil, ticks, kilo, seriesOf } from '../../assets/js/engine/road-ahead/charts/scale.js';
-import { budgetBars } from '../../assets/js/engine/road-ahead/charts/bars.js';
-import { roadPhases, timeline, shortMonth, KINDS, TRACK_MIN_PX } from '../../assets/js/engine/road-ahead/charts/timeline.js';
-import { cashSpark } from '../../assets/js/engine/road-ahead/charts/spark.js';
-import { scatter, placeLabels } from '../../assets/js/engine/road-ahead/charts/scatter.js';
-import { fitHeatmap } from '../../assets/js/engine/road-ahead/charts/heatmap.js';
-import { resolve } from '../../assets/js/engine/road-ahead/page/resolve.js';
-import { runAll, registerRows } from '../../assets/js/engine/road-ahead/page/model.js';
+import { linear, pct, niceCeil, ticks, kilo, seriesOf } from '../../app/engine/road-ahead/charts/scale.js';
+import { budgetBars } from '../../app/engine/road-ahead/charts/bars.js';
+import { roadPhases, timeline, shortMonth, KINDS, TRACK_MIN_PX } from '../../app/engine/road-ahead/charts/timeline.js';
+import { cashSpark } from '../../app/engine/road-ahead/charts/spark.js';
+import { scatter, placeLabels } from '../../app/engine/road-ahead/charts/scatter.js';
+import { fitHeatmap } from '../../app/engine/road-ahead/charts/heatmap.js';
+import { resolve } from '../../app/engine/road-ahead/page/resolve.js';
+import { runAll, registerRows } from '../../app/engine/road-ahead/page/model.js';
 
 const D = JSON.parse(readFileSync(new URL('../../data/fixtures/road-ahead.json', import.meta.url), 'utf8'));
 const ctx = resolve(D, 'base');

@@ -10,8 +10,8 @@
 // by hand would claim a precision nobody has checked.
 import { escape } from '../../core/format.js';
 
-const LEAFLET_JS = new URL('../../../vendor/leaflet/leaflet.js', import.meta.url).href;
-const LEAFLET_CSS = new URL('../../../vendor/leaflet/leaflet.css', import.meta.url).href;
+const LEAFLET_JS = new URL('../../../../app/vendor/leaflet/leaflet.js', import.meta.url).href;
+const LEAFLET_CSS = new URL('../../../../app/vendor/leaflet/leaflet.css', import.meta.url).href;
 export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 

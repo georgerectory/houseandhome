@@ -12,16 +12,16 @@
 import { requireAuth } from '../core/auth.js';
 import { mountShell, showProperty, render, confidenceBanner } from '../core/shell.js';
 import { load } from '../core/store.js';
-import { confidenceSummary } from '../engine/selectors.js';
+import { confidenceSummary } from '../../../app/engine/selectors.js';
 import { escape, titleCase } from '../core/format.js';
 import {
   LEVELS, LAYOUTS, BANDS, context, markRecency, byTrade, byRoom, bySearch,
-} from '../engine/roadmap-model.js';
-import { timeline } from '../engine/roadmap-timeline.js';
-import { cascade } from '../engine/roadmap-cascade.js';
-import { summary } from '../engine/roadmap-summary.js';
-import { drawerHtml, itemExport } from '../engine/roadmap-detail.js';
-import { toCSV, toJSON } from '../engine/roadmap-export.js';
+} from '../../../app/engine/roadmap-model.js';
+import { timeline } from '../../../app/engine/roadmap-timeline.js';
+import { cascade } from '../../../app/engine/roadmap-cascade.js';
+import { summary } from '../../../app/engine/roadmap-summary.js';
+import { drawerHtml, itemExport } from '../../../app/engine/roadmap-detail.js';
+import { toCSV, toJSON } from '../../../app/engine/roadmap-export.js';
 import * as store from '../core/prefs.js';
 
 const user = await requireAuth();

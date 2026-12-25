@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   londonToday, addDays, daysBetween, dayMonth, agenda, monthGrid, sales, resultRows, playbookByKind,
-} from '../../assets/js/engine/road-ahead/page/auctions.js';
+} from '../../app/engine/road-ahead/page/auctions.js';
 import { auctionsHtml } from '../../assets/js/pages/road/auctions.js';
 
 const D = JSON.parse(readFileSync(new URL('../../data/fixtures/road-ahead.json', import.meta.url), 'utf8'));

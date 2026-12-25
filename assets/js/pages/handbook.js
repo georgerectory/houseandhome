@@ -3,12 +3,12 @@
 import { requireAuth } from '../core/auth.js';
 import { mountShell, showProperty, render } from '../core/shell.js';
 import { load } from '../core/store.js';
-import { openItems, confidenceSummary } from '../engine/selectors.js';
+import { openItems, confidenceSummary } from '../../../app/engine/selectors.js';
 import { titleCase, escape } from '../core/format.js';
-import { placeAll, roomLabel, spreadInferred } from '../engine/floorplan.js';
+import { placeAll, roomLabel, spreadInferred } from '../../../app/engine/floorplan.js';
 import { loadComposed } from '../core/building-data.js';
 import { loadRoadAhead } from '../core/store.js';
-import { levelSvg } from '../engine/floorplan-svg.js';
+import { levelSvg } from '../../../app/engine/floorplan-svg.js';
 import { costsHtml, cashHtml, purchaseHtml, conditionHtml, realisticPlan, isOfferHouse, notForThisHouse } from './forest/sections.js';
 import { offerHtml } from './forest/offer.js';
 

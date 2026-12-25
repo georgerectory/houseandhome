@@ -1,0 +1,24 @@
+// goals.js - what this year is for.
+//
+// "Do more" goals are kept more often than "stop" goals, so a stopping
+// goal is counted as clear days and never as failures. Nothing here
+// resets to nothing: one missed week is one missed week.
+import { addDays, daysBetween, dowOf, fromKey } from '../kernel/time.js';
+
+const monday = (key) => addDays(key, -((dowOf(key) + 6) % 7));
+export const logsOf = (g, logs) => logs.filter((l) => l.goal_id === g.id && !l.undone).sort((a, b) => (a.on_date < b.on_date ? -1 : 1));
+
+/** { done, value 0..1, line, doneToday, weeks: [0..1] } */
+export function progress(goal, logs, today) {
+  const mine = logsOf(goal, logs); const doneToday = mine.some((l) => l.on_date === today);
+  const weeks = Array.from({ length: 12 }, (_, i) => { const from = addDays(monday(today), -7 * (11 - i)); const to = addDays(from, 6); return mine.filter((l) => l.on_date >= from && l.on_date <= to); });
+  switch (goal.kind) {
+    case 'weekly': { const n = weeks.at(-1).length; const t = goal.target || 1; return { done: n >= t, value: Math.min(1, n / t), line: `${n} of ${t} this week`, doneToday, weeks: weeks.map((w) => Math.min(1, w.length / t)) }; }
+    case 'count': { const n = mine.filter((l) => l.on_date.slice(0, 4) === String(goal.year)).reduce((a, l) => a + (l.value ?? 1), 0); return { done: n >= goal.target, value: Math.min(1, n / goal.target), line: `${n} of ${goal.target}${goal.unit ? ` ${goal.unit}` : ''}`, doneToday, weeks: weeks.map((w) => Math.min(1, w.length)) }; }
+    case 'avoid': { const last = mine.at(-1)?.on_date ?? goal.starts_on; const n = Math.max(0, daysBetween(last, today)); return { done: n >= (goal.target || 90), value: Math.min(1, n / (goal.target || 90)), line: n === 1 ? '1 clear day' : `${n} clear days`, doneToday, weeks: weeks.map((w) => 1 - Math.min(1, w.length / 3)) }; }
+    case 'measure': { const last = mine.at(-1)?.value ?? goal.start_value; const span = goal.target - goal.start_value; const v = span ? (last - goal.start_value) / span : 0; return { done: v >= 1, value: Math.min(1, Math.max(0, v)), line: `${last}${goal.unit ? ` ${goal.unit}` : ''}, aiming for ${goal.target}`, doneToday, points: mine.map((l) => [fromKey(l.on_date), l.value]), weeks: null }; }
+    default: { const n = mine.length > 0 || goal.status === 'done'; return { done: n, value: n ? 1 : 0, line: n ? 'Done' : 'To do', doneToday: n, weeks: null }; }
+  }
+}
+/** What to press today, if anything. */
+export const wantsToday = (goals, logs, today) => goals.filter((g) => g.status === 'active' && ['weekly'].includes(g.kind)).map((g) => ({ goal: g, p: progress(g, logs, today) })).filter((x) => !x.p.done && !x.p.doneToday);

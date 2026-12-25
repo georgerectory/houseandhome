@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkSettings, initialState, primaryAction, KINDS, isActive, describe, ruleMay, holdable } from '../../app/kernel/capabilities.js';
-import { local, startOfDay, dateKey, fromKey, addDays, daysBetween, sunTimes, HOUR, DAY, MIN } from '../../app/kernel/time.js';
+import { local, startOfDay, dateKey, fromKey, addDays, daysBetween, sunTimes, atClock, HOUR, DAY, MIN } from '../../app/kernel/time.js';
 import { createHistory } from '../../app/kernel/history.js';
 import { createHouse } from '../../app/kernel/house.js';
 import { sayRule, nextRun } from '../../app/kernel/rules.js';
@@ -125,6 +125,7 @@ test('days are local: a clock change does not lose or repeat one', () => {
   assert.equal((startOfDay(spring + DAY) - startOfDay(spring)) / HOUR, 23);
   assert.equal((startOfDay(autumn + DAY) - startOfDay(autumn)) / HOUR, 25);
   assert.equal(addDays('2026-03-28', 2), '2026-03-30'); assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+  for (const k of ['2026-03-29', '2026-10-25', '2026-07-01']) for (const m of [0, 480, 1435]) assert.equal(local(atClock(k, m)).minutes, m, `${k} ${m}`);
   assert.equal(daysBetween('2026-10-24', '2026-10-26'), 2); assert.equal(dateKey(fromKey('2026-07-01')), '2026-07-01');
 });
 

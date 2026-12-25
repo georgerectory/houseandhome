@@ -1,0 +1,29 @@
+// energy.js - from watts to pounds, and to what can be done about it.
+import { addDays, DAY, HOUR } from '../kernel/time.js';
+
+const last = (m, n) => [...m].slice(-n);
+/** A day's cost in pounds from its meters. */
+export const dayCost = ({ kwh = 0, gas = 0, litres = 0 }, t) => ({ electricity: kwh * t.electricity.unit + t.electricity.standing, gas: gas * t.gas.unit + t.gas.standing, water: litres * t.water.perLitre + t.water.standing });
+export const sum = (o) => Object.values(o).reduce((a, v) => a + v, 0);
+
+export function days(history, tariff, today, n = 7) {
+  return Array.from({ length: n }, (_, i) => addDays(today, i - n + 1)).map((key) => { const v = { kwh: history.daily('kwh').get(key) ?? 0, gas: history.daily('gas').get(key) ?? 0, litres: history.daily('litres').get(key) ?? 0, degreeDays: history.daily('degreeDays').get(key) ?? 0, gb: history.daily('gb').get(key) ?? 0 }; const c = dayCost(v, tariff); return { key, ...v, cost: c, total: sum(c) }; });
+}
+/** The load that never goes away: the middle of the night, and what it is. */
+export function alwaysOn(house, t) {
+  const night = house.history.range('watts', t - DAY, t).map((p) => p[1]).filter((v) => v !== null).sort((a, b) => a - b); if (!night.length) return { kw: 0, top: '' };
+  const kw = night[Math.floor(night.length * 0.08)] / 1000;
+  const fixed = house.devices.filter((d) => d.status === 'in_use' && ['router', 'access_point', 'hub', 'nas', 'camera', 'fridge'].includes(d.kind)); const by = {}; for (const d of fixed) { const k = d.kind === 'fridge' ? 'fridge' : d.kind === 'camera' ? 'cameras' : 'network kit'; by[k] = (by[k] ?? 0) + (d.kind === 'fridge' ? 37 : d.watts); }
+  return { kw, top: Object.entries(by).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '' };
+}
+/** What used it: devices over a span of days, the rest as "Everything else". */
+export function byDevice(house, today, n = 7, keep = 8) {
+  const keys = Array.from({ length: n }, (_, i) => addDays(today, -i)); const total = (id) => { const m = house.history.daily(`device:${id}`); return keys.reduce((a, k) => a + (m.get(k) ?? 0), 0); };
+  const groups = {}; for (const d of house.devices) { const v = total(d.id); if (!v) continue; const g = ['ceiling_light', 'lamp', 'strip_light', 'outdoor_light'].includes(d.kind) ? 'Lights' : ['router', 'access_point', 'hub', 'nas', 'camera'].includes(d.kind) ? 'Network and cameras' : d.kind === 'computer' ? 'Computers' : d.name; groups[g] = (groups[g] ?? 0) + v; }
+  const list = Object.entries(groups).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value); const rest = list.slice(keep).reduce((a, x) => a + x.value, total('other'));
+  return [...list.slice(0, keep), { name: 'Everything else', value: rest }];
+}
+/** Gas used for each degree of cold: the measure of a leaky house, and
+ *  the proof that insulation worked. */
+export const perDegree = (list) => { const d = list.filter((x) => x.degreeDays > 2); const g = d.reduce((a, x) => a + x.gas, 0); const c = d.reduce((a, x) => a + x.degreeDays, 0); return c ? g / c : null; };
+export { last, HOUR };

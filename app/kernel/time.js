@@ -61,6 +61,14 @@ export function fromKey(key) {
   return noon - zoneOffset(noon);
 }
 
+/** A clock time on a day, right on the two days a year the clocks move. */
+export function atClock(key, minutes) {
+  const noon = fromKey(key); const guess = noon + (minutes - 720) * MIN;
+  return guess + zoneOffset(noon) - zoneOffset(guess);
+}
+/** Day of the week, 0 for Sunday. */
+export const dowOf = (key) => local(fromKey(key)).dow;
+
 export const addDays = (key, n) => dateKey(fromKey(key) + n * DAY);
 export const daysBetween = (a, b) => Math.round((fromKey(b) - fromKey(a)) / DAY);
 

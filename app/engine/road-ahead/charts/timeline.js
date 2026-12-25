@@ -4,7 +4,7 @@
 // fill to the road's colour at its strongest, with a key above; each
 // segment is a hover target carrying its dates. Pure: returns markup.
 
-import { escape } from '../../../../assets/js/core/format.js';
+import { escape } from '../../format.js';
 import { monthIndex, addMonths } from '../money.js';
 import { linear, pct } from './scale.js';
 

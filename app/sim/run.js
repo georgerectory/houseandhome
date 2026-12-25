@@ -26,7 +26,7 @@ const STANDBY = { tv: 0.6, speaker: 2.1, computer: 2.5, coffee: 0.8, oven: 1.2, 
 const HANDS_OFF = 60 * MIN;
 const TRACKS = [['Evening Radio', 'The Long Wave'], ['Rain on Slate', 'Harbour Lights'], ['Six Mile Bottom', 'Fen Choir'], ['Second Kettle', 'The Back Kitchen']];
 
-export function simulate(building, { start = Date.now(), days = 7, overrides = {} } = {}) {
+export function simulate(building, { start = Date.now(), days = 7, overrides = {}, lazy = false } = {}) {
   let t = start - days * DAY;
   const folk = createPeople(building);
   const graph = walkGraph(building);
@@ -36,9 +36,10 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
     people: () => people, now: () => t,
   });
   const { devices } = house;
-  const of = (kind, room) => devices.filter((d) => d.kind === kind && d.status === 'in_use' && (room === undefined || d.room === room));
+  const of = (kind, room) => devices.filter((d) => d.kind === kind && d.status === 'in_use' && d.source === 'simulated' && (room === undefined || d.room === room));
   const one = (kind, room) => of(kind, room)[0];
   const touched = new Map();     // what a person set by hand is left alone for a while
+  const ran = new Map();
   const faults = new Map();      // scenario name -> when it began
   const rooms = new Map(building.rooms.map((r) => [r.id, {
     room: r, what: purpose(r), area: roomArea(r), temp: 18.5, humidity: 52, co2: 520, pm: 4,
@@ -48,13 +49,16 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
   const meters = { elec: 0, gas: 0, water: 0, day: dateKey(t) };
   let weather = weatherAt(t);
 
-  house.use({
+  // Only simulated devices are ours to move. A real one beside them is
+  // read and driven by its own adapter, and left alone here.
+  house.use('simulated', {
     apply(device, settings, state, origin) {
       if (origin.by === 'person') touched.set(device.id, t);
       if (settings.phase === 'running') return cycle(device, settings.programme);
       if (settings.phase === 'idle') return { phase: 'idle', minutesLeft: 0 };
       if (settings.level !== undefined && KINDS[device.kind].caps.includes('onoff')) return { ...settings, on: settings.on ?? settings.level > 0 };
       if (settings.armed) return { ...settings, triggered: false };
+      if (device.kind === 'kettle' || device.kind === 'coffee') { if (settings.on) pulse(device.id, device.kind === 'kettle' ? 3 : 4); }
       if (settings.playing && !state.title) { const [title, artist] = pick(TRACKS, device.id, dateKey(t)); return { title, artist, ...settings }; }
       return settings;
     },
@@ -81,20 +85,21 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
       const was = before[i];
       if (p.home !== was.home) {
         const lock = one('lock'); const door = one('contact');
-        if (lock) { house.report(lock.id, { locked: false }); faults.delete('lock'); }
-        if (door) { house.report(door.id, { open: true }); pulse(door.id, 0.7); }
-        house.emit({ type: 'presence', person: p.id, home: p.home, text: p.home ? `${p.name} came home` : `${p.name} went out` });
+        // They let themselves in and out, and lock up behind them.
+        if (lock) { house.report(lock.id, { locked: false }, { cause: { by: 'person', who: p.name } }); pulse(lock.id, 1.5); }
+        if (door) { house.report(door.id, { open: true }, { cause: { by: 'person', who: p.name } }); pulse(door.id, 0.7); }
+        house.emit({ type: 'presence', person: p.id, home: p.home, text: p.home ? `${p.name} home` : `${p.name} out` });
       }
       if (p.what !== was.what || p.since !== was.since) begin(p, now);
     }
     if (chance(today, 'post') < 0.98) for (const m of folk.deliveries(t)) if (crossed(m, from)) {
-      const bell = one('doorbell'); if (bell) { house.report(bell.id, { motion: true, lastEvent: t }); pulse(bell.id, 1.2); house.emit({ type: 'notice', level: 'info', device: bell.id, text: 'Someone is at the front door' }); house.engine.event('the doorbell', t); }
+      const bell = one('doorbell'); if (bell) { house.report(bell.id, { motion: true, lastEvent: t }); pulse(bell.id, 1.2); house.emit({ type: 'notice', level: 'info', device: bell.id, text: 'Someone at the door' }); house.engine.event('the doorbell', t); }
     }
 
     // Short bursts ending.
     for (const [id, end] of pulses) if (t >= end) {
       pulses.delete(id); const d = house.device(id); if (!d) continue;
-      if (d.kind === 'contact') house.report(id, { open: false }); else if (d.kind === 'tap' || d.kind === 'shower') house.report(id, { lpm: 0 }); else if (d.kind === 'doorbell' || d.kind === 'camera') house.report(id, { motion: false }); else house.report(id, { on: false });
+      if (d.kind === 'lock') house.report(id, { locked: true }); else if (d.kind === 'contact') house.report(id, { open: false }); else if (d.kind === 'tap' || d.kind === 'shower') house.report(id, { lpm: 0 }); else if (d.kind === 'doorbell' || d.kind === 'camera') house.report(id, { motion: false }); else house.report(id, { on: false });
     }
 
     // Rooms: occupancy, light by hand, air and heat.
@@ -138,7 +143,7 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
     // Machines running down their programmes.
     for (const d of devices) {
       if (d.status !== 'in_use') continue; const s = house.state(d.id);
-      if (s.phase === 'running') { const left = s.minutesLeft - mins; if (left > 0) house.report(d.id, { minutesLeft: left }, { quiet: true }); else { house.report(d.id, { phase: 'idle', minutesLeft: 0, on: false }); house.emit({ type: 'notice', level: 'info', device: d.id, text: `${d.name} has finished` }); } }
+      if (s.phase === 'running') { const left = s.minutesLeft - mins; if (left > 0) house.report(d.id, { minutesLeft: left }, { quiet: true }); else { house.report(d.id, { phase: 'idle', minutesLeft: 0, on: false }); house.emit({ type: 'notice', level: 'info', device: d.id, text: `${d.name} finished` }); } }
     }
 
     // Water, then gas, then every watt.
@@ -168,13 +173,16 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
 
     network(ms, now);
     batteries(ms);
+    house.expire();
     house.engine.tick(from, t);
   }
 
   const crossed = (minute, from) => { const at = startOfDay(t) + minute * MIN; return at > from && at <= t; };
 
   /** The first minute of an activity: what gets switched on, run or boiled. */
-  function begin(p) {
+  function begin(p, now) {
+    // Someone loads it and presses start, once a day at most.
+    const run = (kind, who) => { const d = one(kind); if (d && house.state(d.id).phase === 'idle' && ran.get(kind) !== dateKey(t)) { ran.set(kind, dateKey(t)); house.command(d.id, { phase: 'running' }, { by: 'person', who: who.name }); touched.delete(d.id); } };
     const tap = (room, l, m) => { const d = one('tap', room); if (d) { house.report(d.id, { lpm: l }); pulse(d.id, m); } };
     const burst = (kind, m) => { const d = one(kind); if (d && free(d.id)) { house.report(d.id, { on: true }); pulse(d.id, m); } };
     switch (p.what) {
@@ -183,6 +191,9 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
       case 'breakfast': burst('coffee', 4); burst('kettle', 3.2); tap(p.room, 5, 1.5); break;
       case 'coffee': burst(chance(p.id, t) > 0.5 ? 'coffee' : 'kettle', 3.4); tap(p.room, 5, 0.6); break;
       case 'lunch': burst('kettle', 3); tap(p.room, 5, 2); break;
+      case 'reading': case 'television': if (now.minutes > 1200) { run('dishwasher', p); for (const a of of('purifier')) person(a.id, { on: true, level: now.minutes > 1300 ? 15 : 55 }, p.name); } if (now.minutes < 700) { run('washer', p); for (const b of of('blind')) person(b.id, { position: 100 }, p.name); } break;
+      case 'reading in bed': for (const b of of('blind')) person(b.id, { position: 0 }, p.name); break;
+      case 'working': if (now.minutes < 640 && p.id === folk.people[0].id) { for (const b of of('blind')) person(b.id, { position: 100 }, p.name); if ([1, 3, 5].includes(now.dow)) run('vacuum', p); if (now.dow === 3) run('washer', p); } break;
       case 'dinner': if (p.id === folk.people[0].id) { burst('oven', 46); burst('hob', 26); tap(p.room, 6, 4); } break;
       default:
     }
@@ -257,12 +268,12 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
 
   // --- Things that go wrong, on request ------------------------------
   const SCENARIOS = {
-    doorbell: { label: 'Someone at the door', run() { const b = one('doorbell'); if (b) { house.report(b.id, { motion: true, lastEvent: t }); pulse(b.id, 1.5); house.emit({ type: 'notice', level: 'info', device: b.id, text: 'Someone is at the front door' }); house.engine.event('the doorbell', t); } } },
-    leak: { label: 'Leak under the sink', fault: true, run() { const l = one('leak'); if (l) { house.report(l.id, { alert: true }); house.emit({ type: 'notice', level: 'alarm', device: l.id, text: `Water found by ${l.name.toLowerCase()}` }); } }, clear() { const l = one('leak'); if (l) house.report(l.id, { alert: false }); } },
-    smoke: { label: 'Smoke alarm test', fault: true, run() { const s = one('smoke'); if (s) { house.report(s.id, { alert: true }); house.emit({ type: 'notice', level: 'alarm', device: s.id, text: `${s.name} is sounding` }); } }, clear() { const s = one('smoke'); if (s) house.report(s.id, { alert: false }); } },
-    freezer: { label: 'Fridge door left open', fault: true, run() { const f = one('fridge'); if (f) { house.report(f.id, { open: true, temp: 8.6 }); house.emit({ type: 'notice', level: 'warn', device: f.id, text: 'The fridge door has been open for five minutes' }); } }, clear() { const f = one('fridge'); if (f) house.report(f.id, { open: false, temp: 4.1 }); } },
-    internet: { label: 'Internet goes down', fault: true, run() { house.emit({ type: 'notice', level: 'warn', text: 'The internet is down. The house carries on without it.' }); }, clear() { house.emit({ type: 'notice', level: 'info', text: 'The internet is back' }); } },
-    boiler: { label: 'Boiler stops', fault: true, run() { house.emit({ type: 'notice', level: 'warn', device: one('boiler')?.id, text: 'The boiler has stopped answering' }); }, clear() { house.emit({ type: 'notice', level: 'info', text: 'The boiler is running again' }); } },
+    doorbell: { label: 'Someone at the door', run() { const b = one('doorbell'); if (b) { house.report(b.id, { motion: true, lastEvent: t }); pulse(b.id, 1.5); house.emit({ type: 'notice', level: 'info', device: b.id, text: 'Someone at the door' }); house.engine.event('the doorbell', t); } } },
+    leak: { label: 'Leak under the sink', fault: true, run() { const l = one('leak'); if (l) { house.report(l.id, { alert: true }); house.emit({ type: 'notice', level: 'alarm', device: l.id, text: l.name.replace('Leak sensor, ', 'Water by the ') }); } }, clear() { const l = one('leak'); if (l) house.report(l.id, { alert: false }); } },
+    smoke: { label: 'Smoke alarm test', fault: true, run() { const s = one('smoke'); if (s) { house.report(s.id, { alert: true }); house.emit({ type: 'notice', level: 'alarm', device: s.id, text: `${s.name} sounding` }); } }, clear() { const s = one('smoke'); if (s) house.report(s.id, { alert: false }); } },
+    freezer: { label: 'Fridge door left open', fault: true, run() { const f = one('fridge'); if (f) { house.report(f.id, { open: true, temp: 8.6 }); house.emit({ type: 'notice', level: 'warn', device: f.id, text: 'Fridge door open five minutes' }); } }, clear() { const f = one('fridge'); if (f) house.report(f.id, { open: false, temp: 4.1 }); } },
+    internet: { label: 'Internet goes down', fault: true, run() { house.emit({ type: 'notice', level: 'warn', text: 'Internet down. The house carries on.' }); }, clear() { house.emit({ type: 'notice', level: 'info', text: 'Internet back' }); } },
+    boiler: { label: 'Boiler stops', fault: true, run() { house.emit({ type: 'notice', level: 'warn', device: one('boiler')?.id, text: 'Boiler not answering' }); }, clear() { house.emit({ type: 'notice', level: 'info', text: 'Boiler running again' }); } },
   };
 
   for (const d of of('fridge')) house.report(d.id, { temp: 4.1, humidity: 60 }, { quiet: true });
@@ -274,9 +285,18 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
     /** Live up to a moment, in strides no longer than ten minutes. */
     runTo(target, stride = MIN) { let guard = 0; while (t < target - 1 && guard++ < 50000) step(Math.min(stride, target - t)); },
   };
-  // A week in long strides, then the last day by the minute.
-  sim.runTo(start - 26 * HOUR, 5 * MIN); sim.runTo(start, MIN);
-  touched.clear();
+  // Everything simulated has just been heard from.
+  for (const d of devices) if (d.source === 'simulated' && d.status === 'in_use') house.report(d.id, { heard: t }, { quiet: true });
+
+  /** Live the days before `start`: in long strides, then the last day by
+   *  the minute. `budget` is how long to work before handing back, so a
+   *  phone can draw while it happens. Returns how far it has got, 0 to 1. */
+  sim.catchUp = (budget = Infinity, clock = () => performance.now()) => {
+    const until = clock() + budget; const from = start - days * DAY;
+    while (t < start - 1 && clock() < until) step(Math.min(t < start - 26 * HOUR ? 5 * MIN : MIN, start - t));
+    return (t - from) / (start - from);
+  };
+  if (!lazy) { sim.catchUp(); touched.clear(); }
   return sim;
 }
 

@@ -4,7 +4,7 @@
 // here. The row's own unit text, carried over from the kit, comes last,
 // because it is free text and often empty. Pure: no DOM, no fetch.
 
-import { money, titleCase, isTrusted } from '../../../../assets/js/core/format.js';
+import { money, titleCase, isTrusted } from '../../format.js';
 import { REGISTRY } from '../registry.js';
 import { monthName } from './state.js';
 

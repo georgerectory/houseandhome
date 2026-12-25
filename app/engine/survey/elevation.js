@@ -13,7 +13,7 @@
 // numbers in this file read the way a person thinks about a building.
 
 import { roomsOn, roomRects, levels, featuresOn, wallThickness } from '../floorplan.js';
-import { escape } from '../../../assets/js/core/format.js';
+import { escape } from '../format.js';
 
 const n = (v) => (Object.is(Number(v), -0) ? '0' : Number(v).toFixed(3).replace(/\.?0+$/, '')) || '0';
 

@@ -5,7 +5,7 @@
 // point is named by its listing's code instead and the table beside it
 // has every figure. Each point has a 24px hover target. Pure: markup.
 
-import { escape } from '../../../../assets/js/core/format.js';
+import { escape } from '../../format.js';
 import { linear, ticks, kilo } from './scale.js';
 
 const W = 640;

@@ -12,7 +12,7 @@ import {
   barKids, themeOf, themeClass, progressOf, topLevel, workList,
   bandVisible, isQuickJob, presentationLabel, groupBy,
 } from './roadmap-model.js';
-import { escape } from '../../assets/js/core/format.js';
+import { escape } from './format.js';
 
 function bandHead(label, key, off) {
   return `<button type="button" class="rmv-band-head rmv-band-head--${escape(key)} rmv-band-toggle${

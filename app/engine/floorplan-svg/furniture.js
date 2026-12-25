@@ -11,7 +11,7 @@
 
 import { furnitureOn } from '../floorplan.js';
 import { n, fitSize } from './geom.js';
-import { escape } from '../../../assets/js/core/format.js';
+import { escape } from '../format.js';
 
 const line = (x1, y1, x2, y2, cls = 'fp-fdetail') =>
   `<line class="${cls}" x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}"></line>`;

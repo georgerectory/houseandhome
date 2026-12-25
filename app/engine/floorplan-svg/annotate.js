@@ -11,7 +11,7 @@ import {
   roomsOn, roomRects, axis, featuresOn, stairsOn, largestRect, roomArea,
 } from '../floorplan.js';
 import { n, fitSize } from './geom.js';
-import { escape } from '../../../assets/js/core/format.js';
+import { escape } from '../format.js';
 
 const NAME_SIZE = 0.3;
 const DIM_SIZE = 0.22;

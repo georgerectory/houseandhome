@@ -6,7 +6,7 @@
 // views in 89_road_ahead_record.sql, which road_ahead_agenda() reads too,
 // so nothing here decides what is due: it only arranges. Pure: no DOM.
 
-import { money, provenance } from '../../../../assets/js/core/format.js';
+import { money, provenance } from '../../format.js';
 import { showFigure, unitOf, EVIDENCE_WORDS } from './figures.js';
 import { dayName } from './state.js';
 import { londonToday } from './auctions.js';

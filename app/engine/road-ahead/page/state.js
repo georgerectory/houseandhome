@@ -17,7 +17,7 @@
 
 import { STAGE_DEFAULTS } from '../simulate.js';
 import { monthIndex, ym } from '../money.js';
-import { money } from '../../../../assets/js/core/format.js';
+import { money } from '../../format.js';
 
 /**
  * The controls, in the order the page lays them out.

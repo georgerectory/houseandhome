@@ -1,0 +1,134 @@
+/* tokens.css - every value the interface is drawn with.
+ *
+ * The house is drawn, so the app is the sheet it is drawn on. By night:
+ * pale linen line on petrol ink, with lamp yellow where a light is on.
+ * By day: Indian ink on cool tracing paper. Layer colours come from the
+ * washes a drawing office used: gamboge, crimson lake, Prussian blue,
+ * burnt sienna, viridian, indigo, sap green, and red ink for new work.
+ *
+ * This is the only file that may hold a hex value. The drawing in
+ * WebGL reads the same tokens, so the two can never disagree.
+ */
+
+@font-face {
+  font-family: 'Archivo';
+  src: url('../fonts/archivo.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  --ground: #0c2026;
+  --sheet: #11282f;
+  --raised: #18343c;
+  --ink: #f1ebde;
+  --ink-2: #b4c0bb;
+  --ink-3: #8fa09d;
+  --rule: #f1ebde24;
+  --rule-strong: #f1ebde57;
+  --line: #efe7d6;
+  --line-faint: #7f9591;
+  --press: #f1ebde14;
+  --focus: #ffd271;
+
+  --lamp: #ffd271;
+  --lamp-ink: #2b1d00;
+  --ok: #6fd6b0;
+  --warn: #f6b94a;
+  --alarm: #ff8478;
+  --alarm-ground: #5a1712;
+
+  --light: #f7c65b;
+  --heat: #ff8d78;
+  --power: #eda268;
+  --water: #83bdf5;
+  --network: #5fd3b3;
+  --security: #b0adfa;
+  --sound: #dda2e4;
+  --clean: #afd475;
+  --works: #ff7f8f;
+
+  /* Charts: a fixed order, checked for colour blindness. */
+  --c1: #3f97e8;
+  --c2: #b08d1e;
+  --c3: #1ca384;
+  --c4: #d1742f;
+  --c5: #8280ea;
+  --c6: #cf629e;
+
+  --shade: #061217b3;
+
+  --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --size-s: 0.8125rem;
+  --size-m: 1rem;
+  --size-l: 1.1875rem;
+  --size-xl: clamp(1.45rem, 1.2rem + 1vw, 1.9rem);
+  --size-fig: clamp(1.9rem, 1.4rem + 2vw, 3rem);
+
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2.25rem;
+  --s7: 3.5rem;
+
+  --radius: 3px;
+  --target: 2.75rem;
+  --gutter: max(1rem, env(safe-area-inset-left));
+  --rail: 15.5rem;
+  --bar: 3.5rem;
+
+  --quick: 140ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --ground: #e9eeec;
+  --sheet: #f4f7f5;
+  --raised: #ffffff;
+  --ink: #14252b;
+  --ink-2: #435559;
+  --ink-3: #596b6f;
+  --rule: #14252b24;
+  --rule-strong: #14252b5c;
+  --line: #17292f;
+  --line-faint: #93a3a4;
+  --press: #14252b0f;
+  --focus: #0b5c8f;
+
+  --lamp: #ffc93d;
+  --lamp-ink: #2b1d00;
+  --ok: #0d6b53;
+  --warn: #8a5600;
+  --alarm: #b3261a;
+  --alarm-ground: #fbdcd7;
+
+  --light: #8a5b00;
+  --heat: #b03424;
+  --power: #964a15;
+  --water: #1b5c99;
+  --network: #0d6e5a;
+  --security: #4a45ad;
+  --sound: #86398f;
+  --clean: #496b0f;
+  --works: #b71c39;
+
+  --c1: #2a78c8;
+  --c2: #a07c00;
+  --c3: #0f8468;
+  --c4: #c05f16;
+  --c5: #6260cf;
+  --c6: #b23f83;
+
+  --shade: #0c202673;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --quick: 1ms; }
+}

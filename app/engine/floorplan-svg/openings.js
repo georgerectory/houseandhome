@@ -13,7 +13,7 @@
 
 import { openingsOn } from '../floorplan.js';
 import { openingFrame, pts, n } from './geom.js';
-import { escape } from '../../../assets/js/core/format.js';
+import { escape } from '../format.js';
 
 const NO_LEAF = new Set(['cased', 'opening', 'pocket']);
 

@@ -23,7 +23,7 @@ import {
 } from './annotate.js';
 import { pinsHtml } from './pins.js';
 import { plotHtml } from './plot.js';
-import { escape } from '../../../assets/js/core/format.js';
+import { escape } from '../format.js';
 
 /** Room labels and axis letters need room to sit in, so the drawing is
  *  given a gutter on the two labelled edges. */

@@ -1,0 +1,198 @@
+/* base.css - type, ground, the frame of the sheet, and the five places. */
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+
+html {
+  font: 400 100%/1.45 var(--font);
+  background: var(--ground);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-color: var(--rule-strong) transparent;
+}
+body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior-y: none;
+}
+
+h1, h2, h3 { font-weight: 620; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: var(--size-xl); font-stretch: 112%; letter-spacing: -0.012em; }
+h2 { font-size: var(--size-l); font-stretch: 108%; }
+h3 { font-size: var(--size-m); }
+p { max-width: 62ch; text-wrap: pretty; }
+a { color: inherit; text-decoration-color: var(--rule-strong); text-underline-offset: 0.2em; }
+ul, ol { padding: 0; list-style: none; }
+img, svg, canvas, video { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; text-align: inherit; cursor: pointer; touch-action: manipulation; }
+input, select, textarea {
+  min-height: var(--target);
+  width: 100%;
+  padding: 0 var(--s3);
+  background: var(--sheet);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+}
+textarea { padding-block: var(--s3); }
+input::placeholder { color: var(--ink-3); }
+[hidden] { display: none !important; }
+::selection { background: var(--lamp); color: var(--lamp-ink); }
+
+/* A ring outside the edge, so it shows on every ground. */
+:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--focus);
+  border-radius: var(--radius);
+}
+:focus:not(:focus-visible) { outline: 2px solid transparent; }
+
+.sr {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: fixed;
+  inset-block-start: var(--s2); inset-inline-start: var(--s2);
+  z-index: 60;
+  padding: var(--s3) var(--s4);
+  background: var(--lamp); color: var(--lamp-ink);
+  transform: translateY(-200%);
+}
+.skip:focus { transform: none; }
+
+/* --- The frame ------------------------------------------------------ */
+
+.app { display: grid; min-height: 100dvh; grid-template-rows: auto 1fr; }
+.app__main {
+  min-width: 0;
+  padding: 0 var(--gutter) calc(var(--bar) + env(safe-area-inset-bottom) + var(--s6));
+  outline: 2px solid transparent;
+}
+
+/* The title block: what a drawing says about itself, kept true. */
+.block {
+  position: sticky; top: 0; z-index: 20;
+  display: flex;
+  align-items: stretch;
+  padding-top: env(safe-area-inset-top);
+  background: var(--ground);
+  border-bottom: 1px solid var(--rule-strong);
+}
+.block__cell {
+  display: flex; align-items: center; gap: var(--s2);
+  min-height: var(--target);
+  padding: 0 var(--s3);
+  border-inline-end: 1px solid var(--rule);
+  font-size: var(--size-s);
+  white-space: nowrap;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.block__cell b { font-weight: 560; color: var(--ink); }
+.block__cell--name { padding-inline-start: var(--gutter); color: var(--ink); font-weight: 620; font-stretch: 108%; font-size: var(--size-m); }
+.block__cell--wide { display: none; }
+.block__fill { flex: 1; border-inline-end: 1px solid var(--rule); }
+.block__cell--act { padding: 0; min-width: var(--target); justify-content: center; border-inline-end: 0; }
+
+/* Five places. A bar under the thumb; a rail beside the sheet. */
+.places {
+  position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 30;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--ground);
+  border-top: 1px solid var(--rule-strong);
+}
+.places__list { display: grid; grid-template-columns: repeat(5, 1fr); }
+.places__link {
+  display: grid; justify-items: center; align-content: center; gap: 0.15rem;
+  height: var(--bar);
+  font-size: 0.6875rem;
+  color: var(--ink-2);
+  text-decoration: none;
+  position: relative;
+}
+.places__link .icon { width: 1.45rem; height: 1.45rem; }
+.places__link[aria-current] { color: var(--ink); font-weight: 620; }
+.places__link[aria-current]::before {
+  content: ''; position: absolute; inset-block-start: -1px; inset-inline: 22%;
+  height: 3px; background: var(--lamp);
+}
+.places__subs { display: none; }
+.places__count {
+  position: absolute; inset-block-start: 0.35rem; inset-inline-start: calc(50% + 0.55rem);
+  min-width: 1.05rem; padding: 0 0.25rem;
+  background: var(--lamp); color: var(--lamp-ink);
+  font-size: 0.6875rem; font-weight: 700; line-height: 1.05rem; text-align: center; border-radius: 1rem;
+}
+
+@media (min-width: 900px) {
+  .app { grid-template-columns: var(--rail) minmax(0, 1fr); }
+  .block { grid-column: 1 / -1; }
+  .block__cell--wide { display: flex; }
+  .app__main { padding: 0 clamp(1.25rem, 2.4vw, 2.5rem) var(--s7); }
+  .places {
+    position: sticky; top: calc(var(--target) + env(safe-area-inset-top) + 1px); align-self: start;
+    height: calc(100dvh - var(--target) - env(safe-area-inset-top) - 1px);
+    overflow-y: auto;
+    border-top: 0; border-inline-end: 1px solid var(--rule-strong);
+    padding: var(--s4) 0;
+    padding-inline-start: env(safe-area-inset-left);
+    grid-row: 2;
+  }
+  .places__list { display: block; }
+  .places__link {
+    grid-template-columns: 1.5rem 1fr auto; justify-items: start; align-items: center; gap: var(--s3);
+    height: auto; min-height: var(--target);
+    padding: 0 var(--s4);
+    font-size: var(--size-m);
+  }
+  .places__link .icon { width: 1.3rem; height: 1.3rem; }
+  .places__link[aria-current]::before { inset-block: 0.55rem; inset-inline: 0 auto; width: 3px; height: auto; }
+  .places__count { position: static; }
+  .places__subs { display: block; padding: 0 0 var(--s3) calc(var(--s4) + 1.5rem + var(--s3)); }
+  .places__sub {
+    display: flex; align-items: center; gap: var(--s2);
+    min-height: 2rem;
+    padding-inline-end: var(--s3);
+    font-size: 0.9375rem; color: var(--ink-2); text-decoration: none;
+  }
+  .places__sub:hover { color: var(--ink); }
+  .places__sub[aria-current] { color: var(--ink); font-weight: 620; }
+}
+@media (hover: hover) { .places__link:hover { color: var(--ink); } }
+
+/* A wall panel is looked at from across a room and never leaves home. */
+:root[data-panel] { font-size: 112.5%; }
+:root[data-panel] .places__subs { display: none; }
+
+/* --- A page of the set ---------------------------------------------- */
+
+.page__head {
+  display: flex; flex-wrap: wrap; align-items: end; gap: var(--s2) var(--s4);
+  padding: var(--s5) 0 var(--s4);
+}
+.page__head h1 { flex: 1 1 14rem; }
+.page__lede { flex: 1 1 100%; order: 3; color: var(--ink-2); }
+.page__acts { display: flex; flex-wrap: wrap; gap: var(--s2); }
+
+/* A section is titled the way a drawing is: a name and a line. */
+.sec { margin-block: var(--s6) 0; min-width: 0; }
+.sec:first-child { margin-block-start: 0; }
+.sec__head { display: flex; align-items: center; gap: var(--s3); min-height: 2rem; margin-block-end: var(--s2); }
+.sec__head::after { content: ''; order: 1; flex: 1; height: 1px; background: var(--rule-strong); }
+.sec__side { order: 2; display: flex; align-items: center; gap: var(--s2); font-size: var(--size-s); color: var(--ink-2); }
+.sec__note { margin-block-end: var(--s3); color: var(--ink-2); }
+
+.cols { display: grid; gap: 0 clamp(1.5rem, 3vw, 3rem); align-items: start; }
+.cols > * { min-width: 0; }
+.cols > .sec { margin-block-start: var(--s6); }
+@media (min-width: 1040px) {
+  .cols--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cols--main { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+}

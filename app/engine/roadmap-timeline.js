@@ -13,7 +13,7 @@ import {
   childOrder, themeOf, themeClass, progressOf, topLevel, workList,
   bandVisible, isQuickJob,
 } from './roadmap-model.js';
-import { escape } from '../../assets/js/core/format.js';
+import { escape } from './format.js';
 
 function bandHeadCell(bi, hidden) {
   const band = BANDS[bi];

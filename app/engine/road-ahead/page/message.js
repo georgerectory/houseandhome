@@ -5,7 +5,7 @@
 // for the owner to send; Claude then records it with its reason, and it
 // comes back to the page as data. Pure: no DOM.
 
-import { money } from '../../../../assets/js/core/format.js';
+import { money } from '../../format.js';
 import { showValue } from './state.js';
 
 const targetName = (control) => (control.target.startsWith('var:') ? control.target.slice(4) : control.target);

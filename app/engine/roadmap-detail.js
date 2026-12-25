@@ -10,7 +10,7 @@ import {
   themeLabel, bandLabel, endBandLabel, progressOf, barKids, stepsOf,
   childStats, colStart, colEnd, BANDS,
 } from './roadmap-model.js';
-import { money, preciseMoney, duration, provenance, titleCase, escape } from '../../assets/js/core/format.js';
+import { money, preciseMoney, duration, provenance, titleCase, escape } from './format.js';
 
 const row = (label, value) =>
   value == null || value === '' ? ''

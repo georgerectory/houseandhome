@@ -6,7 +6,7 @@
 // the surface colour. The page adds a crosshair from the series the chart
 // carries. Pure: returns markup.
 
-import { escape } from '../../../../assets/js/core/format.js';
+import { escape } from '../../format.js';
 import { linear, kilo } from './scale.js';
 
 const W = 300;

@@ -96,6 +96,23 @@ export const KINDS = {
   sprinkler: K('Garden watering', 'water', ['valve', 'flow'], 'cost'),
 };
 
+/** What a rule or a scene may do by itself. Everything not listed needs a
+ *  person: nothing here can let someone in, start something hot, turn
+ *  the water back on, or move a gate. */
+const RULE_MAY = {
+  lock: (s) => s.locked === true, stopcock: (s) => s.open === false, alarm: (s) => s.armed === 'home' || s.armed === 'away',
+  dishwasher: (s) => s.phase === 'idle', washer: (s) => s.phase === 'idle', oven: (s) => s.on === false, kettle: (s) => s.on === false,
+  coffee: () => true, charger: () => true, sprinkler: () => true, vacuum: () => true, heater: (s) => s.on === false,
+};
+export function ruleMay(kind, settings) {
+  if (Object.hasOwn(RULE_MAY, kind)) return RULE_MAY[kind](settings);
+  return ['benign', 'comfort'].includes(KINDS[kind]?.cls);
+}
+
+/** What a long press may do straight away. A lamp and a front door must
+ *  never share a gesture, so anything that matters opens its own sheet. */
+export const holdable = (kind) => ['benign', 'comfort'].includes(KINDS[kind]?.cls);
+
 /** Fresh state for a kind: every capability's defaults, merged. */
 export function initialState(kind) {
   const state = {};
@@ -114,7 +131,8 @@ export function checkSettings(kind, settings) {
   if (!caps) return { error: `unknown kind of device: ${kind}` };
   const out = {};
   for (const [key, value] of Object.entries(settings ?? {})) {
-    const rule = caps.map((c) => CAPABILITIES[c].set?.[key]).find((r) => r !== undefined);
+    const holder = caps.find((c) => CAPABILITIES[c].set && Object.hasOwn(CAPABILITIES[c].set, key));
+    const rule = holder ? CAPABILITIES[holder].set[key] : undefined;
     if (rule === undefined) return { error: `${KINDS[kind].label} cannot set ${key}` };
     if (rule === 'boolean') {
       if (typeof value !== 'boolean') return { error: `${key} must be true or false` };
@@ -152,6 +170,7 @@ export function isActive(device, state) {
     case 'stopcock': return !state.open;
     case 'router': case 'access_point': case 'hub': case 'nas': return !!state.online;
     case 'alarm': return state.armed !== 'off';
+    case 'sprinkler': return state.lpm > 0;
     case 'gate': case 'garage': return state.position > 0;
     case 'elec_meter': return true;
     default: return !!state.on;
@@ -181,6 +200,8 @@ export function primaryAction(device, state) {
 /** One short line saying what a device is doing, for lists and labels. */
 export function describe(device, state) {
   const s = state ?? {};
+  // A device that has never been heard from is not "locked" or "clear".
+  if (s.heard === null) return 'Not heard from';
   const w = s.watts >= 1000 ? `${(s.watts / 1000).toFixed(1)} kW` : `${Math.round(s.watts ?? 0)} W`;
   switch (device.kind) {
     case 'ceiling_light': case 'lamp': case 'strip_light': case 'outdoor_light': return s.on ? `On, ${Math.round(s.level)}%` : 'Off';
@@ -202,11 +223,12 @@ export function describe(device, state) {
     case 'lock': return s.locked ? 'Locked' : 'Unlocked';
     case 'contact': return s.open ? 'Open' : 'Closed';
     case 'motion': return `${s.motion ? 'Movement' : 'Still'}, ${s.temp?.toFixed(1)}\u00b0, ${Math.round(s.humidity)}%`;
-    case 'smoke': case 'leak': return s.alert ? 'ALERT' : `Clear, battery ${Math.round(s.battery)}%`;
+    case 'smoke': case 'leak': return s.alert ? 'Alarm' : `Clear, battery ${Math.round(s.battery)}%`;
     case 'alarm': return s.triggered ? 'Triggered' : { off: 'Off', home: 'Armed, home', away: 'Armed, away' }[s.armed];
     case 'blind': return s.position >= 100 ? 'Open' : s.position <= 0 ? 'Closed' : `${Math.round(s.position)}% open`;
     case 'gate': case 'garage': return s.position > 0 ? 'Open' : 'Closed';
     case 'stopcock': return s.open ? 'Water on' : 'Water shut off';
+    case 'sprinkler': return s.lpm > 0 ? 'Watering' : 'Off';
     default: return s.on ? `On, ${w}` : 'Off';
   }
 }

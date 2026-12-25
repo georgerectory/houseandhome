@@ -4,7 +4,7 @@
 // the list as a list. Each row is its bar's hover target, its tooltip the
 // figures again, value first. Pure: returns markup.
 
-import { escape } from '../../../../assets/js/core/format.js';
+import { escape } from '../../format.js';
 import { linear, pct, niceCeil, kilo } from './scale.js';
 
 /**

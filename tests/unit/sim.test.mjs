@@ -65,18 +65,18 @@ test('the devices add up to the meter', () => {
 
 test('the starting rules are sound, readable, and nothing they ask for is refused', () => {
   for (const r of sim.house.rules) { assert.deepEqual(sim.house.checkRule(r), [], r.name); assert.ok(!/undefined|a device that/.test(sayRule(r, sim.house)), sayRule(r, sim.house)); }
-  assert.deepEqual(sim.house.commands.filter((c) => !c.ok), []);
+  assert.deepEqual(sim.house.commands.filter((c) => c.stage !== 'applied'), []);
 });
 
 test('a leak shuts the water off and says so', () => {
   const s = simulate(home, { start: at, days: 1 }); s.trigger('leak'); s.runTo(at + 2 * MIN);
   assert.equal(s.house.state(s.house.devices.find((d) => d.kind === 'stopcock').id).open, false);
-  assert.ok(s.house.events.some((e) => e.level === 'alarm' && /shut off/.test(e.text)));
+  assert.ok(s.house.events.some((e) => e.level === 'alarm' && /water is off/.test(e.text)));
 });
 
 test('what a person sets by hand is left alone', () => {
   const s = simulate(home, { start: at, days: 1 }); const lamp = s.house.devices.find((d) => d.kind === 'ceiling_light' && d.room === 'office');
-  s.house.command(lamp.id, { on: true, level: 33 }); s.runTo(at + 30 * MIN); assert.equal(s.house.state(lamp.id).level, 33);
+  s.house.command(lamp.id, { on: true, level: 33 }, { by: 'person' }); s.runTo(at + 30 * MIN); assert.equal(s.house.state(lamp.id).level, 33);
 });
 
 test('weather: warmer in July than January, never raining from a clear sky', () => {
@@ -84,4 +84,21 @@ test('weather: warmer in July than January, never raining from a clear sky', () 
   assert.ok(mean(6) - mean(0) > 8);
   for (let i = 0; i < 2000; i++) { const w = weatherAt(Date.UTC(2026, 0, 1) + i * 4 * HOUR); if (w.rain) assert.ok(w.cloud > 0.6); assert.ok(w.temp > -10 && w.temp < 36); }
   const d = dayWeather(Date.UTC(2026, 5, 1, 12)); assert.ok(d.lo <= d.hi && d.dryHours <= 17); assert.ok(local(d.start).minutes === 0);
+});
+
+test('a real device beside simulated ones is neither moved nor overwritten', () => {
+  const s = simulate(home, { start: at, days: 1 }); const calls = [];
+  s.house.use('mqtt', { apply: (d) => { calls.push(d.id); return null; } });
+  for (const kind of ['elec_meter', 'lock']) s.house.devices.find((d) => d.kind === kind).source = 'mqtt';
+  const meter = s.house.devices.find((d) => d.kind === 'elec_meter'); const before = s.house.state(meter.id);
+  s.runTo(at + 14 * HOUR); assert.equal(s.house.state(meter.id), before); assert.deepEqual(calls, []);
+});
+
+test('no layer reaches into one above it', () => {
+  const may = { kernel: ['kernel'], sim: ['sim', 'kernel'], engine: ['engine', 'vendor'], ui: ['ui', 'kernel', 'vendor'], scene: ['scene', 'engine', 'kernel', 'vendor'] };
+  const files = (d) => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(new URL(`${f.name}/`, d)) : f.name.endsWith('.js') ? [new URL(f.name, d)] : []));
+  const app = new URL('../../app/', import.meta.url);
+  for (const [layer, allowed] of Object.entries(may)) for (const f of files(new URL(`${layer}/`, app))) for (const [, spec] of readFileSync(f, 'utf8').matchAll(/(?:from|import)\s*\(?'(\.[^']+)'/g)) {
+    const to = new URL(spec, f).pathname.replace(app.pathname, '').split('/')[0]; assert.ok(allowed.includes(to), `${f.pathname.replace(app.pathname, 'app/')} uses ${to}/`);
+  }
 });

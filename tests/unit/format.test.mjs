@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   escape, money, preciseMoney, titleCase, isTrusted, TRUSTED,
-} from '../../assets/js/core/format.js';
+} from '../../app/engine/format.js';
 
 test('escape neutralises every character that can break out of markup', () => {
   // The five that matter, each on its own, so a partial regression is

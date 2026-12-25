@@ -8,7 +8,7 @@
 import { roomsOn, roomRects, furnitureOn } from '../floorplan.js';
 import { clearanceReport } from '../survey/clearance.js';
 import { n } from './geom.js';
-import { escape } from '../../../assets/js/core/format.js';
+import { escape } from '../format.js';
 
 export function clearanceHtml(building, levelId) {
   const report = new Map(clearanceReport(building, levelId).map((r) => [r.room, r]));

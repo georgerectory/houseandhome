@@ -8,7 +8,7 @@
 
 import { gridRef } from '../floorplan.js';
 import { n } from './geom.js';
-import { escape } from '../../../assets/js/core/format.js';
+import { escape } from '../format.js';
 
 function pinHtml(p, building, i) {
   const ref = gridRef(p.x, p.y, building);

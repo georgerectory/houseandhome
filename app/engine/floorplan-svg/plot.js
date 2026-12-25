@@ -18,7 +18,7 @@
 // (approx.)"; a solid line would claim a title plan nobody has seen.
 
 import { n, fitSize } from './geom.js';
-import { escape } from '../../../assets/js/core/format.js';
+import { escape } from '../format.js';
 
 const TICK = 0.35;
 

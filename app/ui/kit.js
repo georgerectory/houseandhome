@@ -1,0 +1,107 @@
+// kit.js - the pieces. A module composes these and writes no CSS of its
+// own unless it draws something nobody else draws.
+import { html, useEffect, useRef, useState, signal } from '../vendor/ui.js';
+import { Icon } from './icons.js';
+
+export { Icon };
+const cx = (...a) => a.filter(Boolean).join(' ');
+
+/** A page of the set: a title, one plain sentence, what can be done. */
+export function Page({ title, lede, acts, children }) {
+  useEffect(() => { document.title = `${title} - House & Home`; }, [title]);
+  return html`<div class="page__head"><h1 tabindex="-1">${title}</h1>${acts && html`<div class="page__acts">${acts}</div>`}${lede && html`<p class="page__lede">${lede}</p>`}</div>${children}`;
+}
+export const Section = ({ title, side, note, id, class: c, children }) => html`<section class=${cx('sec', c)} id=${id} aria-label=${title}><div class="sec__head"><h2>${title}</h2>${side && html`<div class="sec__side">${side}</div>`}</div>${note && html`<p class="sec__note">${note}</p>`}${children}</section>`;
+
+export const Schedule = ({ label, children }) => html`<div class="sched" role="list" aria-label=${label}>${children}</div>`;
+/** One line of a schedule. `href` or `onOpen` makes the whole row open. */
+export function Row({ icon, tint, lead, title, sub, end, href, onOpen, off, done }) {
+  const name = href ? html`<a class="row__open row__title" href=${href}>${title}</a>` : onOpen ? html`<button type="button" class="row__open row__title" onClick=${onOpen}>${title}</button>` : html`<span class="row__title">${title}</span>`;
+  const first = lead ?? (icon ? html`<${Icon} name=${icon} class=${tint ? `t-${tint}` : ''} />` : null);
+  return html`<div class=${cx('row', !first && 'row--plain')} role="listitem" data-off=${off ? 'true' : null} data-done=${done ? 'true' : null}>${first && html`<span class="row__lead">${first}</span>`}<span class="row__body">${name}${sub && html`<span class="row__sub">${sub}</span>`}</span>${end && html`<span class="row__end">${end}</span>`}</div>`;
+}
+
+export const Figures = ({ children }) => html`<div class="figs">${children}</div>`;
+export const Figure = ({ label, value, unit, note, icon, tint }) => html`<div class="fig"><div class="fig__label">${icon && html`<${Icon} name=${icon} class=${tint ? `t-${tint}` : ''} />`}${label}</div><div class="fig__value">${value}${unit && html`<small>${unit}</small>`}</div>${note && html`<div class="fig__note">${note}</div>`}</div>`;
+/** How much of something, drawn as a dimension line. */
+export const Meter = ({ value, mark, tint, label }) => html`<div class=${cx('dim', tint && `t-${tint}`)} role="img" aria-label=${label} style=${{ '--v': clamp(value), '--m': clamp(mark ?? 0) }}><span class="dim__fill"></span>${mark !== undefined && html`<span class="dim__mark"></span>`}</div>`;
+const clamp = (v) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
+
+const WORD = { live: 'Live', simulated: 'Simulated', example: 'Example', planned: 'Not fitted', attention: 'Needs attention' };
+export const State = ({ is, children }) => html`<span class=${`state state--${is}`}>${children ?? WORD[is] ?? is}</span>`;
+export const Chip = ({ on, children }) => html`<span class=${cx('chip', on && 'chip--on')}>${children}</span>`;
+export const Who = ({ person, away }) => html`<span class=${cx('who', away && 'who--away')} title=${person.name}><span aria-hidden="true">${person.initials}</span><span class="sr">${person.name}${away ? ', out' : ''}</span></span>`;
+
+export const Button = ({ kind, small, icon, label, onClick, href, disabled, pressed, children, ...rest }) => {
+  const c = cx('btn', kind && `btn--${kind}`, small && 'btn--small', !children && 'btn--icon');
+  const inside = html`${icon && html`<${Icon} name=${icon} />`}${children}`;
+  return href ? html`<a class=${c} href=${href} aria-label=${label} ...${rest}>${inside}</a>` : html`<button type="button" class=${c} aria-label=${label} aria-pressed=${pressed} disabled=${disabled} onClick=${onClick} ...${rest}>${inside}</button>`;
+};
+export const Switch = ({ on, label, onChange, disabled }) => html`<button type="button" class="switch" role="switch" aria-checked=${on ? 'true' : 'false'} aria-label=${label} disabled=${disabled} onClick=${() => onChange(!on)}></button>`;
+export const Tick = ({ on, label, onChange }) => html`<button type="button" class="tick" role="checkbox" aria-checked=${on ? 'true' : 'false'} aria-label=${label} onClick=${() => onChange(!on)}><${Icon} name="check" /></button>`;
+export function Range({ value, min = 0, max = 100, step = 1, label, unit = '', tint, onChange, onSettle }) {
+  const [v, set] = useState(value); const held = useRef(false);
+  useEffect(() => { if (!held.current) set(value); }, [value]);
+  return html`<input type="range" class=${cx('range', tint && `t-${tint}`)} min=${min} max=${max} step=${step} value=${v} aria-label=${label} aria-valuetext=${`${v}${unit}`} style=${{ '--v': (v - min) / (max - min) }}
+    onInput=${(e) => { held.current = true; set(+e.target.value); onChange?.(+e.target.value); }} onChange=${(e) => { held.current = false; onSettle?.(+e.target.value); }} />`;
+}
+export const Segmented = ({ options, value, onChange, label }) => html`<div class="seg" role="group" aria-label=${label}>${options.map((o) => html`<button type="button" class="seg__opt" key=${o.id} aria-pressed=${o.id === value ? 'true' : 'false'} onClick=${() => onChange(o.id)}>${o.icon && html`<${Icon} name=${o.icon} />`}${o.label}</button>`)}</div>`;
+
+/**
+ * A button for what must not happen by accident. A finger holds it for
+ * most of a second. A keyboard or a screen reader, which cannot hold,
+ * presses once to arm it and again to confirm.
+ */
+export function HoldButton({ children, onDone, kind, ms = 800, icon }) {
+  const [h, setH] = useState(0); const [armed, arm] = useState(false); const timer = useRef(0); const held = useRef(false); const off = useRef(0);
+  const stop = () => { cancelAnimationFrame(timer.current); setH(0); };
+  useEffect(() => () => { cancelAnimationFrame(timer.current); clearTimeout(off.current); }, []);
+  const down = (e) => {
+    if (e.button) return; held.current = true; const t0 = performance.now(); const el = e.currentTarget; el.setPointerCapture?.(e.pointerId);
+    const go = () => { const p = (performance.now() - t0) / ms; setH(Math.min(1, p)); if (p >= 1) { stop(); arm(false); onDone(); } else timer.current = requestAnimationFrame(go); };
+    timer.current = requestAnimationFrame(go);
+  };
+  const click = (e) => {
+    if (e.detail !== 0) { if (!armed) { arm(true); clearTimeout(off.current); off.current = setTimeout(() => arm(false), 4000); } return; }
+    if (armed) { arm(false); onDone(); } else { arm(true); clearTimeout(off.current); off.current = setTimeout(() => arm(false), 5000); }
+  };
+  return html`<button type="button" class=${cx('btn', kind && `btn--${kind}`)} onPointerDown=${down} onPointerUp=${stop} onPointerCancel=${stop} onPointerLeave=${stop} onClick=${click} onContextMenu=${(e) => e.preventDefault()}><span class="btn__hold" style=${{ '--h': h }}></span>${icon && html`<${Icon} name=${icon} />`}<span aria-live="polite">${armed ? 'Hold, or press again' : children}</span></button>`;
+}
+
+/** Tap and long-press on one element, without either stealing the other
+ *  or stopping a scroll. */
+export function usePress({ onTap, onHold, ms = 480 }) {
+  const s = useRef({});
+  return {
+    onPointerDown: (e) => { if (e.button) return; const r = s.current; r.x = e.clientX; r.y = e.clientY; r.done = false; clearTimeout(r.t); r.t = setTimeout(() => { r.done = true; navigator.vibrate?.(12); onHold?.(); }, ms); },
+    onPointerMove: (e) => { const r = s.current; if (Math.hypot(e.clientX - r.x, e.clientY - r.y) > 9) clearTimeout(r.t); },
+    onPointerUp: () => clearTimeout(s.current.t), onPointerCancel: () => clearTimeout(s.current.t), onPointerLeave: () => clearTimeout(s.current.t),
+    onContextMenu: (e) => { if (s.current.done || e.pointerType === 'touch') e.preventDefault(); },
+    onClick: (e) => { if (s.current.done) { s.current.done = false; e.preventDefault(); e.stopPropagation(); return; } onTap?.(e); },
+  };
+}
+
+/** A sheet over the page: the browser's own dialog, so focus, Escape and
+ *  the back of the page behave as they should. */
+export function Sheet({ title, onClose, wide, children }) {
+  const ref = useRef(null);
+  useEffect(() => { const d = ref.current; const back = document.activeElement; if (!d.open) d.showModal(); return () => { if (d.open) d.close(); if (back?.isConnected) back.focus?.({ preventScroll: true }); }; }, []);
+  return html`<dialog ref=${ref} class=${cx('sheet', wide && 'sheet--wide')} aria-label=${title} onClose=${onClose} onCancel=${onClose} onClick=${(e) => { if (e.target === ref.current) onClose(); }}>
+    <div class="sheet__head"><h2>${title}</h2><${Button} kind="quiet" icon="close" label="Close" onClick=${onClose} /></div><div class="sheet__body">${children}</div></dialog>`;
+}
+
+// --- Saying what just happened, and taking it back --------------------
+const toasts = signal([]); let n = 0;
+export function say(text, { undo, ms = 6000 } = {}) {
+  const id = ++n; toasts.value = [...toasts.value.slice(-1), { id, text, undo }];
+  setTimeout(() => { toasts.value = toasts.value.filter((t) => t.id !== id); }, ms);
+}
+export const Toasts = () => html`<div class="toasts" role="status" aria-live="polite">${toasts.value.map((t) => html`<div class="toast" key=${t.id}><span class="grow">${t.text}</span>${t.undo ? html`<${Button} kind="quiet" icon="undo" onClick=${() => { t.undo(); toasts.value = toasts.value.filter((x) => x.id !== t.id); }}>Undo<//>` : html`<span></span>`}</div>`)}</div>`;
+
+export const Empty = ({ children, act }) => html`<div class="empty stack-s"><p>${children}</p>${act}</div>`;
+export const Note = ({ kind, icon = 'info', title, children, act }) => html`<div class=${cx('note', kind && `note--${kind}`)}><${Icon} name=${kind === 'alarm' || kind === 'warn' ? 'alert' : icon} class=${kind ? `t-${kind}` : ''} /><div><strong>${title}</strong>${children && html`<div class="t-2">${children}</div>`}</div>${act ?? html`<span></span>`}</div>`;
+export const Seek = ({ value, onInput, label, placeholder, autofocus }) => { const r = useRef(null); useEffect(() => { if (autofocus) r.current?.focus(); }, []); return html`<label class="seek"><${Icon} name="search" class="t-2" /><span class="sr">${label}</span><input ref=${r} type="search" value=${value} placeholder=${placeholder ?? label} onInput=${(e) => onInput(e.target.value)} enterkeyhint="search" autocomplete="off" /></label>`; };
+
+/** Old renderers return HTML they have already escaped. This is the one
+ *  place that is allowed to put it on the page. */
+export const Html = ({ of, class: c, tag = 'div' }) => html`<${tag} class=${c} dangerouslySetInnerHTML=${{ __html: of }} />`;

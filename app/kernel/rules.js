@@ -12,7 +12,7 @@
 // `target` picks devices by { id }, or by { kind, room, level, layer }.
 
 import { clockMinutes, clockLabel, local, sunTimes, sunPosition, MIN } from './time.js';
-import { KINDS } from './capabilities.js';
+import { KINDS, checkSettings, ruleMay } from './capabilities.js';
 
 const OPS = {
   is: (a, b) => a === b, not: (a, b) => a !== b,
@@ -59,57 +59,73 @@ export function holds(cond, house, t) {
   }
 }
 
-/** The engine: call `tick` as time moves and `onState` as devices change. */
-export function createRules(house) {
-  const heldSince = new Map();
+const LATE = 20 * MIN;
+
+/** The engine: call `tick` as time moves. */
+export function createRules(house, onError = () => {}) {
+  const heldSince = new Map();   // rule | trigger | device -> since when
   const wasTrue = new Map();
 
-  function fire(rule, t, because) {
+  function fire(rule, t, because, scope = {}) {
     const blocked = (rule.if ?? []).find((c) => !holds(c, house, t));
-    rule.lastConsidered = t;
     if (blocked) { rule.lastSkip = { at: t, because, blocked: sayCondition(blocked, house) }; return; }
-    if (rule.lastRun && t - rule.lastRun < (rule.restMinutes ?? 1) * MIN) return;
+    if (rule.lastRun && t - rule.lastRun < (rule.restMinutes ?? 0) * MIN) return;
     rule.lastRun = t; rule.runs = (rule.runs ?? 0) + 1; rule.lastBecause = because;
-    house.emit({ type: 'rule', rule: rule.id, text: `${rule.name}: ${because}`, at: t });
-    for (const action of rule.then ?? []) house.act(action, { by: 'rule', rule: rule.id }, t);
+    house.emit({ type: 'rule', rule: rule.id, text: rule.name, because, at: t });
+    for (const action of rule.then ?? []) {
+      // `room: 'same'` means the room of whatever set this off.
+      const a = action.target?.room === 'same' ? { ...action, target: { ...action.target, room: scope.room } } : action;
+      if (house.act(a, { by: 'rule', rule: rule.id }, t)) continue;
+      // Never go on to say "the water is off" when it is not.
+      rule.lastFailed = t;
+      house.emit({ type: 'notice', level: rule.critical ? 'alarm' : 'warn', rule: rule.id, at: t, text: `${rule.name} did not finish: could not ${sayAction(a, house)}` });
+      return;
+    }
   }
 
   function tick(from, to) {
+    // After a long gap, what was missed stays missed: nobody wants this
+    // morning's heating at teatime.
+    const since = Math.max(from, to - LATE);
     for (const rule of house.rules) {
       if (!rule.enabled) continue;
-      for (const [i, w] of (rule.when ?? []).entries()) {
-        if (w.type === 'time' || w.type === 'sun') {
-          const at = momentOn(w, to, house.place);
-          if (at > from && at <= to && onDays(w.days, local(at).dow)) fire(rule, to, w.type === 'time' ? `it was ${w.at}` : `${w.event} at ${clockLabel(local(at).minutes)}`);
-        } else if (w.type === 'distance') {
-          const near = house.people().find((p) => (!w.person || p.id === w.person) && !p.home && p.approaching && p.miles <= w.miles);
-          edge(rule, i, !!near, to, () => `${near.name} was ${near.miles.toFixed(1)} miles away`);
-        } else if (w.type === 'state') {
-          const hit = house.devices.find((d) => d.status === 'in_use' && matches(d, w.target) && OPS[w.op ?? 'is'](house.state(d.id)?.[w.key], w.value));
-          const key = `${rule.id}|${i}`;
-          if (!hit) { heldSince.delete(key); edge(rule, i, false, to); continue; }
-          if (!heldSince.has(key)) heldSince.set(key, to);
-          if (to - heldSince.get(key) >= (w.forMinutes ?? 0) * MIN) edge(rule, i, true, to, () => `${hit.name} ${OP_WORDS[w.op ?? 'is']} ${sayValue(w)}`);
-        } else if (w.type === 'home') {
-          const any = house.people().some((p) => p.home);
-          edge(rule, i, w.event === 'first_arrives' ? any : !any, to, () => (any ? 'the first person came home' : 'the last person left'));
-        }
+      try { rule.when.forEach((w, i) => trigger(rule, w, i, since, to)); } catch (e) { rule.enabled = false; rule.broken = e.message; onError(e); house.emit({ type: 'notice', level: 'warn', rule: rule.id, at: to, text: `${rule.name} was switched off: it cannot be read` }); }
+    }
+  }
+
+  function trigger(rule, w, i, from, to) {
+    const key = `${rule.id}|${i}`;
+    if (w.type === 'time' || w.type === 'sun') {
+      // Both days the stride touches, so 23:58 is not lost to midnight.
+      for (const day of new Set([from, to])) { const at = momentOn(w, day, house.place); if (at > from && at <= to && onDays(w.days, local(at).dow)) { fire(rule, to, w.type === 'time' ? `it was ${w.at}` : w.event); break; } }
+    } else if (w.type === 'distance') {
+      const near = house.people().find((p) => (!w.person || p.id === w.person) && !p.home && p.approaching && p.miles <= w.miles);
+      edge(rule, key, !!near, to, () => `${near.name} was ${near.miles.toFixed(1)} miles away`);
+    } else if (w.type === 'home') {
+      const any = house.people().some((p) => p.home);
+      edge(rule, key, w.event === 'first_arrives' ? any : !any, to, () => (any ? 'someone came home' : 'the last person left'));
+    } else if (w.type === 'state') {
+      // Each device is timed by itself: the back door does not inherit
+      // the minutes the front door has been open.
+      for (const d of house.devices) {
+        if (d.status !== 'in_use' || !matches(d, w.target)) continue;
+        const k = `${key}|${d.id}`; const s = house.state(d.id);
+        const now = s.heard !== null && OPS[w.op ?? 'is'](s[w.key], w.value);
+        if (!now) heldSince.delete(k); else if (!heldSince.has(k)) heldSince.set(k, to);
+        edge(rule, k, now && to - heldSince.get(k) >= (w.forMinutes ?? 0) * MIN, to, () => `${d.name} ${OP_WORDS[w.op ?? 'is']} ${sayValue(w)}`, { room: d.room });
       }
     }
   }
 
-  // A state rule fires when it BECOMES true, not for as long as it stays so.
-  function edge(rule, i, now, t, because) {
-    const key = `${rule.id}|${i}`; const before = wasTrue.get(key);
-    wasTrue.set(key, now);
-    if (now && before === false) fire(rule, t, because());
+  // Fires when it BECOMES true, not for as long as it stays so. A rule
+  // marked critical also acts on what is already true when the house
+  // starts: a leak does not wait to be noticed twice.
+  function edge(rule, key, now, t, because, scope) {
+    const before = wasTrue.get(key); wasTrue.set(key, now);
+    if (now && (before === false || (before === undefined && rule.critical))) fire(rule, t, because(), scope);
   }
 
-  function event(name, t) {
-    for (const rule of house.rules) {
-      if (rule.enabled && rule.when?.some((w) => w.type === 'event' && w.name === name)) fire(rule, t, `${name} rang`);
-    }
-  }
+  function event(name, t) { for (const rule of house.rules) if (rule.enabled && rule.when?.some((w) => w.type === 'event' && w.name === name)) fire(rule, t, `${name} rang`); }
   return { tick, event, run: (rule, t) => fire({ ...rule, if: [] }, t, 'you ran it') };
 }
 
@@ -159,6 +175,7 @@ const sayValue = (w) => {
 /** The devices a target means, in words. */
 export function sayTarget(target, house) {
   if (target.id) return house.device(target.id)?.name ?? 'a device that is no longer here';
+  if (target.room === 'same') { const { room: _, ...rest } = target; return `that room's ${plural(rest.kind)}`; }
   const room = target.room ? house.rooms.find((r) => r.id === target.room)?.name : null;
   const fitted = house.devices.filter((d) => d.status === 'in_use' && matches(d, target));
   if (target.kind && fitted.length === 1 && !room) return `the ${KINDS[target.kind].label.toLowerCase()}`;
@@ -212,19 +229,32 @@ export function sayRule(rule, house) {
   return `${when}${only}: ${rule.then.map((a) => sayAction(a, house)).join(', then ')}.`;
 }
 
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+const SOUND = {
+  time: (w) => CLOCK.test(w.at ?? ''), sun: (w) => ['sunrise', 'sunset'].includes(w.event), home: (w) => ['first_arrives', 'last_leaves'].includes(w.event) || w.event === undefined,
+  distance: (w) => w.miles > 0, event: (w) => !!w.name, state: (w) => !!w.key && Object.hasOwn(OPS, w.op ?? 'is') && w.value !== undefined && Object.keys(w.target ?? {}).length > 0,
+  between: (w) => CLOCK.test(w.from ?? '') && CLOCK.test(w.to ?? ''), days: (w) => Array.isArray(w.days), dark: () => true,
+};
+
 /** Everything wrong with a rule before it is saved; empty when sound. */
 export function checkRule(rule, house) {
   const problems = [];
   if (!rule.when?.length) problems.push('It never starts: add a trigger.');
   if (!rule.then?.length) problems.push('It does nothing: add an action.');
+  for (const w of [...(rule.when ?? []), ...(rule.if ?? [])]) {
+    if (!Object.hasOwn(SOUND, w.type ?? '') || !SOUND[w.type](w)) { problems.push(`"${w.type}" is not written in a way this can run.`); continue; }
+    if (w.type === 'state' && !house.devices.some((d) => matches(d, w.target))) problems.push(`${sayAny(w.target, house)}: nothing matches.`);
+  }
   for (const a of rule.then ?? []) {
     if (a.type === 'scene') { if (!house.scenes.some((s) => s.id === a.scene)) problems.push('It uses a scene that does not exist.'); continue; }
     if (a.type === 'tell') continue;
-    const hit = house.devices.filter((d) => d.status === 'in_use' && matches(d, a.target ?? {}));
-    if (!hit.length) problems.push(`${sayTarget(a.target ?? {}, house)}: nothing fitted matches.`);
-    // A rule may lock up. It may never let someone in: opening a door is
-    // a person's decision, made with a hold.
-    if (a.set?.locked === false || a.set?.armed === 'off' || (a.set?.position > 0 && hit.some((d) => ['gate', 'garage'].includes(d.kind)))) problems.push('A rule may not unlock, open a gate or disarm. A person does that.');
+    if (!a.target || !Object.keys(a.target).length) { problems.push('It does not say which devices.'); continue; }
+    const { room, ...rest } = a.target; const target = room === 'same' ? rest : a.target;
+    const hit = house.devices.filter((d) => d.status === 'in_use' && matches(d, target));
+    if (!hit.length) { problems.push(`${sayTarget(target, house)}: nothing fitted matches.`); continue; }
+    const bad = hit.map((d) => ({ d, c: checkSettings(d.kind, a.set) })).find((x) => x.c.error);
+    if (bad) { problems.push(bad.c.error); continue; }
+    if (hit.some((d) => !ruleMay(d.kind, a.set))) problems.push(`${sayTarget(target, house)}: a person has to do that.`);
   }
   return problems;
 }

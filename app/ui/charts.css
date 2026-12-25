@@ -1,0 +1,28 @@
+/* charts.css - every chart is drawn to one scale, one axis, quiet grid. */
+.chart { position: relative; margin-block: var(--s2); }
+.chart svg { width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.chart text { fill: var(--ink-2); font: 400 12px var(--font); }
+.chart .grid { stroke: var(--rule); stroke-width: 1; shape-rendering: crispEdges; }
+.chart .base { stroke: var(--rule-strong); stroke-width: 1; shape-rendering: crispEdges; }
+.chart .mark { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.chart .area { fill: var(--series); opacity: 0.13; stroke: none; }
+.chart .bar { fill: var(--series); }
+.chart .bar--faint { opacity: 0.45; }
+.chart .dash { stroke-dasharray: 4 4; }
+.chart .cursor { stroke: var(--ink-2); stroke-width: 1; }
+.chart .dot { fill: var(--series); stroke: var(--ground); stroke-width: 2; }
+.chart__tip { position: absolute; top: 0; z-index: 3; pointer-events: none; padding: var(--s1) var(--s2); background: var(--ink); color: var(--ground); font-size: var(--size-s); white-space: nowrap; border-radius: var(--radius); transform: translateX(-50%); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); font-size: var(--size-s); color: var(--ink-2); }
+.legend li { display: flex; align-items: center; gap: 0.4rem; }
+.legend i { width: 0.85rem; height: 0.85rem; background: var(--series); flex: none; }
+.s1 { --series: var(--c1); } .s2 { --series: var(--c2); } .s3 { --series: var(--c3); } .s4 { --series: var(--c4); } .s5 { --series: var(--c5); } .s6 { --series: var(--c6); } .s0 { --series: var(--ink-3); }
+.s-light { --series: var(--light); } .s-heat { --series: var(--heat); } .s-power { --series: var(--power); } .s-water { --series: var(--water); } .s-network { --series: var(--network); } .s-clean { --series: var(--clean); } .s-sound { --series: var(--sound); }
+.chart details { font-size: var(--size-s); }
+.asrow { display: inline-flex; }
+.table-toggle summary { display: inline-flex; align-items: center; min-height: 1.75rem; font-size: var(--size-s); color: var(--ink-2); cursor: pointer; }
+.spark { width: 5rem; height: 1.6rem; }
+.spark path { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.stackbar { display: flex; height: 1.5rem; gap: 2px; }
+.stackbar > i { flex: var(--w) 1 0; min-width: 2px; background: var(--series); }
+.heatrow { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; }
+.heatrow > i { height: 1.5rem; background: color-mix(in srgb, var(--series) calc(var(--v) * 100%), var(--raised)); }

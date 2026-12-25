@@ -3,7 +3,7 @@
 // the computed check beside it where the road states its criteria. A
 // real table, so it reads row by row. Pure: returns markup.
 
-import { escape } from '../../../../assets/js/core/format.js';
+import { escape } from '../../format.js';
 
 /**
  * @param {Array<{code:string, name:string, fit:Array<{road:string, stored:number|null, computed:number|null, agrees:boolean|null}>}>} rows

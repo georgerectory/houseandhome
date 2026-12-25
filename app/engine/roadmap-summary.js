@@ -21,7 +21,7 @@ import {
   BANDS, PARKED, colStart, byOrder, groupBy, topLevel, childStats,
   themeOf, themeClass, isQuickJob,
 } from './roadmap-model.js';
-import { escape, titleCase } from '../../assets/js/core/format.js';
+import { escape, titleCase } from './format.js';
 
 /** Live work only: never parked, and delivered only when it is being
  *  shown. Top-level rows alone, because a step counted separately from

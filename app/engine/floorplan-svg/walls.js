@@ -6,7 +6,7 @@
 
 import { wallsOn } from '../floorplan.js';
 import { wallPolygon, pts } from './geom.js';
-import { escape } from '../../../assets/js/core/format.js';
+import { escape } from '../format.js';
 
 export function wallsHtml(building, levelId) {
   return wallsOn(building, levelId).map((w) => {

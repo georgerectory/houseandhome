@@ -56,7 +56,7 @@ async function readHouse(sb) {
     : q.is('property_id', null));
 
   const [rooms, items, bills, assets, storage, inventory, settings, prices,
-    carried, accounts, shopping, totals, stock, review, links, docs, theme, ready, diary, rollup, facts, secondHand] = await Promise.all([
+    carried, accounts, shopping, totals, stock, review, links, docs, theme, ready, diary, rollup, facts, secondHand, notes] = await Promise.all([
     scoped(sb.from('rooms').select('*')),
     scoped(sb.from('work_items').select('*')).order('priority'),
     scoped(sb.from('bills').select('*').eq('is_active', true)),
@@ -114,6 +114,8 @@ async function readHouse(sb) {
     // What the Marketplace profiles on a shopping line come to second
     // hand (96_marketplace_hunt.sql): a benchmark beside the estimate.
     sb.from('mp_line_benchmark').select('*'),
+    // What was decided, warned about or asked on a job, still standing.
+    sb.from('work_notes').select('id, work_item_id, kind, body, tags, status, created_at').eq('status', 'active').not('work_item_id', 'is', null),
   ]);
   const { data: pot, error: potError } = await sb.from('pots')
     .select('*').eq('is_active', true).maybeSingle();
@@ -124,7 +126,7 @@ async function readHouse(sb) {
   // it knows, so a broken read is raised rather than swallowed.
   const failed = Object.entries({
     rooms, items, bills, assets, storage, inventory, settings, prices, carried,
-    accounts, shopping, totals, stock, review, links, docs, theme, ready, diary, rollup, facts, secondHand, pot: { error: potError },
+    accounts, shopping, totals, stock, review, links, docs, theme, ready, diary, rollup, facts, secondHand, notes, pot: { error: potError },
   }).filter(([, r]) => r?.error).map(([name, r]) => `${name}: ${r.error.message}`);
   if (failed.length) {
     throw new Error(`Could not read the database - ${failed.join('; ')}`);
@@ -187,6 +189,7 @@ async function readHouse(sb) {
     cost_rollup: rollup.data ?? [],
     house_facts: facts.data ?? [],
     mp_line_benchmark: secondHand.data ?? [],
+    work_notes: notes.data ?? [],
   };
   // Views computed for the active house have nothing to say about a
   // candidate; emptied, never shown against the wrong house.

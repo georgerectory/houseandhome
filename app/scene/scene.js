@@ -4,6 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { LineSegments2, LineSegmentsGeometry, LineMaterial } from '../vendor/three-lines.js';
 import { draw } from './draw.js';
+import { apart } from './apart.js';
 import { createMarks } from './marks.js';
 import { run, lengthOf, alongRun } from './runs.js';
 
@@ -54,7 +55,11 @@ export function createScene(canvas, { building, icons, colours, still = false, o
   function frame() {
     const aspect = size[0] / size[1]; const v = Math.tan((camera.fov * Math.PI) / 360); const h = v * aspect; let r; let half; let cx = 0; let cz = 0; let cy;
     if (focus) { const s = storeys[li(focus.level)]; const rs = focus.room ? s.rooms.find((x) => x.id === focus.room)?.rects ?? [] : [[q.x1, q.y1, q.x2, q.y2]]; const x1 = Math.min(...rs.map((a) => a[0])); const y1 = Math.min(...rs.map((a) => a[1])); const x2 = Math.max(...rs.map((a) => a[2])); const y2 = Math.max(...rs.map((a) => a[3])); r = Math.hypot(x2 - x1, y2 - y1) / 2 + (focus.room ? 0.75 : 0.2); half = 0.6; cx = (x1 + x2) / 2 - mid[0]; cz = (y1 + y2) / 2 - mid[1]; cy = s.z + 0.5; } else { r = Math.hypot(q.x2 - q.x1, q.y2 - q.y1) / 2 + 0.35; const top = q.top + storeys.length * STOREY * 0.92 * wantOpen; half = top / 2; cy = half - 0.2; }
-    const el = want.el; const tall = half * Math.cos(el) + r * Math.sin(el); const back = r * Math.cos(el); want.dist = Math.max(tall / v + back * 0.75, r / h + back * 0.35) * 1.03 / zoom; want.tx = cx; want.ty = cy; want.tz = cz;
+    const el = want.el; let tall = half * Math.cos(el) + r * Math.sin(el); const back = r * Math.cos(el);
+    // The whole house: from the near corner, with its measurement, to the
+    // far eaves or the chimney, whichever stands higher on the sheet.
+    if (!focus) { const low = -(r + 0.8) * Math.sin(el); const high = Math.max(cy * 2 * Math.cos(el), (cy * 2 - 2.2) * Math.cos(el) + r * Math.sin(el)); tall = (high - low) / 2 + 0.3; cy = (high + low) / 2 / Math.cos(el); }
+    want.dist = Math.max(tall / v + back * 0.75, r / h + back * 0.35) * 1.03 / zoom; want.tx = cx; want.ty = cy; want.tz = cz;
   }
   const spot = (x, up, y, i) => tmp.set(x - mid[0], up + liftOf(i), y - mid[1]);
 
@@ -67,14 +72,15 @@ export function createScene(canvas, { building, icons, colours, still = false, o
     roof.position.y = focus ? 8 : storeys.length * STOREY * 0.92 * open; roof.visible = !focus; tiles.visible = open < 0.35; if (Math.abs(roofShade - open) > 0.01) { roofShade = open; for (const m of roofMats) m.opacity = m.userData.full * (1 - 0.62 * open); } porch.visible = true;
     ground.position.y = ease(ground.position.y, focus ? storeys[f].z : 0, still ? 9 : dt, 5); const raw = -cam.az / (Math.PI / 2); const turn = Math.round(raw); for (const l of [...storeys.flatMap((s) => s.rooms.map((r) => r.name)), ...notes]) { let k = turn; if (l.fixed !== null) k = l.fixed + 2 * Math.round((raw - l.fixed) / 2); else if (l.narrow < 1.5) { const across = l.wide ? 0 : 1; k = across + 2 * Math.round((raw - across) / 2); } l.o.rotation.y = -k * (Math.PI / 2); }
     camera.position.set(cam.tx + Math.sin(cam.az) * Math.cos(cam.el) * cam.dist, cam.ty + Math.sin(cam.el) * cam.dist, cam.tz + Math.cos(cam.az) * Math.cos(cam.el) * cam.dist); camera.lookAt(cam.tx, cam.ty, cam.tz); camera.near = Math.max(0.5, cam.dist - 30); camera.far = cam.dist + 40; camera.updateProjectionMatrix();
-    place(now); renderer.render(scene, camera); dirty = false; if (moving || runs.some((r) => r.on) || route || things.some((x) => x.spin && x.on) || held || people.some((p) => p.walking)) queue();
+    place(now, dt); renderer.render(scene, camera); dirty = false; if (moving || easing || runs.some((r) => r.on) || route || things.some((x) => x.spin && x.on) || held || people.some((p) => p.walking)) queue();
   }
   const queue = () => { if (!raf && !gone && visible) raf = requestAnimationFrame(step); };
   const wake = () => { dirty = true; if (!raf) last = performance.now() - 40; queue(); };
 
   const seenAt = (level) => { const i = li(level); return focus ? (i > li(focus.level) ? 0 : i === li(focus.level) ? 1 : 0) : 1; };
-  function place() {
-    marks.begin(); let g = 0; const gp = glowG.attributes.position.array; const gc = glowG.attributes.color.array; const close = !!focus;
+  let pushed = new Map(); let easing = false;
+  function place(now, dt) {
+    marks.begin(); const crowd = []; easing = false; let g = 0; const gp = glowG.attributes.position.array; const gc = glowG.attributes.color.array; const close = !!focus;
     if (route) { const L = route.length; const at = (time * 1.7) % (L + 2); for (let i = 0; i < 26; i++) { const p = alongRun(route.pts, (i / 26) * L); if (seenAt(storeys[p[3]].id)) marks.add({ x: p[0], y: p[1] + liftOf(p[3]), z: p[2], pic: '=', size: 3.5, fill: C.clean, ink: C.clean }); } const p = alongRun(route.pts, Math.min(L, at)); if (seenAt(storeys[p[3]].id)) marks.add({ x: p[0], y: p[1] + liftOf(p[3]), z: p[2], pic: '=', size: 11, fill: C.lamp, ink: C.lamp }); }
     for (const r of runs) if (r.on) { const n = Math.min(9, Math.max(1, Math.round(r.length / 1.5))); for (let i = 0; i < n; i++) { const p = alongRun(r.pts, ((i / n) * r.length + time * r.speed * (r.back ? -1 : 1) % r.length + r.length) % r.length); if (!seenAt(storeys[p[3]].id)) continue; marks.add({ x: p[0], y: p[1] + liftOf(p[3]), z: p[2], pic: '=', size: 4.2, fill: r.colour, ink: r.colour }); } }
     for (const d of things) {
@@ -82,16 +88,19 @@ export function createScene(canvas, { building, icons, colours, still = false, o
       if (d.glow > 0 && g < GLOWS) { gp[g * 3] = d.x; gp[g * 3 + 1] = y; gp[g * 3 + 2] = d.y; col.set(d.glowColour ?? C.light); const k = d.glow * dim; gc[g * 3] = col.r * k; gc[g * 3 + 1] = col.g * k; gc[g * 3 + 2] = col.b * k; g += 1; }
       const h = held?.id === d.id ? held.p : 0; const big = d.show === 'full' || (close && d.show !== 'dot') || h > 0; const spin = d.spin && d.on ? time * d.spin : 0;
       if (!big) { marks.add({ x: d.x, y, z: d.y, pic: '=', size: d.on ? 8 : 5, fill: d.on ? d.colour : C.lineFaint, fillA: dim * (d.off ? 0.35 : d.on ? 1 : 0.8), ink: C.ground }); continue; }
-      marks.add({ x: d.x, y, z: d.y, pic: d.icon, size: d.on ? 25 : 22, fill: d.on ? d.colour : C.ground, fillA: d.on ? dim : 0.86 * dim, ink: d.on ? (C.dark ? '#0c2026' : d.lit ? '#2b1d00' : '#ffffff') : d.off ? C.lineFaint : C.ink, inkA: dim * (d.off ? 0.55 : 1), spin, held: h });
+      crowd.push({ key: d.id, r: d.on ? 12.5 : 11, up: d.h, spot: d, mark: { x: d.x, y, z: d.y, pic: d.icon, size: d.on ? 25 : 22, fill: d.on ? d.colour : C.ground, fillA: d.on ? dim : 0.86 * dim, ink: d.on ? (C.dark ? '#0c2026' : d.lit ? '#2b1d00' : '#ffffff') : d.off ? C.lineFaint : C.ink, inkA: dim * (d.off ? 0.55 : 1), spin, held: h } });
     }
-    for (const p of people) { if (!seenAt(p.level)) continue; marks.add({ x: p.x, y: p.h + liftOf(li(p.level)), z: p.y, pic: `=${p.initials}`, size: 23, fill: C.ink, ink: C.ground }); }
+    for (const p of people) if (seenAt(p.level)) crowd.push({ key: `who:${p.initials}`, r: 11.5, up: p.h, spot: p, mark: { x: p.x, y: p.h + liftOf(li(p.level)), z: p.y, pic: `=${p.initials}`, size: 23, fill: C.ink, ink: C.ground } });
+    // Those with a picture ease apart, so each can be read and pressed.
+    const to = apart(crowd.map((c) => { const [x, y] = project(c.spot.x, c.up, c.spot.y, c.spot.level); return { x, y, r: c.r }; })); const had = pushed; pushed = new Map(); const k = still ? 1 : 1 - Math.exp(-9 * dt);
+    crowd.forEach((c, i) => { const was = had.get(c.key); const p = was ? [was[0] + (to[i][0] - was[0]) * k, was[1] + (to[i][1] - was[1]) * k] : to[i]; if (Math.hypot(p[0] - to[i][0], p[1] - to[i][1]) > 0.4) easing = true; pushed.set(c.key, p); marks.add({ ...c.mark, dx: p[0], dy: p[1] }); });
     marks.end(); glowG.setDrawRange(0, g); glowG.attributes.position.needsUpdate = true; glowG.attributes.color.needsUpdate = true;
   }
 
   // --- A finger or a mouse -------------------------------------------
   const pointers = new Map(); let start = null; let pinch = 0; let holdT = 0; let holdRaf = 0;
   const project = (x, up, y, level) => { const v = spot(x, up, y, li(level)).project(camera); return [((v.x + 1) / 2) * size[0], ((1 - v.y) / 2) * size[1]]; };
-  function thingAt(px, py, reach = 24) { let best = null; let bd = reach; for (const d of things) { if (d.show === 'none' || !seenAt(d.level) || (focus?.room && d.room && d.room !== focus.room)) continue; const [x, y] = project(d.x, d.h, d.y, d.level); const big = focus || d.show === 'full'; const dist = Math.hypot(x - px, y - py) + (big ? 0 : 9) + (d.on ? 0 : 1.5); if (dist < bd) { bd = dist; best = d; } } return best; }
+  function thingAt(px, py, reach = 24) { let best = null; let bd = reach; for (const d of things) { if (d.show === 'none' || !seenAt(d.level) || (focus?.room && d.room && d.room !== focus.room)) continue; const p = project(d.x, d.h, d.y, d.level); const by = pushed.get(d.id) ?? [0, 0]; const x = p[0] + by[0]; const y = p[1] + by[1]; const big = focus || d.show === 'full'; const dist = Math.hypot(x - px, y - py) + (big ? 0 : 9) + (d.on ? 0 : 1.5); if (dist < bd) { bd = dist; best = d; } } return best; }
   const ray = new THREE.Raycaster(); const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); const hit = new THREE.Vector3();
   function roomAt(px, py) { ray.setFromCamera(new THREE.Vector2((px / size[0]) * 2 - 1, 1 - (py / size[1]) * 2), camera); for (let i = storeys.length - 1; i >= 0; i--) { const s = storeys[i]; if (focus && i !== li(focus.level)) continue; plane.constant = -(s.z + s.y); if (!ray.ray.intersectPlane(plane, hit)) continue; const x = hit.x + mid[0]; const y = hit.z + mid[1]; const r = s.rooms.find((k) => k.rects.some(([x1, y1, x2, y2]) => x >= x1 - 0.1 && x <= x2 + 0.1 && y >= y1 - 0.1 && y <= y2 + 0.1)); if (r) return { room: r.id, level: s.id }; } return null; }
   const at = (e) => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
@@ -112,7 +121,7 @@ export function createScene(canvas, { building, icons, colours, still = false, o
   const nomenu = (e) => e.preventDefault(); canvas.style.touchAction = own ? 'none' : 'pan-y'; canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, lift); canvas.addEventListener('wheel', wheel, { passive: false }); canvas.addEventListener('contextmenu', nomenu);
   const lost = (e) => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; }; const back = () => { restyle(); wake(); }; canvas.addEventListener('webglcontextlost', lost); canvas.addEventListener('webglcontextrestored', back);
 
-  const fit = () => { const w = canvas.clientWidth; const h = canvas.clientHeight; if (!w || !h) return; const dpr = Math.min(2, devicePixelRatio || 1); size = [w, h]; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; marks.material.uniforms.dpr.value = dpr; for (const m of lineMats) m.resolution.set(w * dpr, h * dpr); frame(); if (last === 0) Object.assign(cam, want); wake(); };
+  const fit = () => { const w = canvas.clientWidth; const h = canvas.clientHeight; if (!w || !h) return; const dpr = Math.min(2, devicePixelRatio || 1); size = [w, h]; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; marks.material.uniforms.dpr.value = dpr; marks.material.uniforms.view.value.set(w, h); for (const m of lineMats) m.resolution.set(w * dpr, h * dpr); frame(); if (last === 0) Object.assign(cam, want); wake(); };
   for (const m of lineMats) { m.userData.w = m.linewidth; m.opacity = m.userData.ghost ? (m.userData.weight === 'strong' ? 0.13 : 0.045) : m.userData.weight === 'strong' ? 0.95 : 0.72; const dpr = Math.min(2, devicePixelRatio || 1); m.linewidth = m.userData.w * dpr; m.userData.full = m.opacity; }
   const watch = new ResizeObserver(fit); watch.observe(canvas); const eye = new IntersectionObserver(([x]) => { visible = x.isIntersecting && !document.hidden; if (visible) wake(); }); eye.observe(canvas); const nap = () => { visible = !document.hidden; if (visible) wake(); }; document.addEventListener('visibilitychange', nap);
   restyle(); fit();

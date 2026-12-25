@@ -1,26 +1,27 @@
 // tables.js - the household's collections, and the table behind each.
 //
 // `closed` is what "remove" means here. `cols` are the only columns the
-// app may write, and match the grants in supabase/schema/98_household.sql;
-// a test holds the two together.
+// app may write, and match the grants in supabase/schema/99_access.sql;
+// tests/unit/tables.test.mjs holds the two together. `from` is a view to
+// read instead, where the plain table would say too much.
 import { now } from './now.js';
 export const TABLES = {
-  people: { table: 'home_people', closed: { status: 'closed' }, cols: ['name', 'initials', 'kind', 'relation', 'birthday', 'phone', 'email', 'address', 'card_list', 'presents', 'trade', 'notes', 'status'], defaults: () => ({ kind: 'contact', status: 'active', card_list: false }) },
-  products: { table: 'consumables', closed: { status: 'closed' }, numbers: ['typical_price', 'pack_qty'], cols: ['name', 'aisle', 'pack_label', 'pack_qty', 'unit', 'typical_price', 'reorder_interval_days', 'last_bought_on', 'shop', 'shop_ref', 'stock', 'keeps_days', 'is_staple', 'status'], defaults: () => ({ status: 'active', aisle: 'Other', shop: 'Supermarket' }) },
+  people: { table: 'home_people', closed: { status: 'closed' }, numbers: ['present_budget'], cols: ['name', 'initials', 'kind', 'relation', 'birthday', 'phone', 'email', 'address', 'card_list', 'presents', 'present_budget', 'trade', 'have_back', 'looks_after', 'notes', 'status'], defaults: () => ({ kind: 'contact', status: 'active', card_list: false }) },
+  products: { table: 'consumables', closed: { status: 'closed' }, numbers: ['typical_price', 'pack_qty', 'stock'], cols: ['name', 'aisle', 'pack_label', 'pack_qty', 'unit', 'typical_price', 'reorder_interval_days', 'last_bought_on', 'shop', 'shop_ref', 'stock', 'keeps_days', 'is_staple', 'status'], defaults: () => ({ status: 'active', aisle: 'Other', shop: 'Supermarket' }) },
   prices: { table: 'home_prices', closed: { status: 'closed' }, numbers: ['price', 'pack_qty'], cols: ['product_id', 'shop', 'price', 'pack_qty', 'pack_label', 'seen_on', 'url', 'status'] },
   basket: { table: 'home_basket', closed: { state: 'dropped' }, times: ['at'], numbers: ['quantity', 'price'], cols: ['product_id', 'label', 'aisle', 'quantity', 'price', 'state', 'until', 'source', 'added_by', 'order_id', 'at'], defaults: () => ({ state: 'wanted', quantity: 1, source: 'asked', at: now() }) },
   orders: { table: 'home_orders', closed: { status: 'cancelled' }, numbers: ['total'], cols: ['shop', 'label', 'placed_on', 'arrives_on', 'total', 'status'], defaults: () => ({ status: 'placed' }) },
-  recipes: { table: 'recipes', closed: { status: 'closed' }, cols: ['name', 'picture', 'serves', 'prep_minutes', 'cook_minutes', 'tags', 'steps', 'note', 'source', 'liked', 'status'], nested: 'ingredients', nestedTable: 'recipe_ingredients' },
+  recipes: { table: 'recipes', closed: { status: 'closed' }, cols: ['name', 'picture', 'serves', 'prep_minutes', 'cook_minutes', 'tags', 'steps', 'note', 'source', 'liked', 'status'], nested: 'ingredients', nestedSelect: 'ingredients:recipe_ingredients(label, quantity:amount, unit, words:quantity, product_id:consumable_id, basic, sort)' },
   meals: { table: 'home_meals', closed: { status: 'dropped' }, cols: ['on_date', 'meal', 'recipe_id', 'label', 'cook', 'servings', 'status'], defaults: () => ({ meal: 'dinner', servings: 2, status: 'planned' }) },
   chores: { table: 'home_chores', closed: { status: 'closed' }, cols: ['title', 'rooms', 'every_days', 'minutes', 'order', 'importance', 'kind', 'months', 'assigned_to', 'last_done_on', 'status'], defaults: () => ({ status: 'active', rooms: [], every_days: 7, minutes: 10, order: 2, importance: 3, kind: 'clean' }) },
   chore_logs: { table: 'home_chore_logs', closed: { undone: true }, cols: ['chore_id', 'done_on', 'done_by', 'skipped', 'undone'] },
-  events: { table: 'scheduled_events', closed: { status: 'cancelled' }, times: ['starts_at', 'ends_at'], cols: ['title', 'starts_at', 'ends_at', 'all_day', 'kind', 'location', 'people', 'blocks', 'notes', 'status'], defaults: () => ({ kind: 'other', people: [], all_day: false, status: 'planned' }) },
+  events: { table: 'scheduled_events', from: 'home_events', closed: { status: 'cancelled' }, times: ['starts_at', 'ends_at'], cols: ['title', 'starts_at', 'ends_at', 'all_day', 'kind', 'location', 'people', 'blocks', 'notes', 'status'], defaults: () => ({ kind: 'other', people: [], all_day: false, status: 'planned' }) },
   occasions: { table: 'home_occasions', closed: { status: 'closed' }, cols: ['title', 'month', 'day', 'kind', 'presents', 'cards', 'status'], defaults: () => ({ kind: 'other', status: 'active' }) },
   gifts: { table: 'home_gifts', closed: { status: 'closed' }, numbers: ['price'], cols: ['person_id', 'occasion', 'year', 'idea', 'price', 'url', 'state', 'bought_by', 'hidden_from', 'status'], defaults: () => ({ state: 'idea', status: 'active' }) },
   cards: { table: 'home_cards', closed: { status: 'closed' }, cols: ['person_id', 'occasion', 'year', 'state', 'from_them', 'status'], defaults: () => ({ state: 'to_write', status: 'active' }) },
   goals: { table: 'home_goals', closed: { status: 'closed' }, numbers: ['target', 'start_value'], cols: ['owner', 'title', 'kind', 'target', 'unit', 'start_value', 'starts_on', 'year', 'private', 'note', 'sort', 'status'], defaults: () => ({ kind: 'once', target: 1, private: false, status: 'active' }) },
   goal_logs: { table: 'home_goal_logs', closed: { undone: true }, numbers: ['value'], cols: ['goal_id', 'on_date', 'value', 'undone'] },
-  bills: { table: 'bills', closed: null, numbers: ['amount', 'previous_amount'], cols: [] },
+  bills: { table: 'bills', from: 'home_bills', closed: null, numbers: ['amount', 'previous_amount'], cols: [] },
   logins: { table: 'home_logins', closed: { status: 'closed' }, cols: ['service', 'category', 'where_kept', 'two_step', 'reviewed_on', 'notes', 'status'], defaults: () => ({ status: 'active' }) },
   records: { table: 'home_records', closed: { status: 'closed' }, cols: ['title', 'kind', 'device', 'starts_on', 'ends_on', 'url', 'notes', 'status'], defaults: () => ({ status: 'active' }) },
   inbox: { table: 'home_inbox', closed: { status: 'closed' }, times: ['at'], cols: ['text', 'at', 'by', 'status'], defaults: () => ({ status: 'open', at: now() }) },

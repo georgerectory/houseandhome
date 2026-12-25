@@ -191,7 +191,7 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
       case 'breakfast': burst('coffee', 4); burst('kettle', 3.2); tap(p.room, 5, 1.5); break;
       case 'coffee': burst(chance(p.id, t) > 0.5 ? 'coffee' : 'kettle', 3.4); tap(p.room, 5, 0.6); break;
       case 'lunch': burst('kettle', 3); tap(p.room, 5, 2); break;
-      case 'reading': case 'television': if (now.minutes > 1200) { run('dishwasher', p); for (const a of of('purifier')) person(a.id, { on: true, level: now.minutes > 1300 ? 15 : 55 }, p.name); } if (now.minutes < 700) { run('washer', p); for (const b of of('blind')) person(b.id, { position: 100 }, p.name); } break;
+      case 'reading': case 'television': if (now.minutes > 1140) { run('dishwasher', p); for (const a of of('purifier')) person(a.id, { on: true, level: now.minutes > 1300 ? 15 : 55 }, p.name); } if (now.minutes < 700) { run('washer', p); for (const b of of('blind')) person(b.id, { position: 100 }, p.name); } break;
       case 'reading in bed': for (const b of of('blind')) person(b.id, { position: 0 }, p.name); break;
       case 'working': if (now.minutes < 640 && p.id === folk.people[0].id) { for (const b of of('blind')) person(b.id, { position: 100 }, p.name); if ([1, 3, 5].includes(now.dow)) run('vacuum', p); if (now.dow === 3) run('washer', p); } break;
       case 'dinner': if (p.id === folk.people[0].id) { burst('oven', 46); burst('hob', 26); tap(p.room, 6, 4); } break;

@@ -18,7 +18,8 @@ import { createHistory } from './history.js';
 import { createRules, matches, checkRule } from './rules.js';
 import { PLACE } from './time.js';
 
-const KEPT = 600;
+// A little over a week of an ordinary house, so a week can be looked back on.
+const KEPT = 1600;
 const COMMAND_LIFE = 30_000;
 const ANSWER_WITHIN = 5_000;
 

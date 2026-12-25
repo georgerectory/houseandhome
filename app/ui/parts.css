@@ -39,13 +39,16 @@
 .figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); border-block: 1px solid var(--rule); }
 .fig { padding: var(--s3) var(--s4) var(--s3) 0; min-width: 0; }
 .fig + .fig { border-inline-start: 1px solid var(--rule); padding-inline-start: var(--s4); }
+.figs--row { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.figs--row .fig + .fig { padding-inline-start: var(--s3); }
+.figs--row .fig { padding-inline-end: var(--s1); }
 .fig__label { font-size: var(--size-s); color: var(--ink-2); display: flex; align-items: center; gap: var(--s2); }
 .fig__value { font-size: 1.65rem; font-weight: 580; font-stretch: 92%; line-height: 1.2; white-space: nowrap; letter-spacing: -0.01em; }
 .fig__value small { font-size: 0.55em; font-weight: 480; color: var(--ink-2); margin-inline-start: 0.2em; letter-spacing: 0; }
 .fig__note { font-size: var(--size-s); color: var(--ink-2); }
 
 /* A dimension line is how a drawing says "this much". Ours is a meter. */
-.dim { position: relative; height: 0.75rem; min-width: 4rem; flex: 1; }
+.dim { display: block; position: relative; height: 0.75rem; min-width: 4rem; flex: 1; }
 .dim::before { content: ''; position: absolute; inset: 0; border-inline: 1px solid var(--rule-strong); background: linear-gradient(var(--rule-strong), var(--rule-strong)) center / 100% 1px no-repeat; }
 .dim__fill { position: absolute; inset-block: 0.22rem; inset-inline-start: 0; width: calc(var(--v, 0) * 100%); background: currentColor; transition: width 400ms var(--ease); }
 .dim__mark { position: absolute; inset-block: -0.1rem; inset-inline-start: calc(var(--m, 0) * 100%); width: 2px; background: var(--ink); }
@@ -67,6 +70,7 @@
 .btn--quiet { border-color: transparent; padding-inline: var(--s3); }
 .btn--icon { min-width: var(--target); padding: 0; }
 .btn--small { min-height: 2.25rem; padding-inline: var(--s3); font-size: 0.9375rem; }
+@media (pointer: coarse) { .btn--small { min-height: 2.5rem; } }
 .btn--alarm { border-color: var(--alarm); color: var(--alarm); }
 .btn[disabled] { color: var(--ink-3); border-color: var(--rule); cursor: default; }
 @media (hover: hover) { .btn:hover:not([disabled]) { background: var(--press); } .btn--main:hover:not([disabled]) { background: var(--ink-2); } }
@@ -111,6 +115,10 @@
 
 .chip { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 1.5rem; padding: 0 0.5rem; border: 1px solid var(--rule-strong); border-radius: 1rem; font-size: var(--size-s); white-space: nowrap; color: var(--ink-2); }
 .chip--on { background: var(--lamp); color: var(--lamp-ink); border-color: var(--lamp); }
+/* Words you can press get a thumb's height without moving the line. */
+.sec__side > a { position: relative; }
+.sec__side > a::before { content: ''; position: absolute; inset: 50% 0 auto; height: 2.75rem; min-width: 2.75rem; translate: 0 -50%; }
+@media (pointer: coarse) { summary { min-height: 2.75rem; align-content: center; } button.chip, label.chip { min-height: 2.5rem; padding-inline: 0.8rem; border-radius: 1.25rem; } }
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 
 /* How real a thing is: a filled dot, a ring, a dashed ring. Shape as
@@ -150,6 +158,8 @@
 .toast { display: flex; align-items: center; gap: var(--s4); min-height: 3rem; padding-inline: var(--s4) var(--s2); background: var(--ink); color: var(--ground); border-radius: var(--radius); pointer-events: auto; animation: rise 180ms var(--ease); max-width: 34rem; }
 .toast .btn { color: inherit; }
 @media (min-width: 900px) { .toasts { inset-block-end: var(--s5); } }
+/* Over a sheet it speaks from the top, clear of what the sheet asks. */
+.sheet .toasts { inset-block: calc(env(safe-area-inset-top) + var(--s3)) auto; }
 
 .note { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: center; padding: var(--s3) var(--s4); border: 1px solid var(--rule-strong); border-inline-start: 3px solid var(--ink-2); }
 .note--warn { border-inline-start-color: var(--warn); }

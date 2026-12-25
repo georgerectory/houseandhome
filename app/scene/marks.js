@@ -17,11 +17,11 @@ function sheet(paths) {
 
 export function createMarks(paths, max = 420) {
   const { t, cell } = sheet(paths); const g = new THREE.BufferGeometry(); const A = (name, n) => { const a = new THREE.BufferAttribute(new Float32Array(max * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a.array; };
-  const pos = A('position', 3); const look = A('look', 4); const fill = A('fill', 4); const ink = A('ink', 4);
+  const pos = A('position', 3); const look = A('look', 4); const fill = A('fill', 4); const ink = A('ink', 4); const push = A('push', 2);
   // look: cell, size in css px, spin in radians, how far a hold has got
   const m = new THREE.ShaderMaterial({
-    transparent: true, depthTest: false, depthWrite: false, uniforms: { map: { value: t }, dpr: { value: 1 }, lamp: { value: new THREE.Color('#ffd271') } },
-    vertexShader: 'attribute vec4 look; attribute vec4 fill; attribute vec4 ink; uniform float dpr; varying vec4 vLook; varying vec4 vFill; varying vec4 vInk; void main(){ vLook=look; vFill=fill; vInk=ink; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_PointSize=look.y*1.35*dpr; }',
+    transparent: true, depthTest: false, depthWrite: false, uniforms: { map: { value: t }, dpr: { value: 1 }, view: { value: new THREE.Vector2(1, 1) }, lamp: { value: new THREE.Color('#ffd271') } },
+    vertexShader: 'attribute vec4 look; attribute vec4 fill; attribute vec4 ink; attribute vec2 push; uniform float dpr; uniform vec2 view; varying vec4 vLook; varying vec4 vFill; varying vec4 vInk; void main(){ vLook=look; vFill=fill; vInk=ink; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.xy+=vec2(push.x,-push.y)*2.0/view*gl_Position.w; gl_PointSize=look.y*1.35*dpr; }',
     fragmentShader: `uniform sampler2D map; uniform vec3 lamp; uniform float dpr; varying vec4 vLook; varying vec4 vFill; varying vec4 vInk;
       void main(){ vec2 p=(gl_PointCoord-0.5)*2.7; float r=length(p); float px=2.7/(vLook.y*1.35*dpr); float s=sin(vLook.z), c=cos(vLook.z); vec2 q=mat2(c,-s,s,c)*p; vec2 uv=q*0.62+0.5;
         float pic=0.0; if(all(greaterThan(uv,vec2(0.0)))&&all(lessThan(uv,vec2(1.0)))){ vec2 at=vec2(mod(vLook.x,${COLS}.0),floor(vLook.x/${COLS}.0)); pic=texture2D(map,(at+uv)/vec2(${COLS}.0,${ROWS}.0)).a; }
@@ -33,8 +33,8 @@ export function createMarks(paths, max = 420) {
   let n = 0;
   return {
     points, material: m, cell, begin() { n = 0; },
-    add({ x, y, z, pic, size, fill: f, fillA = 1, ink: k, inkA = 1, spin = 0, held = 0 }) { if (n >= max) return; const i = n * 4; pos[n * 3] = x; pos[n * 3 + 1] = y; pos[n * 3 + 2] = z; look[i] = cell.get(pic) ?? cell.get('='); look[i + 1] = size; look[i + 2] = spin; look[i + 3] = held; const a = rgb(f); const b = rgb(k); fill[i] = a[0]; fill[i + 1] = a[1]; fill[i + 2] = a[2]; fill[i + 3] = fillA; ink[i] = b[0]; ink[i + 1] = b[1]; ink[i + 2] = b[2]; ink[i + 3] = inkA; n += 1; },
-    end() { g.setDrawRange(0, n); for (const k of ['position', 'look', 'fill', 'ink']) g.attributes[k].needsUpdate = true; },
+    add({ x, y, z, pic, size, fill: f, fillA = 1, ink: k, inkA = 1, spin = 0, held = 0, dx = 0, dy = 0 }) { if (n >= max) return; const i = n * 4; pos[n * 3] = x; pos[n * 3 + 1] = y; pos[n * 3 + 2] = z; look[i] = cell.get(pic) ?? cell.get('='); look[i + 1] = size; look[i + 2] = spin; look[i + 3] = held; push[n * 2] = dx; push[n * 2 + 1] = dy; const a = rgb(f); const b = rgb(k); fill[i] = a[0]; fill[i + 1] = a[1]; fill[i + 2] = a[2]; fill[i + 3] = fillA; ink[i] = b[0]; ink[i + 1] = b[1]; ink[i + 2] = b[2]; ink[i + 3] = inkA; n += 1; },
+    end() { g.setDrawRange(0, n); for (const k of ['position', 'look', 'fill', 'ink', 'push']) g.attributes[k].needsUpdate = true; },
     forget() { colours.clear(); }, dispose() { g.dispose(); m.dispose(); t.dispose(); },
   };
 }

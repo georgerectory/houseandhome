@@ -11,10 +11,11 @@ import { now } from '../data/now.js';
 import { home, beat, caught, failed, ofKind, stateOf, troubles } from '../home/runtime.js';
 import { opened } from '../home/control.js';
 import { DeviceSheet } from '../home/device-sheet.js';
+import { HubDoor } from '../home/hub-door.js';
 
 const Clock = () => { void beat.value; const h = home.value; const t = h ? h.sim.time() : now(); return html`<time><b>${say.clock(caught.value < 1 ? now() : t)}</b></time>`; };
-function Weather() { void beat.value; const h = home.value; if (!h || caught.value < 1) return null; const w = h.sim.weather(); return html`<div class="block__cell"><${Icon} name=${w.rain > 0.1 ? 'rain' : w.cloud > 0.6 ? 'cloud' : w.altitude < 0 ? 'moon' : 'sun'} /><span><b>${Math.round(w.temp)}\u00b0</b><span class="sr"> outside</span></span></div>`; }
-function Power() { const m = ofKind('elec_meter')[0]; const s = m && stateOf(m.id); return s && caught.value >= 1 ? html`<a class="block__cell block__cell--wide" href="#/energy"><${Icon} name="energy" class="t-power" /><b>${say.watts(s.watts)}</b></a>` : null; }
+function Weather() { void beat.value; const h = home.value; if (!h || caught.value < 1) return null; const w = h.sim.weather(); if (!w) return null; return html`<div class="block__cell"><${Icon} name=${w.rain > 0.1 ? 'rain' : w.cloud > 0.6 ? 'cloud' : w.altitude < 0 ? 'moon' : 'sun'} /><span><b>${Math.round(w.temp)}\u00b0</b><span class="sr"> outside</span></span></div>`; }
+function Power() { const m = ofKind('elec_meter')[0]; const s = m && stateOf(m.id); return s?.heard && caught.value >= 1 ? html`<a class="block__cell block__cell--wide" href="#/energy"><${Icon} name="energy" class="t-power" /><b>${say.watts(s.watts)}</b></a>` : null; }
 function Folk() { void beat.value; const h = home.value; if (!h || caught.value < 1) return null; const at = h.house.people(); return html`<a class="block__cell block__cell--wide" href="#/people" aria-label="Who is in">${members.value.map((p, i) => html`<${Who} key=${p.id} person=${p} away=${!at[i]?.home} />`)}</a>`; }
 
 function Block() {
@@ -36,12 +37,12 @@ function View() {
   useEffect(() => { let live = true; setBad(null); if (!loaded.has(id)) { const load = PLACES.some((p) => p.id === id) ? () => import(`../modules/${id}/view.js`) : moduleFor(id)?.view; if (!load) { loaded.set(id, { default: Lost }); redraw((x) => x + 1); return undefined; } load().then((m) => { loaded.set(id, m); if (live) redraw((x) => x + 1); }).catch((e) => { console.error(e); if (live) setBad(e); }); } return () => { live = false; }; }, [id]);
   if (bad) return html`<div class="page__head"><h1 tabindex="-1">That did not open</h1></div><${Note} kind="warn" title="The page could not be loaded" act=${html`<${Button} onClick=${() => location.reload()}>Try again<//>`}>Check the connection.<//>`;
   if (!got) return html`<div class="wait" aria-busy="true"><span class="sr">Opening</span></div>`;
-  return html`<${got.default} key=${id} route=${r} />`;
+  return html`<div class="screen" data-screen=${id}><${got.default} key=${id} route=${r} /></div>`;
 }
 const Lost = () => html`<div class="page__head"><h1 tabindex="-1">Nothing here</h1><p class="page__lede">That page has moved or never was.</p></div><${Button} href="#/">Back to Today<//>`;
 
 export const overlay = signal(null);
 export function Frame() {
   useEffect(() => { const k = (e) => { if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.preventDefault(); finding.value = true; } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
-  return html`<a class="skip" href="#main" onClick=${(e) => { e.preventDefault(); document.getElementById('main').focus(); }}>Skip to the page</a><div class="app"><${Block} /><${Places} /><main class="app__main" id="main" tabindex="-1">${trouble.value && mode.value === 'live' && html`<${Note} kind="warn" title="Some lists are missing">${trouble.value}<//>`}${failed.value && html`<${Note} kind="warn" title="The house could not be drawn">${failed.value}<//>`}<${View} /></main></div>${finding.value && html`<${Finder} />`}${opened.value && html`<${DeviceSheet} id=${opened.value} key=${opened.value} />`}<${Toasts} />`;
+  return html`<a class="skip" href="#main" onClick=${(e) => { e.preventDefault(); document.getElementById('main').focus(); }}>Skip to the page</a><div class="app"><${Block} /><${Places} /><main class="app__main" id="main" tabindex="-1">${trouble.value && mode.value === 'live' && html`<${Note} kind="warn" title="Some lists are missing">${trouble.value}<//>`}${failed.value && html`<${Note} kind="warn" title="The house could not be drawn">${failed.value}<//>`}<${View} /></main></div>${finding.value && html`<${Finder} />`}${opened.value && html`<${DeviceSheet} id=${opened.value} key=${opened.value} />`}<${HubDoor} /><${Toasts} />`;
 }

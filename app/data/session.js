@@ -16,7 +16,8 @@ export const household = signal(null);
 export const trouble = signal(null);
 const meId = signal(mem.get('hh-me'));
 export const members = computed(() => rows('people').filter((p) => p.kind === 'member' && p.status !== 'closed'));
-export const me = computed(() => members.value.find((p) => p.id === meId.value) ?? members.value[0] ?? null);
+/** Who is holding this. A wall panel is nobody until somebody says. */
+export const me = computed(() => members.value.find((p) => p.id === meId.value) ?? (household.value?.role === 'panel' ? null : members.value[0]) ?? null);
 export const iAm = (id) => { meId.value = id; mem.set('hh-me', id); };
 export const person = (id) => rows('people').find((p) => p.id === id) ?? null;
 
@@ -26,12 +27,12 @@ export async function database() { if (!CONFIG.url) return null; if (!client) { 
 const email = (username) => `${username.trim().toLowerCase()}@houseandhome.local`;
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => { setTimeout(() => no(new Error('No answer from the database.')), ms); })]);
 
-const toRow = (t, r) => { const out = { ...r }; for (const k of TABLES[t].times ?? []) if (out[k]) out[k] = Date.parse(out[k]); for (const k of TABLES[t].numbers ?? []) if (out[k] !== null && out[k] !== undefined) out[k] = Number(out[k]); return out; };
+const toRow = (t, r) => { const out = { ...r }; if (TABLES[t].nested) out[TABLES[t].nested] = [...(r[TABLES[t].nested] ?? [])].sort((a, b) => a.sort - b.sort).map((x) => ({ ...x, quantity: x.quantity === null ? null : Number(x.quantity) })); for (const k of TABLES[t].times ?? []) if (out[k]) out[k] = Date.parse(out[k]); for (const k of TABLES[t].numbers ?? []) if (out[k] !== null && out[k] !== undefined) out[k] = Number(out[k]); return out; };
 const fromRow = (t, r) => { const out = {}; for (const k of TABLES[t].cols) if (k in r) out[k] = (TABLES[t].times ?? []).includes(k) && r[k] ? new Date(r[k]).toISOString() : r[k]; return out; };
 function backend(db, householdId) {
   const must = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
   return {
-    async read(t) { const spec = TABLES[t]; const out = []; for (let from = 0; ; from += 1000) { const got = must(await within(db.from(spec.table).select(spec.nested ? `*, ${spec.nested}:${spec.nestedTable}(*)` : '*').eq('household_id', householdId).order('id').range(from, from + 999), 12000)); out.push(...got); if (got.length < 1000) break; } return out.map((r) => toRow(t, r)); },
+    async read(t) { const spec = TABLES[t]; const out = []; for (let from = 0; ; from += 1000) { const got = must(await within(db.from(spec.from ?? spec.table).select(spec.nestedSelect ? `*, ${spec.nestedSelect}` : '*').eq('household_id', householdId).order('id').range(from, from + 999), 12000)); out.push(...got); if (got.length < 1000) break; } return out.map((r) => toRow(t, r)); },
     async insert(t, row) { must(await within(db.from(TABLES[t].table).insert({ id: row.id, household_id: householdId, ...fromRow(t, row) }), 12000)); },
     async update(t, id, changes) { const got = must(await within(db.from(TABLES[t].table).update(fromRow(t, changes)).eq('id', id).select('id'), 12000)); if (!got.length) throw new Error('That was not saved: you may not have the right to change it.'); },
   };

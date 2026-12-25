@@ -17,9 +17,24 @@
 .legend i { width: 0.85rem; height: 0.85rem; background: var(--series); flex: none; }
 .s1 { --series: var(--c1); } .s2 { --series: var(--c2); } .s3 { --series: var(--c3); } .s4 { --series: var(--c4); } .s5 { --series: var(--c5); } .s6 { --series: var(--c6); } .s0 { --series: var(--ink-3); }
 .s-light { --series: var(--light); } .s-heat { --series: var(--heat); } .s-power { --series: var(--power); } .s-water { --series: var(--water); } .s-network { --series: var(--network); } .s-clean { --series: var(--clean); } .s-sound { --series: var(--sound); }
+.s-security { --series: var(--security); } .s-usual { --series: var(--ink-3); }
+/* When things were on: one line each, hours across. */
+.strips { margin-block: var(--s2); }
+.strip { display: grid; grid-template-columns: minmax(5.5rem, 8.5rem) minmax(0, 1fr); align-items: center; column-gap: var(--s3); min-height: 1.75rem; border-block-end: 1px solid var(--rule); font-size: var(--size-s); }
+.strip:has(> .strip__said), .strips:has(.strip__said) .strip--hours { grid-template-columns: minmax(5.5rem, 8.5rem) minmax(0, 1fr) 3.75rem; }
+.strip__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip__run { position: relative; align-self: stretch; overflow: clip; }
+.strip__run > b { position: absolute; inset-block: 0; inset-inline-start: var(--a); width: 1px; background: var(--rule); }
+.strip__run > i { position: absolute; inset-block: 0.35rem; inset-inline: var(--a) calc(100% - var(--b)); min-width: 2px; background: var(--series); }
+.strip__said { text-align: end; color: var(--ink-2); white-space: nowrap; }
+.strip--hours { border: 0; color: var(--ink-2); }
+.strip--hours .strip__run { overflow: visible; min-height: 1.25rem; container-type: inline-size; }
+@container (max-width: 15rem) { .strip--hours small span { display: none; } }
+.strip--hours small { position: absolute; inset-inline-start: var(--a); transform: translateX(-50%); font-size: 0.75rem; }
 .chart details { font-size: var(--size-s); }
 .asrow { display: inline-flex; }
 .table-toggle summary { display: inline-flex; align-items: center; min-height: 1.75rem; font-size: var(--size-s); color: var(--ink-2); cursor: pointer; }
+@media (pointer: coarse) { .table-toggle summary { min-height: 2.5rem; } }
 .spark { width: 5rem; height: 1.6rem; }
 .spark path { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .stackbar { display: flex; height: 1.5rem; gap: 2px; }

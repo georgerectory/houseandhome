@@ -37,7 +37,7 @@ function index() {
   for (const p of rows('people')) if (p.status === 'active') out.push({ key: `p-${p.id}`, title: p.name, sub: p.relation ?? 'Household', icon: 'people', href: `#/people/${p.id}`, words: `${p.name} ${p.relation ?? ''}`, boost: 1 });
   for (const c of rows('chores')) if (c.status === 'active') out.push({ key: `j-${c.id}`, title: c.title, sub: 'Job', icon: 'chores', href: `#/chores?job=${c.id}`, words: c.title, boost: 0 });
   for (const e of rows('events')) if (e.status === 'planned' && e.starts_at > now()) out.push({ key: `e-${e.id}`, title: e.title, sub: say.when(e.starts_at), icon: 'calendar', href: '#/calendar', words: `${e.title} ${e.location ?? ''}`, boost: 0 });
-  for (const r of rows('records')) if (r.status === 'active') out.push({ key: `k-${r.id}`, title: r.title, sub: r.kind, icon: 'records', href: '#/records', words: `${r.title} ${r.kind} ${r.notes ?? ''}`, boost: 0 });
+  for (const r of rows('records')) if (r.status === 'active') out.push({ key: `k-${r.id}`, title: r.title, sub: r.kind, icon: 'records', href: `#/records/${r.id}`, words: `${r.title} ${r.kind} ${r.notes ?? ''}`, boost: 0 });
   return out;
 }
 export function search(q, list) {

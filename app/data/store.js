@@ -20,6 +20,8 @@ export const source = signal('example');
 /** Collections the database could not give us, by name, with why. */
 export const missing = signal({});
 export const pendingWrites = signal(0);
+/** When these rows were last read, so a screen can say how old they are. */
+export const readAt = signal(null);
 let backend = null; let edits = {};
 
 export const rows = (table) => data[table].value;
@@ -30,7 +32,7 @@ export const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : `x${Date.no
 const box = { read() { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } }, write() { try { localStorage.setItem(KEY, JSON.stringify(edits)); } catch { /* private browsing: it lasts as long as the page */ } } };
 
 export function openExample() {
-  edits = box.read(); const base = example(today()); source.value = 'example'; backend = null; missing.value = {};
+  edits = box.read(); const base = example(today()); source.value = 'example'; backend = null; missing.value = {}; readAt.value = now();
   for (const t of Object.keys(TABLES)) { const mine = edits[t] ?? {}; const have = new Set((base[t] ?? []).map((r) => r.id)); data[t].value = [...(base[t] ?? []).map((r) => (mine[r.id] ? { ...r, ...mine[r.id] } : r)), ...Object.values(mine).filter((r) => !have.has(r.id) && r.id)]; }
 }
 export function resetExample() { edits = {}; box.write(); openExample(); }
@@ -39,7 +41,7 @@ export function resetExample() { edits = {}; box.write(); openExample(); }
 export async function openLive(db) {
   backend = db; const failed = {}; const names = Object.keys(TABLES);
   const got = await Promise.all(names.map(async (t) => { try { return await db.read(t); } catch (e) { failed[t] = e.message; return null; } }));
-  names.forEach((t, i) => { data[t].value = got[i] ?? []; }); missing.value = failed; source.value = 'live';
+  names.forEach((t, i) => { data[t].value = got[i] ?? []; }); missing.value = failed; source.value = 'live'; readAt.value = now();
   return failed;
 }
 
@@ -51,10 +53,11 @@ async function send(table, row, was, changes) {
 }
 let onFail = () => {}; export const whenWriteFails = (fn) => { onFail = fn; };
 
-/** Add a row. Returns { row, undo }. */
+/** Add a row. Returns { row, undo, sent }: `sent` settles true once it is
+ *  saved, for a second row that must point at this one. */
 export function add(table, values) {
-  const row = { id: uuid(), ...TABLES[table].defaults?.(), ...values }; set(table, row.id, row); send(table, row, null);
-  return { row, undo: () => close(table, row.id) };
+  const row = { id: uuid(), ...TABLES[table].defaults?.(), ...values }; set(table, row.id, row); const sent = send(table, row, null);
+  return { row, sent, undo: () => close(table, row.id) };
 }
 /** Change some fields. Undo leaves alone anything changed since. */
 export function patch(table, id, changes) {

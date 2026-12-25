@@ -11,6 +11,8 @@ import { RULES } from '../sim/defaults.js';
 import { DAY, MIN } from '../kernel/time.js';
 import { HELD, now as clock } from '../data/now.js';
 import { isActive } from '../kernel/capabilities.js';
+import { servedByHub, setRuleOnHub } from './from-hub.js';
+import { say } from '../ui/kit.js';
 
 /** { name, building, sim, house, tariff, feed } or null until drawn. */
 export const home = signal(null);
@@ -34,11 +36,22 @@ const json = async (url) => { const r = await fetch(new URL(`../../data/building
 export const EXAMPLE_HOUSE = { key: '48-ameysford-road', stage: 'post-extension', variant: 'post-extension--lived-in', name: 'The example house' };
 
 const RKEY = 'hh-rules'; const savedRules = () => { try { return JSON.parse(localStorage.getItem(RKEY)) ?? {}; } catch { return {}; } };
-export function setRule(id, on) { const h = home.value; const r = h.house.rules.find((x) => x.id === id); if (!r) return; r.enabled = on; const all = savedRules(); all[id] = on; try { localStorage.setItem(RKEY, JSON.stringify(all)); } catch { /* lasts as long as the page */ } home.value = { ...h }; }
+export function setRule(id, on) { const h = home.value; const r = h.house.rules.find((x) => x.id === id); if (!r) return; r.enabled = on; if (h.feed === 'hub') { setRuleOnHub(id, on).then((x) => { if (!x.ok) { r.enabled = !on; home.value = { ...h }; say(x.reason); } }); home.value = { ...h }; return; } const all = savedRules(); all[id] = on; try { localStorage.setItem(RKEY, JSON.stringify(all)); } catch { /* lasts as long as the page */ } home.value = { ...h }; }
+
+/** The house in the cupboard, when this page came from it. */
+async function startFromHub() {
+  const { openHub } = await import('./from-hub.js');
+  const h = await openHub({ onChange: (m) => { if (m.topic === 'event') latest.value = m.event; if (m.topic === 'rules') home.value = { ...home.value }; if (m.topic === 'said') say(m.text); }, onLost: (gone) => { lost.value = gone; } });
+  if (!h) return; states.clear(); for (const d of h.house.devices) states.set(d.id, signal(h.house.state(d.id)));
+  h.house.subscribe((m) => { if (m.topic === 'state') { const s = states.get(m.id); if (s) s.value = m.state; } }); home.value = { ...h, feed: 'hub' }; caught.value = 1; beat.value += 1; minute.value += 1; run();
+}
+/** The hub has gone quiet: what is shown is the last it said. */
+export const lost = signal(false);
 
 export async function start(which = EXAMPLE_HOUSE) {
   stop(); failed.value = null;
   try {
+    if (servedByHub()) { await startFromHub(); return; }
     const [property, stage, variant] = await Promise.all([json(`${which.key}/building.json`), json(`${which.key}/stages/${which.stage}.json`), json(`${which.key}/variants/${which.variant}.json`)]);
     const building = composeBuilding(property, stage, variant); const kept = savedRules();
     const sim = simulate(building, { start: HELD ?? clock(), days: 8, lazy: true, overrides: { rules: RULES.map((r) => (r.id in kept ? { ...r, enabled: kept[r.id] } : r)) } });
@@ -61,8 +74,8 @@ function run() {
   const tick = () => { const h = home.value; if (!h) return; const now = clock(); batch(() => { h.sim.runTo(now, now - h.sim.time() > 10 * MIN ? 5 * MIN : 2 * MIN); beat.value += 1; const m = Math.floor(now / MIN); if (m !== last) { last = m; minute.value += 1; } }); };
   timer = setInterval(() => { if (!document.hidden) tick(); }, 1000);
 }
-export function stop() { clearInterval(timer); home.value = null; caught.value = 0; }
-document.addEventListener('visibilitychange', () => { const h = home.value; if (!document.hidden && h && HELD === null && caught.value >= 1) { if (clock() - h.sim.time() > DAY) start(); else run(); } });
+export function stop() { clearInterval(timer); home.value?.close?.(); home.value = null; caught.value = 0; }
+document.addEventListener('visibilitychange', () => { const h = home.value; if (!document.hidden && h && HELD === null && caught.value >= 1) { if (h.feed !== 'hub' && clock() - h.sim.time() > DAY) start(); else run(); } });
 
 // --- What the house says about itself, in one place --------------------
 export const devices = computed(() => home.value?.house.devices ?? []);
@@ -70,7 +83,7 @@ export const ofKind = (...kinds) => devices.value.filter((d) => kinds.includes(d
 export const roomName = (id) => home.value?.building.rooms.find((r) => r.id === id)?.name ?? (id === 'outside' ? 'Outside' : id ?? '');
 /** Anything that needs a person now, worst first. */
 export function troubles() {
-  const h = home.value; if (!h || caught.value < 1) return []; void minute.value; void latest.value; const out = [];
+  const h = home.value; if (!h || caught.value < 1) return []; void minute.value; void latest.value; const out = []; if (lost.value) out.push({ id: 'hub', level: 'warn', title: 'The house is not answering', sub: 'This is the last it said.' });
   for (const d of h.house.devices) {
     if (d.status !== 'in_use') continue; const s = stateOf(d.id);
     if (s.alert) out.push({ id: d.id, level: 'alarm', title: d.kind === 'smoke' ? `${d.name} sounding` : d.name.replace(/^Leak sensor, /, 'Water by the '), device: d });

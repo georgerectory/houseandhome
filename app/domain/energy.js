@@ -2,8 +2,9 @@
 import { addDays, DAY, HOUR } from '../kernel/time.js';
 
 const last = (m, n) => [...m].slice(-n);
-/** A day's cost in pounds from its meters. */
-export const dayCost = ({ kwh = 0, gas = 0, litres = 0 }, t) => ({ electricity: kwh * t.electricity.unit + t.electricity.standing, gas: gas * t.gas.unit + t.gas.standing, water: litres * t.water.perLitre + t.water.standing });
+/** A day's cost in pounds from its meters. A fuel with no price is left
+ *  out, never counted as free. */
+export const dayCost = ({ kwh = 0, gas = 0, litres = 0 }, t) => ({ electricity: kwh * t.electricity.unit + t.electricity.standing, ...(t.gas && { gas: gas * t.gas.unit + t.gas.standing }), ...(t.water && { water: litres * t.water.perLitre + t.water.standing }) });
 export const sum = (o) => Object.values(o).reduce((a, v) => a + v, 0);
 
 export function days(history, tariff, today, n = 7) {

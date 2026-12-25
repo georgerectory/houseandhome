@@ -1,15 +1,20 @@
 // build-fixtures.mjs - generate the demo dataset the front end renders
 // before a real database exists.
 //
-// The content is Sean's own seed list from the planning brief, turned
-// into rows. EVERY row is marked 'drafted' - none of it is confirmed,
-// none of it has been costed properly, and the interface is required to
-// show it as provisional. That is the point: the launch condition is
-// that the system works, and is honest, with nothing yet verified.
+// The content is an invented seed list, turned into rows. Every row
+// here is marked 'drafted' - none of it is confirmed, none of it has
+// been costed properly, and the interface is required to show it as
+// provisional. That is the point: the launch condition is that the
+// system works, and is honest, with nothing yet verified.
+//
+// fixtures-house.mjs adds the rest of an example house under way:
+// projects, links, funded jobs, receipts, piles, materials, handbook.
+// NOTHING IN EITHER FILE MAY BE REAL: no address, name or price.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { rank } from '../app/engine/priority.js';
 import { shoppingList, shoppingTotals } from '../app/engine/demand.js';
 import { readinessReport } from '../app/engine/readiness.js';
+import { exampleHouse, reviewQueue, rollUp } from './fixtures-house.mjs';
 
 const ROOMS = [
   ['hallway','Hallway','hallway',4], ['lounge','Lounge','living',4],
@@ -191,20 +196,23 @@ CHECKS.forEach(([title, sort_order, tier, summary, details], i) => {
   });
 });
 
+const plain = items;
+
 // Rank exactly as the database would, then band the top of the list.
 // rank() returns the ENGINE's vocabulary - score and explain. The
 // database stores those as priority_score and priority_explain, and the
 // front end reads the database's names. Translating here, once, is what
 // stops a page rendering correctly against the fixture and blankly
 // against the real thing.
-items = rank(items).map(({ score, explain, roomWeight, themeWeight, benefitWeight, ...i }) => ({
+const named = ({ score, explain, roomWeight, themeWeight, benefitWeight, unblocks, blockedBy, ...i }) => ({
   ...i,
   priority_score: score,
   priority_explain: explain,
   // Until a property is bound every renovation cost is a forecast
   // against a generic house, never an observation of a real one.
   cost_basis: 'predicted',
-}));
+});
+items = rank(items).map(named);
 const HORIZON = (p) => (p <= 6 ? 'now' : p <= 16 ? 'next' : p <= 34 ? 'later' : 'someday');
 items = items.map((i) => ({ ...i, horizon: HORIZON(i.priority) }));
 
@@ -220,14 +228,16 @@ items = items.map((i) => ({ ...i, horizon: HORIZON(i.priority) }));
 // `standalone` and the dormant path - the whole reason the view exists
 // - would never render in any test.
 const digJob = items.find((i) => i.kind !== 'purchase');
-const dormantBuys = items.filter((i) => i.kind === 'purchase').slice(0, 2);
-const knowledge_links = dormantBuys.map((buy, i) => ({
+const titled = (t) => items.find((i) => i.title === t)?.id ?? null;
+// Each hangs off a parked job it would really be bought for.
+const dormantBuys = [['Paint the main bedroom', 'Paint brushes, rollers and mixers'], ['Set up the gym floor matting', 'Weights set']];
+let knowledge_links = dormantBuys.map(([job, buy], i) => ({
   id: uid('link', i),
-  from_type: 'work_item', from_id: digJob?.id ?? null,
-  to_type: 'work_item', to_id: buy.id,
+  from_type: 'work_item', from_id: titled(job),
+  to_type: 'work_item', to_id: titled(buy),
   kind: 'requires_material', confidence: 'derived', valid_to: null,
 }));
-// The job they hang off is parked, so both read dormant.
+// One job is only an idea, so the undecided state shows too.
 if (digJob) { digJob.status = 'idea'; digJob.horizon = 'someday'; }
 
 // A date this many days from the build, as YYYY-MM-DD.
@@ -236,6 +246,15 @@ const dayOffset = (n) => {
   d.setDate(d.getDate() + n);
   return d.toISOString().slice(0, 10);
 };
+
+// THE HOUSE UNDER WAY. Its rows join the same ranking, so a priority is
+// a place in one list; the plain rows keep the horizon they were given.
+const house = exampleHouse({ roomBy, dayOffset, themeW: THEME_W, benefitW: BENEFIT_W, old: (title) => items.find((i) => i.title === title) });
+const ranked = rank([...plain, ...house.items]);
+const place = new Map(ranked.map((i) => [i.id, i.priority]));
+const under = new Set(house.items.map((i) => i.id));
+items = [...items.map((i) => ({ ...i, priority: place.get(i.id) })), ...ranked.filter((i) => under.has(i.id)).map(named)].sort((a, b) => a.priority - b.priority);
+knowledge_links = [...knowledge_links, ...house.links];
 
 const shopping_list = shoppingList(items, knowledge_links);
 const work_item_readiness = readinessReport(items, knowledge_links);
@@ -289,7 +308,7 @@ const assets = [
   id: uid('asset', i), name, category, room_key: roomKey,
   room_name: roomBy[roomKey]?.name ?? null,
   plan_x_m: planX, plan_y_m: planY,
-  // Measured on the earlier house's plan, so on Forest View these pins
+  // Measured on the earlier house's plan, so on this house these pins
   // fall back to their rooms rather than claiming a position.
   plan_building_key: planX == null ? null : '48-ameysford-road',
   make: null, model: null, status: 'wanted', warranty_expires_on: null, confidence: 'drafted',
@@ -298,27 +317,32 @@ const assets = [
 // Two shopping lines with an invented second-hand benchmark, in the
 // shape of mp_line_benchmark: one listed above what second hand costs
 // and one below it, so the Shopping page shows both flags in the demo.
-const secondHandLine = (title, good, fair) => {
+const secondHandLine = (title, good, fair, most, fresh) => {
   const item = items.find((i) => i.title === title);
   return { work_item_id: item.id, profiles: 1, second_hand_good: good, second_hand_fair: fair,
-    second_hand_max: fair * 2, cost_if_new: fair * 5, spent: 0, nothing_outstanding: false, is_unconfirmed: true };
+    second_hand_max: most, cost_if_new: fresh, spent: 0, nothing_outstanding: false, is_unconfirmed: true };
 };
-const mp_line_benchmark = [secondHandLine('Lawn mower', 60, 120), secondHandLine('Spice rack and spices', 70, 120)];
+const mp_line_benchmark = [secondHandLine('Lawn mower', 60, 120, 190, 320), secondHandLine('Rowing machine', 480, 620, 800, 1150)];
+
+// The authored sums are tags, which overlap by design. Phase, trade and
+// room are added up from the jobs themselves, so all three come to the
+// same total, as they do in the database.
+const withSums = (rows) => [...rows, ...rollUp(items).filter((r) => !rows.some((x) => x.dim === r.dim && x.key === r.key))];
 
 const data = {
   meta: {
     generated: new Date().toISOString().slice(0, 10),
-    note: 'Demo dataset. Every row is drafted and unconfirmed: no figure here has been checked, and the interface must present all of it as provisional.',
+    note: 'Demo dataset. Every row is invented. Most are drafted and unconfirmed, and the interface must present those as provisional.',
   },
   household: { id: 'demo', name: 'House & Home' },
-  // The one active property. Demo mode names the same house the geometry
-  // under data/buildings/ draws, so the header reads the same either way.
-  property: { id: 'demo-p003', ref: 'P-003', name: 'Forest View', status: 'active', offer_status: 'none', building_key: 'forest-view' },
+  // The one active property: an invented name and address. Only the
+  // drawing under data/buildings/ is borrowed, through building_key.
+  property: { id: 'demo-p003', ref: 'P-003', name: 'Larch House', status: 'active', offer_status: 'none', building_key: 'forest-view', address_line: '1 Example Street, Exampleton', postcode: 'ZZ99 1AA' },
   // Two houses in play, so the header's switcher has something to switch.
   // Every room, job and cost below belongs to the active one; the
   // candidate has none yet, which is exactly what it shows.
   properties: [
-    { id: 'demo-p003', ref: 'P-003', name: 'Forest View', status: 'active', offer_status: 'none', building_key: 'forest-view' },
+    { id: 'demo-p003', ref: 'P-003', name: 'Larch House', status: 'active', offer_status: 'none', building_key: 'forest-view', address_line: '1 Example Street, Exampleton', postcode: 'ZZ99 1AA' },
     { id: 'demo-p004', ref: 'P-004', name: 'Second house', status: 'candidate', offer_status: 'none', building_key: null },
   ],
   pot: { name: 'House pot', monthly_contribution: 400, contribution_confidence: 'drafted', unallocated_balance: 0 },
@@ -327,40 +351,36 @@ const data = {
   // Invented sums in the shape of cost_rollup (86_costs.sql), so the
   // Plan, Money and Handbook sections render in demo mode. Not the
   // house's figures: those live in Supabase only.
-  cost_rollup: [
+  cost_rollup: withSums([
     { dim: 'case', key: 'low', items: 5, items_costed: 5, cost_low: 2000, cost_base: 3000, cost_high: 5000, cost_base_unconfirmed: 3000, unconfirmed_share: 1 },
     { dim: 'case', key: 'mid', items: 6, items_costed: 6, cost_low: 3500, cost_base: 5000, cost_high: 8000, cost_base_unconfirmed: 5000, unconfirmed_share: 1 },
     { dim: 'condition', key: 'dry-rot', items: 2, items_costed: 2, cost_low: 1000, cost_base: 2500, cost_high: 4000, cost_base_unconfirmed: 2500, unconfirmed_share: 1 },
-    { dim: 'phase', key: 'P12', items: 1, items_costed: 1, cost_low: 6000, cost_base: 8000, cost_high: 11000, cost_base_unconfirmed: 8000, unconfirmed_share: 1 },
-    { dim: 'phase', key: 'P13', items: 1, items_costed: 1, cost_low: 5000, cost_base: 7000, cost_high: 10000, cost_base_unconfirmed: 7000, unconfirmed_share: 1 },
     { dim: 'stage', key: 'ground-floor-open', items: 5, items_costed: 5, cost_low: 30000, cost_base: 40000, cost_high: 50000, cost_base_unconfirmed: 40000, unconfirmed_share: 1 },
     { dim: 'stage', key: 'ensuite-within', items: 1, items_costed: 1, cost_low: 2500, cost_base: 3500, cost_high: 4500, cost_base_unconfirmed: 3500, unconfirmed_share: 1 },
     { dim: 'plan', key: 'essentials', items: 4, items_costed: 4, cost_low: 3000, cost_base: 4500, cost_high: 7000, cost_base_unconfirmed: 4500, unconfirmed_share: 1 },
-    { dim: 'room', key: 'kitchen', items: 2, items_costed: 2, cost_low: 3000, cost_base: 4200, cost_high: 6000, cost_base_unconfirmed: 4200, unconfirmed_share: 1 },
-    { dim: 'room', key: 'bathroom', items: 2, items_costed: 2, cost_low: 2500, cost_base: 3500, cost_high: 5000, cost_base_unconfirmed: 3500, unconfirmed_share: 1 },
-    { dim: 'room', key: 'sitting', items: 1, items_costed: 1, cost_low: 400, cost_base: 700, cost_high: 1200, cost_base_unconfirmed: 700, unconfirmed_share: 1 },
     { dim: 'idea', key: 'kitchen-diner', items: 3, items_costed: 3, cost_low: 10000, cost_base: 14000, cost_high: 18000, cost_base_unconfirmed: 14000, unconfirmed_share: 1 },
-  ],
+  ]),
   house_facts: [
     { fact: 'Demo fact: only one chimney stack is visible', detail: 'Invented for demo mode.', category: 'construction', confidence: 'drafted' },
   ],
   shopping_list, shopping_totals, knowledge_links, work_item_readiness,
-  stock_plan: [], review_queue: [],
+  stock_plan: house.stock_plan, review_queue: reviewQueue(items, shopping_list),
+  price_references: house.price_references, work_notes: house.work_notes,
   // The diary, dated FROM THE BUILD so the demo never shows a countdown
   // that has already run out. Live mode reads whats_next, which counts
   // the days in Postgres; this only has to be the same shape.
   whats_next: [
     {
       source: 'event', id: uid('ev', 0), key: null,
-      title: 'Viewing at Forest View',
+      title: 'Viewing at Larch House',
       description: 'Take the viewing checklist, a torch, a tape and a practical friend.',
       on_date: dayOffset(3), starts_at: null,
-      location: 'Forest View, Tiptoe Road, Wootton BH25 5SJ',
+      location: '1 Example Street, Exampleton ZZ99 1AA',
       status: 'planned', days_until: 3, open_items: 0,
     },
     {
       source: 'milestone', id: uid('ms', 0), key: 'open-house',
-      title: 'Open house', description: 'Guide price plus an open house signals a best-and-final round.',
+      title: 'Open house', description: 'An invented date, so the example has something to count down to.',
       on_date: dayOffset(3), starts_at: null, location: null,
       status: 'planned', days_until: 3, open_items: 2,
     },
@@ -371,7 +391,8 @@ const data = {
       on_date: dayOffset(475), starts_at: null, location: null,
       status: 'planned', days_until: 475, open_items: 0,
     },
-  ],
+    ...house.whats_next,
+  ].sort((a, b) => a.days_until - b.days_until),
   // The specification. Two rows so the demo page shows a row that leads
   // with what to reject and a row carrying the two lighting numbers.
   theme_book: [
@@ -393,7 +414,8 @@ const data = {
       status: 'idea', confidence: 'drafted', sort_order: 90,
       is_shoppable: true, is_trusted: false, hex: null, kelvin: 2700, cri: 90,
     },
-  ],
+    ...house.theme_book,
+  ].sort((a, b) => a.sort_order - b.sort_order),
   // Two sections, because the front-end gate forces demo mode: without
   // them plan.html renders its document half empty and the gate passes
   // a page nobody could read.
@@ -401,15 +423,16 @@ const data = {
     {
       id: uid('doc', 0), part: 'PART A · 1', title: 'The whole plan in 30 seconds',
       lede: 'Buy well, fix it, win consent, then decide whether to build.',
-      body: 'STEP\nWHEN\nWHAT HAPPENS\nWin the house\nSep - Dec 2026\nViewing, offer, survey, solicitor\nBuy and move in\nJan 2027\nDeposit and mortgage',
+      body: 'STEP\nWHEN\nWHAT HAPPENS\nFind the house\nMonths 1 to 4\nViewing, offer, survey, solicitor\nBuy and move in\nMonth 5\nDeposit and mortgage',
       page_from: 3, page_to: 3, sort_order: 30, confidence: 'researched',
     },
     {
       id: uid('doc', 1), part: 'PART B · 9 COSTS', title: 'Detailed cost plan',
       lede: 'Who does the work matters more than the design.',
-      body: 'Item\nOptimistic\nBase\nAdverse\nPurchase price\n255k\n265k\n280k\nContingency on works\n7%\n10%\n15%',
+      body: 'Item\nOptimistic\nBase\nAdverse\nPurchase price\n100k\n110k\n120k\nContingency on works\n7%\n10%\n15%',
       page_from: 41, page_to: 41, sort_order: 410, confidence: 'researched',
     },
+    ...house.document_sections,
   ],
   storage: [
     { id: uid('store', 0), name: 'Loft boxes', kind: 'box', room_key: 'loft', label_code: 'L-01' },
@@ -426,6 +449,7 @@ const data = {
     { id: 'acct-1', name: 'Sample current account', provider: 'Sample', kind: 'current_account',
       is_liability: true, balance: 0, facility_limit: 1000, earmark_pct: 0,
       earmarked_for: null, as_of: null, confidence: 'drafted', is_active: true },
+    ...house.accounts,
   ],
   // Illustrative carried-over lines, so the demo exercises the archive's
   // rendering. SYNTHETIC, like everything else in this file, and marked
@@ -438,6 +462,7 @@ const data = {
     { id: 'carried-1', source_system: 'rec', source_group: 'shopping_list',
       source_ref: 'sample-2', label: 'Sample carried purchase', amount: 0,
       cadence: null, review_status: 'pending' },
+    ...house.carried_finance,
   ],
   inventory: [
     { id: uid('inv', 0), name: 'Christmas decorations', category: 'seasonal', storage: 'Loft boxes', season_window: ['winter'], confidence: 'drafted' },

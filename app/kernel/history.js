@@ -72,5 +72,17 @@ export function createHistory() {
     },
     daily: (key) => daily.get(key) ?? new Map(),
     keys: () => [...series.keys()],
+    dailyKeys: () => [...daily.keys()],
+    /** Everything held, small enough to send to a page that has just
+     *  opened: each series as where it starts and its values in order. */
+    dump() {
+      const tidy = (points) => { let a = 0; let b = points.length; while (a < b && points[a][1] === null) a++; while (b > a && points[b - 1][1] === null) b--; return a === b ? null : { from: points[a][0], values: points.slice(a, b).map((p) => (p[1] === null ? null : Math.round(p[1] * 1000) / 1000)) }; };
+      const all = (r) => { const newest = Math.max(...r.slot); return newest < 0 ? null : tidy(r.range((newest - r.size + 1) * r.step, (newest + 1) * r.step)); };
+      return { series: Object.fromEntries([...series].map(([k, s]) => [k, s.map(all)])), daily: Object.fromEntries([...daily].map(([k, d]) => [k, Object.fromEntries(d)])) };
+    },
+    load(got) {
+      for (const [k, tiers] of Object.entries(got.series ?? {})) { const s = of(k); tiers.forEach((t, i) => t?.values.forEach((v, n) => { if (v !== null) s[i].add(t.from + n * s[i].step, v); })); }
+      for (const [k, d] of Object.entries(got.daily ?? {})) daily.set(k, new Map(Object.entries(d)));
+    },
   };
 }

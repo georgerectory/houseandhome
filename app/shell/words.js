@@ -18,5 +18,7 @@ export const say = {
   near(key) { const n = daysBetween(today(), key); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : n > 1 && n < 7 ? LONG[parts(key).dow] : say.day(key); },
   inDays: (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n < 0 ? `${-n} days ago` : n < 14 ? `in ${n} days` : n < 70 ? `in ${Math.round(n / 7)} weeks` : `in ${Math.round(n / 30.4)} months`),
   when(t) { const k = dateKey(t); const n = daysBetween(today(), k); const at = clock(t); return n === 0 ? at : n === 1 ? `tomorrow ${at}` : n > 1 && n < 7 ? `${DAY[parts(k).dow]} ${at}` : say.day(k); },
+  /** A time gone by, with its day: today 10:45, yesterday 22:33, Sun 10 Jan 09:40. */
+  past(t) { const k = dateKey(t); const n = daysBetween(k, today()); return `${n === 0 ? 'today' : n === 1 ? 'yesterday' : say.day(k)} ${clock(t)}`; },
   clock, ago(t) { const m = Math.round((now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : say.day(dateKey(t)); },
 };

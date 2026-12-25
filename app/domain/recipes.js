@@ -15,8 +15,9 @@ export const sayIngredient = (i, factor = 1) => [amount(i.quantity === null || i
 export const sayStep = (step, recipe, factor = 1) => step.text.split(/(\{\d+\})/).map((part) => { const m = /^\{(\d+)\}$/.exec(part); const i = m && recipe.ingredients[+m[1]]; return m ? { mark: true, text: i ? sayIngredient(i, factor) : '' } : { text: part }; });
 export const minutes = (r) => (r.prep_minutes ?? 0) + (r.cook_minutes ?? 0);
 
-/** What is probably in: everything not past its own run-out date. */
-export function inHouse(products, today) { return new Set(products.filter((p) => { const d = daysLeft(p, today); return p.stock === 'ok' || (p.stock !== 'out' && d !== null && d > 0); }).map((p) => p.id)); }
+/** What is probably in: everything not past its own run-out date, unless
+ *  somebody has looked and said otherwise (`stock`: a count, 0 for none). */
+export function inHouse(products, today) { return new Set(products.filter((p) => { const d = daysLeft(p, today); return p.stock === 'ok' || p.stock > 0 || (p.stock !== 'out' && p.stock !== 0 && d !== null && d > 0); }).map((p) => p.id)); }
 export function missing(recipe, have) { return recipe.ingredients.filter((i) => !i.basic && !(i.product_id && have.has(i.product_id))); }
 
 /** Ranked by what a tired person on a weeknight would choose: little to

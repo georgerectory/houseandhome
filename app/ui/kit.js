@@ -21,7 +21,8 @@ export function Row({ icon, tint, lead, title, sub, end, href, onOpen, off, done
   return html`<div class=${cx('row', !first && 'row--plain')} role="listitem" data-off=${off ? 'true' : null} data-done=${done ? 'true' : null}>${first && html`<span class="row__lead">${first}</span>`}<span class="row__body">${name}${sub && html`<span class="row__sub">${sub}</span>`}</span>${end && html`<span class="row__end">${end}</span>`}</div>`;
 }
 
-export const Figures = ({ children }) => html`<div class="figs">${children}</div>`;
+/** `across` holds that many side by side, however narrow the screen. */
+export const Figures = ({ across, children }) => html`<div class=${cx('figs', across && 'figs--row')} style=${across ? { '--n': across } : null}>${children}</div>`;
 export const Figure = ({ label, value, unit, note, icon, tint }) => html`<div class="fig"><div class="fig__label">${icon && html`<${Icon} name=${icon} class=${tint ? `t-${tint}` : ''} />`}${label}</div><div class="fig__value">${value}${unit && html`<small>${unit}</small>`}</div>${note && html`<div class="fig__note">${note}</div>`}</div>`;
 /** How much of something, drawn as a dimension line. */
 export const Meter = ({ value, mark, tint, label }) => html`<div class=${cx('dim', tint && `t-${tint}`)} role="img" aria-label=${label} style=${{ '--v': clamp(value), '--m': clamp(mark ?? 0) }}><span class="dim__fill"></span>${mark !== undefined && html`<span class="dim__mark"></span>`}</div>`;
@@ -49,23 +50,24 @@ export const Segmented = ({ options, value, onChange, label }) => html`<div clas
 
 /**
  * A button for what must not happen by accident. A finger holds it for
- * most of a second. A keyboard or a screen reader, which cannot hold,
- * presses once to arm it and again to confirm.
+ * most of a second; a tap says to keep holding. A keyboard or a screen
+ * reader, which cannot hold, presses once to arm it and again to confirm.
  */
 export function HoldButton({ children, onDone, kind, ms = 800, icon }) {
-  const [h, setH] = useState(0); const [armed, arm] = useState(false); const timer = useRef(0); const held = useRef(false); const off = useRef(0);
+  const [h, setH] = useState(0); const [armed, arm] = useState(null); const timer = useRef(0); const did = useRef(false); const off = useRef(0);
   const stop = () => { cancelAnimationFrame(timer.current); setH(0); };
   useEffect(() => () => { cancelAnimationFrame(timer.current); clearTimeout(off.current); }, []);
   const down = (e) => {
-    if (e.button) return; held.current = true; const t0 = performance.now(); const el = e.currentTarget; el.setPointerCapture?.(e.pointerId);
-    const go = () => { const p = (performance.now() - t0) / ms; setH(Math.min(1, p)); if (p >= 1) { stop(); arm(false); onDone(); } else timer.current = requestAnimationFrame(go); };
+    if (e.button) return; did.current = false; const t0 = performance.now(); const el = e.currentTarget; el.setPointerCapture?.(e.pointerId);
+    const go = () => { const p = (performance.now() - t0) / ms; setH(Math.min(1, p)); if (p >= 1) { did.current = true; stop(); arm(null); onDone(); } else timer.current = requestAnimationFrame(go); };
     timer.current = requestAnimationFrame(go);
   };
   const click = (e) => {
-    if (e.detail !== 0) { if (!armed) { arm(true); clearTimeout(off.current); off.current = setTimeout(() => arm(false), 4000); } return; }
-    if (armed) { arm(false); onDone(); } else { arm(true); clearTimeout(off.current); off.current = setTimeout(() => arm(false), 5000); }
+    if (e.detail !== 0 && did.current) return;
+    if (e.detail === 0 && armed === 'key') { arm(null); onDone(); return; }
+    arm(e.detail === 0 ? 'key' : 'hand'); clearTimeout(off.current); off.current = setTimeout(() => arm(null), 5000);
   };
-  return html`<button type="button" class=${cx('btn', kind && `btn--${kind}`)} onPointerDown=${down} onPointerUp=${stop} onPointerCancel=${stop} onPointerLeave=${stop} onClick=${click} onContextMenu=${(e) => e.preventDefault()}><span class="btn__hold" style=${{ '--h': h }}></span>${icon && html`<${Icon} name=${icon} />`}<span aria-live="polite">${armed ? 'Hold, or press again' : children}</span></button>`;
+  return html`<button type="button" class=${cx('btn', kind && `btn--${kind}`)} onPointerDown=${down} onPointerUp=${stop} onPointerCancel=${stop} onPointerLeave=${stop} onClick=${click} onContextMenu=${(e) => e.preventDefault()}><span class="btn__hold" style=${{ '--h': h }}></span>${icon && html`<${Icon} name=${icon} />`}<span aria-live="polite">${armed === 'key' ? 'Press again' : armed ? 'Keep holding' : children}</span></button>`;
 }
 
 /** Tap and long-press on one element, without either stealing the other
@@ -82,12 +84,13 @@ export function usePress({ onTap, onHold, ms = 480 }) {
 }
 
 /** A sheet over the page: the browser's own dialog, so focus, Escape and
- *  the back of the page behave as they should. */
+ *  the back of the page behave as they should. What was just said is
+ *  repeated inside it, where Undo can be reached. */
 export function Sheet({ title, onClose, wide, children }) {
   const ref = useRef(null);
-  useEffect(() => { const d = ref.current; const back = document.activeElement; if (!d.open) d.showModal(); return () => { if (d.open) d.close(); if (back?.isConnected) back.focus?.({ preventScroll: true }); }; }, []);
+  useEffect(() => { const d = ref.current; const back = document.activeElement; if (!d.open) d.showModal(); (d.querySelector('[data-first]') ?? d.querySelector('h2'))?.focus({ preventScroll: true }); return () => { if (d.open) d.close(); if (back?.isConnected) back.focus?.({ preventScroll: true }); }; }, []);
   return html`<dialog ref=${ref} class=${cx('sheet', wide && 'sheet--wide')} aria-label=${title} onClose=${onClose} onCancel=${onClose} onClick=${(e) => { if (e.target === ref.current) onClose(); }}>
-    <div class="sheet__head"><h2>${title}</h2><${Button} kind="quiet" icon="close" label="Close" onClick=${onClose} /></div><div class="sheet__body">${children}</div></dialog>`;
+    <div class="sheet__head"><h2 tabindex="-1">${title}</h2><${Button} kind="quiet" icon="close" label="Close" onClick=${onClose} /></div><div class="sheet__body">${children}</div><${Toasts} /></dialog>`;
 }
 
 // --- Saying what just happened, and taking it back --------------------
@@ -100,7 +103,7 @@ export const Toasts = () => html`<div class="toasts" role="status" aria-live="po
 
 export const Empty = ({ children, act }) => html`<div class="empty stack-s"><p>${children}</p>${act}</div>`;
 export const Note = ({ kind, icon = 'info', title, children, act }) => html`<div class=${cx('note', kind && `note--${kind}`)}><${Icon} name=${kind === 'alarm' || kind === 'warn' ? 'alert' : icon} class=${kind ? `t-${kind}` : ''} /><div><strong>${title}</strong>${children && html`<div class="t-2">${children}</div>`}</div>${act ?? html`<span></span>`}</div>`;
-export const Seek = ({ value, onInput, label, placeholder, autofocus }) => { const r = useRef(null); useEffect(() => { if (autofocus) r.current?.focus(); }, []); return html`<label class="seek"><${Icon} name="search" class="t-2" /><span class="sr">${label}</span><input ref=${r} type="search" value=${value} placeholder=${placeholder ?? label} onInput=${(e) => onInput(e.target.value)} enterkeyhint="search" autocomplete="off" /></label>`; };
+export const Seek = ({ value, onInput, label, placeholder, autofocus }) => { const r = useRef(null); useEffect(() => { if (autofocus) r.current?.focus(); }, []); return html`<label class="seek"><${Icon} name="search" class="t-2" /><span class="sr">${label}</span><input ref=${r} data-first=${autofocus ? '' : null} type="search" value=${value} placeholder=${placeholder ?? label} onInput=${(e) => onInput(e.target.value)} enterkeyhint="search" autocomplete="off" /></label>`; };
 
 /** Old renderers return HTML they have already escaped. This is the one
  *  place that is allowed to put it on the page. */

@@ -58,7 +58,7 @@ export function fitOut(building) {
       const by = things(room, ['bed', 'sofa', 'desk'])[0];
       if (by) add('lamp', room, `${short} lamp`, Math.min(x2 - 0.2, by.rect[2] + 0.22), Math.max(y1 + 0.2, by.rect[1] + 0.2), what === 'living' ? 1.45 : 0.95);
     }
-    for (const d of things(room, ['desk']).slice(0, 2)) add('computer', room, `${short} computer`, d.x, d.y, 1.0);
+    const desks = things(room, ['desk']).slice(0, 2); desks.forEach((d, i) => add('computer', room, `${short} computer${desks.length > 1 ? ` ${i + 1}` : ''}`, d.x, d.y, 1.0));
   }
 
   // --- Rooms with their own kit --------------------------------------
@@ -132,7 +132,8 @@ export function fitOut(building) {
   if (utility) { const [x1, , , y2] = mainRect(utility); add('home_battery', utility, 'Home battery', x1 + 0.2, y2 - 0.7, 0.6, { status: 'planned' }); }
   if (kitchen) { const [x1, y1] = mainRect(kitchen); add('sprinkler', null, 'Garden watering', x1 + 2, y1 - 3, 0.05, { status: 'planned', level: kitchen.level }); }
 
-  return devices.map((d) => ({ ...d, watts: KINDS[d.kind].watts ?? 0, battery: KINDS[d.kind].caps.includes('battery') && !['home_battery', 'vacuum'].includes(d.kind) }));
+  // These stay put and carry the most, so they are on a cable.
+  return devices.map((d) => ({ ...d, cable: ['computer', 'nas', 'hub', 'access_point', 'router'].includes(d.kind), watts: KINDS[d.kind].watts ?? 0, battery: KINDS[d.kind].caps.includes('battery') && !['home_battery', 'vacuum'].includes(d.kind) }));
 }
 
 const round = (v) => Math.round(v * 1000) / 1000;

@@ -13,7 +13,10 @@ description: Cuts a version of the app - number, changelog, checks, tag and publ
 3. **Commit, then `npm run ship`.** It checks the commit in a clean copy
    and pushes it. Nothing goes round it.
 4. **Publish** is a merge to `main`, on the owner's word. GitHub runs the
-   same checks and publishes only the files `tools/publish.mjs` lists.
+   same checks and publishes only the files `tools/publish.mjs` lists,
+   when the repository's Settings, Pages, Source says "GitHub Actions".
+   While it names a branch, GitHub publishes the branch as it stands, and
+   the app neither opens with no connection nor says when it is newer.
 5. **Look at the live page** on a phone, signed out and signed in. A
    device that has the app keeps the version it has, fetches the new one
    quietly and takes it up the next time it is opened, or when "A newer

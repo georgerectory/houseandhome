@@ -19,6 +19,11 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      publisher: ${{ steps.site.outputs.publisher }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -28,10 +33,17 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # The same list, run the same way, as on the machine it came from.
       - run: node tools/gates.mjs
+      # The site's settings say who publishes it: this file ("workflow"), or
+      # GitHub itself from the branch ("legacy"). Never both at once.
+      - id: site
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "publisher=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)" | tee -a "$GITHUB_OUTPUT"
 
   publish:
     needs: check
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.check.outputs.publisher == 'workflow'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

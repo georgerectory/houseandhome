@@ -5,7 +5,7 @@ import { KIND_ICON } from '../../ui/icons.js';
 import { say } from '../../shell/words.js';
 import { theme, setTheme } from '../../shell/theme.js';
 import { MODULES, PLACES } from '../../shell/registry.js';
-import { source, missing, pendingWrites, readAt, resetExample, today } from '../../data/store.js';
+import { source, missing, pendingWrites, held, readAt, resetExample, today } from '../../data/store.js';
 import { TABLES } from '../../data/tables.js';
 import { mode, me, members, iAm, trouble, signOut } from '../../data/session.js';
 import { copyOfEverything } from '../../data/mine.js';
@@ -59,7 +59,7 @@ function Device() {
 
 function Copy() {
   const [, again] = useState(0); const example = source.value === 'example';
-  const save = () => { const at = now(); const blob = new Blob([JSON.stringify(copyOf(copyOfEverything(), { at, version: VERSION, source: source.value }), null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = copyName(today(), source.value); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); keep.set('hh-copied', String(at)); again((x) => x + 1); toast('Saved with your downloads'); };
+  const save = () => { const at = now(); const blob = new Blob([JSON.stringify(copyOf(copyOfEverything(), { at, version: VERSION, source: source.value, missing: missing.value, waiting: held.value }), null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = copyName(today(), source.value); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); keep.set('hh-copied', String(at)); again((x) => x + 1); const gone = Object.keys(missing.value); toast(gone.length ? `Saved, without ${gone.join(', ').replaceAll('_', ' ')}: ${gone.length === 1 ? 'that list' : 'those lists'} did not load` : 'Saved with your downloads', gone.length ? { ms: 15_000 } : {}); };
   return html`<${Section} title="Keep a copy"><p class="t-2">Every household list, changes included, in one file. What is private to somebody else is never in it.</p><div class="system-acts"><${Button} icon="down" onClick=${save}>Export everything<//>${example && html`<${HoldButton} icon="undo" onDone=${() => { resetExample(); toast('The example is as it was'); }}>Reset the example<//>`}</div><//>`;
 }
 

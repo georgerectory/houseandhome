@@ -85,11 +85,11 @@ export function Sheet({ title, onClose, wide, children }) {
 
 // --- Saying what just happened, and taking it back --------------------
 const toasts = signal([]); let n = 0;
-export function say(text, { undo, ms = 6000 } = {}) {
-  const id = ++n; toasts.value = [...toasts.value.slice(-1), { id, text, undo }];
+export function say(text, { undo, again, ms = 6000 } = {}) {
+  const id = ++n; toasts.value = [...toasts.value.slice(-1), { id, text, act: undo ?? again, word: undo ? 'Undo' : 'Try again', icon: undo ? 'undo' : 'rotate' }];
   setTimeout(() => { toasts.value = toasts.value.filter((t) => t.id !== id); }, ms);
 }
-export const Toasts = () => html`<div class="toasts" role="status" aria-live="polite">${toasts.value.map((t) => html`<div class="toast" key=${t.id}><span class="grow">${t.text}</span>${t.undo ? html`<${Button} kind="quiet" icon="undo" onClick=${() => { t.undo(); toasts.value = toasts.value.filter((x) => x.id !== t.id); }}>Undo<//>` : html`<span></span>`}</div>`)}</div>`;
+export const Toasts = () => html`<div class="toasts" role="status" aria-live="polite">${toasts.value.map((t) => html`<div class="toast" key=${t.id}><span class="grow">${t.text}</span>${t.act ? html`<${Button} kind="quiet" icon=${t.icon} onClick=${() => { t.act(); toasts.value = toasts.value.filter((x) => x.id !== t.id); }}>${t.word}<//>` : html`<span></span>`}</div>`)}</div>`;
 
 export const Empty = ({ children, act }) => html`<div class="empty stack-s"><p>${children}</p>${act}</div>`;
 export const Note = ({ kind, icon = 'info', title, children, act }) => html`<div class=${cx('note', kind && `note--${kind}`)}><${Icon} name=${kind === 'alarm' || kind === 'warn' ? 'alert' : icon} class=${kind ? `t-${kind}` : ''} /><div><strong>${title}</strong>${children && html`<div class="t-2">${children}</div>`}</div>${act ?? html`<span></span>`}</div>`;

@@ -7,8 +7,9 @@
 //
 // Every change shows at once and is sent. What is on the screen is what
 // the database last said plus whatever has not been answered for yet, so
-// one that fails takes only itself away. A row's changes go one at a
-// time, in the order they were made.
+// one it refuses takes only itself away. One it never answers is kept on
+// this device, through a closed page as well, and sent when there is a
+// connection. A row's changes go one at a time, in the order made.
 import { signal } from '../vendor/ui.js';
 import { example } from './example.js';
 import { TABLES } from './tables.js';
@@ -26,7 +27,11 @@ export const pendingWrites = signal(0);
 export const plansMoved = signal([]);
 /** When these rows were last read, so a screen can say how old they are. */
 export const readAt = signal(null);
-let backend = null; let edits = {};
+/** True once the database has been asked and has not answered. */
+export const unheard = signal(false);
+/** How many changes are kept here until it does. */
+export const held = signal(0);
+let backend = null; let edits = {}; let whose = null;
 
 export const rows = (table) => data[table].value;
 export const byId = (table, id) => rows(table).find((r) => r.id === id) ?? null;
@@ -52,10 +57,23 @@ function take(table, list) {
   data[table].value = [...got.values()];
 }
 /** Read every collection. One that fails is named, never shown as empty. */
-export async function openLive(db) {
+export async function openLive(db, who = null) {
   // The clock is read before the lists, so nothing falls between the two.
-  backend = db; lines.clear(); since = await db.changed?.(null).then((r) => r.at, () => null) ?? null; await reread(Object.keys(TABLES), true); source.value = 'live';
-  return missing.value;
+  backend = db; whose = who; lines.clear(); pendingWrites.value = 0; since = await db.changed?.(null).then((r) => r.at, () => null) ?? null; await reread(Object.keys(TABLES), true); source.value = 'live';
+  resume(); return missing.value;
+}
+/** No answer at all: the lists as this device last read them, and every
+ *  change made to them kept until there is one. */
+export function openKept(db, who, kept) {
+  backend = db; whose = who; lines.clear(); pendingWrites.value = 0; since = kept.since; readAt.value = kept.at; missing.value = kept.missing ?? {}; unheard.value = true;
+  for (const t of Object.keys(TABLES)) data[t].value = kept.lists[t] ?? []; source.value = 'live'; resume();
+}
+/** What to keep: only what the database itself has said. */
+export const toKeep = () => ({ at: readAt.value, since, missing: missing.value, lists: Object.fromEntries(Object.keys(TABLES).map((t) => { const mine = new Map([...lines.values()].filter((l) => l.table === t).map((l) => [l.id, l.said])); return [t, rows(t).flatMap((r) => (mine.has(r.id) ? mine.get(r.id) ?? [] : r))]; })) });
+/** Changes that were waiting when the page was last closed. */
+function resume() {
+  for (const l of shelf.read() ?? []) if (TABLES[l.table] && l.todo.length) { const line = { table: l.table, id: l.id, said: byId(l.table, l.id) ?? l.said, stuck: true, todo: l.todo.map((changes) => ({ changes, tried: true, done() {} })) }; lines.set(`${l.table}/${l.id}`, line); pendingWrites.value += line.todo.length; set(l.table, l.id, shown(line)); }
+  count(); sendAgain();
 }
 async function reread(names, first = false) {
   const failed = Object.fromEntries(Object.entries(missing.value).filter(([t]) => !first && !names.includes(t))); let whole = true;
@@ -71,7 +89,7 @@ let looking = null;
  *  lists that changed are read, so it can be asked every minute. */
 export function catchUp() {
   if (!backend?.changed) return Promise.resolve(false);
-  looking ??= (async () => { try { const { at, tables, plans = [] } = await backend.changed(since); if (plans.length) plansMoved.value = plans; const names = Object.keys(TABLES).filter((t) => tables.includes(TABLES[t].table) || missing.value[t]); if (!names.length) readAt.value = now(); if (!names.length || await reread(names)) since = at; return names.length + plans.length > 0; } catch { return false; } finally { looking = null; } })();
+  looking ??= (async () => { try { const { at, tables, plans = [] } = await backend.changed(since); if (plans.length) plansMoved.value = plans; const names = Object.keys(TABLES).filter((t) => tables.includes(TABLES[t].table) || missing.value[t]); if (!names.length) readAt.value = now(); if (!names.length || await reread(names)) since = at; unheard.value = false; sendAgain(); return names.length + plans.length > 0; } catch { unheard.value = true; return false; } finally { looking = null; } })();
   return looking;
 }
 
@@ -79,20 +97,32 @@ const set = (table, id, next) => { const list = data[table].value; data[table].v
 function send(table, id, changes, was) {
   if (!backend) { const mine = (edits[table] ??= {}); mine[id] = was ? { ...(mine[id] ?? {}), ...changes, id } : changes; box.write(); return Promise.resolve(true); }
   const key = `${table}/${id}`; const line = lines.get(key) ?? { table, id, said: was, todo: [] }; lines.set(key, line); pendingWrites.value += 1;
-  return new Promise((done) => { line.todo.push({ changes, done }); if (line.todo.length === 1) work(key, line, backend); });
+  return new Promise((done) => { line.todo.push({ changes, done }); if (line.todo.length === 1 || line.stuck) work(key, line, backend); if (line.stuck) count(); });
 }
 async function work(key, line, db) {
-  const { table, id } = line;
+  const { table, id } = line; line.stuck = false;
   while (line.todo.length) {
     const [job] = line.todo; let bad = null; wrote[table] = (wrote[table] ?? 0) + 1;
-    try { if (line.said) await db.update(table, id, job.changes); else await db.insert(table, { ...job.changes, id }); line.said = { ...line.said, ...job.changes, id }; } catch (e) { bad = e; }
-    wrote[table] += 1; line.todo.shift();
+    // A new row with no answer may have been saved all the same: look first.
+    try { if (!line.said && job.tried) [line.said = null] = await db.read(table, id); if (line.said) await db.update(table, id, job.changes); else await db.insert(table, { ...job.changes, id }); line.said = { ...line.said, ...job.changes, id }; } catch (e) { bad = e; }
+    wrote[table] += 1; if (db !== backend) return;
+    if (bad?.unanswered) { job.tried = true; line.stuck = true; unheard.value = true; count(); return; }
+    line.todo.shift();
     // A row that was never made takes the changes made to it as well.
     const gone = bad ? [job, ...(line.said ? [] : line.todo.splice(0))] : []; pendingWrites.value -= bad ? gone.length : 1;
-    if (bad) { set(table, id, shown(line)); onFail(bad); gone.forEach((x) => x.done(false)); } else job.done(true);
+    if (bad) { set(table, id, shown(line)); onFail(bad, () => { const all = Object.assign({}, ...gone.map((x) => x.changes)); const is = byId(table, id); set(table, id, { ...is, ...all, id }); send(table, id, is ? all : { ...all, id }, is); }); gone.forEach((x) => x.done(false)); } else job.done(true);
   }
-  if (lines.get(key) === line) lines.delete(key);
+  if (lines.get(key) === line) lines.delete(key); count();
 }
+/** Send what has had no answer. Safe to ask at any time. */
+export function sendAgain() { for (const [key, line] of [...lines]) if (line.stuck) work(key, line, backend); }
+/** What is kept, counted, and written down in case the page is closed.
+ *  `all` is asked for as the page goes out of sight: whatever is still on
+ *  its way is written down too, and crossed off when it lands. */
+export function count(all = false) { const stuck = [...lines.values()].filter((l) => l.stuck); held.value = stuck.reduce((n, l) => n + l.todo.length, 0); const kept = all ? [...lines.values()].filter((l) => l.todo.length) : stuck; shelf.write(kept.length ? kept.map((l) => ({ table: l.table, id: l.id, said: l.said, todo: l.todo.map((x) => x.changes) })) : null); }
+const shelf = { get key() { return `hh-held/${whose}`; }, read() { try { return JSON.parse(localStorage.getItem(this.key)); } catch { return null; } }, write(v) { try { if (v) localStorage.setItem(this.key, JSON.stringify(v)); else localStorage.removeItem(this.key); } catch { /* private browsing: kept as long as the page is */ } } };
+/** Signing out forgets those as well. */
+export const forgetHeld = () => shelf.write(null);
 let onFail = () => {}; export const whenWriteFails = (fn) => { onFail = fn; };
 
 /** Add a row. Returns { row, undo, sent }: `sent` settles true once it is
@@ -101,12 +131,14 @@ export function add(table, values) {
   const row = { id: uuid(), ...TABLES[table].defaults?.(), ...values }; set(table, row.id, row); const sent = send(table, row.id, row, null);
   return { row, sent, undo: () => close(table, row.id) };
 }
+/** The same value, though a list read back is another list. */
+const same = (a, b) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 /** Change some fields. Undo leaves alone anything changed since, here or
  *  on somebody else's phone, so it looks before it puts anything back. */
 export function patch(table, id, changes) {
   const was = byId(table, id); if (!was) return { undo() {} };
   const next = { ...was, ...changes }; set(table, id, next); send(table, id, changes, was);
-  const back = () => { const is = byId(table, id); if (!is) return; const old = {}; for (const k of Object.keys(changes)) if (is[k] === changes[k]) old[k] = was[k] ?? null; if (Object.keys(old).length) patch(table, id, old); };
+  const back = () => { const is = byId(table, id); if (!is) return; const old = {}; for (const k of Object.keys(changes)) if (same(is[k], changes[k])) old[k] = was[k] ?? null; if (Object.keys(old).length) patch(table, id, old); };
   return { row: next, undo: () => (backend?.changed && !lines.has(`${table}/${id}`) ? backend.read(table, id).then(([r]) => { if (r && !lines.has(`${table}/${id}`)) set(table, id, r); }, () => {}).then(back) : back()) };
 }
 /** Nothing is deleted: a row is closed, and stops being shown. */

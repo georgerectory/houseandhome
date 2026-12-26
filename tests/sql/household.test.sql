@@ -47,6 +47,7 @@ insert into home_gifts (household_id, person_id, year, idea, price) values ('aaa
 insert into home_present_budgets (household_id, person_id, amount) values ('aaaaaaaa-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000002',150), ('aaaaaaaa-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000003',40);
 insert into home_logins (household_id, service, where_kept) values ('aaaaaaaa-0000-0000-0000-000000000001','Bank','Password manager');
 insert into home_basket (household_id, label) values ('aaaaaaaa-0000-0000-0000-000000000001','Milk');
+insert into home_orders (household_id, shop, total) values ('aaaaaaaa-0000-0000-0000-000000000001','Shop',12.5);
 
 do $$ begin
   -- Every table in public has row-level security, forced, and no table
@@ -54,7 +55,7 @@ do $$ begin
   perform count_is('RLS on everything', 'select count(*) from pg_class c where relnamespace = ''public''::regnamespace and relkind in (''r'',''p'') and not (relrowsecurity and relforcerowsecurity)', 0);
   perform count_is('anon holds nothing', 'select count(*) from information_schema.table_privileges where table_schema = ''public'' and grantee = ''anon''', 0);
   perform count_is('anon runs nothing at all', 'select count(*) from pg_proc where pronamespace = ''public''::regnamespace and has_function_privilege(''anon'', oid, ''execute'') and proname not in (''try'',''want'',''count_is'')', 0);
-  perform count_is('two functions run with an owner''s rights for a member', 'select count(*) from pg_proc where pronamespace = ''public''::regnamespace and prosecdef and has_function_privilege(''authenticated'', oid, ''execute'')', 2);
+  perform count_is('three functions run with an owner''s rights for a member', 'select count(*) from pg_proc where pronamespace = ''public''::regnamespace and prosecdef and has_function_privilege(''authenticated'', oid, ''execute'')', 3);
   perform count_is('whole-table writes', 'select count(*) from information_schema.table_privileges where table_schema = ''public'' and grantee = ''authenticated'' and privilege_type <> ''SELECT''', 0);
   perform count_is('tables a browser can write', 'select count(distinct table_name) from information_schema.column_privileges where table_schema = ''public'' and grantee = ''authenticated'' and privilege_type in (''INSERT'',''UPDATE'') and table_name not like ''home\_%'' and table_name not in (''consumables'',''recipes'',''scheduled_events'',''user_profiles'')', 0);
   perform count_is('household can be given once and never moved', 'select count(*) from information_schema.column_privileges where table_schema = ''public'' and grantee = ''authenticated'' and privilege_type = ''UPDATE'' and column_name in (''household_id'',''id'')', 0);
@@ -119,10 +120,13 @@ end $$;
 
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
 do $$ declare t text; begin
-  foreach t in array array['bills','home_bills','work_items','properties','pots','ra_variables','home_gifts','home_present_budgets','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_log','home_inbox','households'] loop
+  foreach t in array array['bills','home_bills','work_items','properties','pots','ra_variables','home_gifts','home_present_budgets','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_log','home_inbox','households','home_people','home_orders','home_days'] loop
     perform count_is('a wall panel and ' || t, 'select count(*) from ' || t, 0);
   end loop;
-  perform count_is('a wall panel sees who lives here, not the address book', 'select count(*) from home_people', 2);
+  perform count_is('a wall panel is told who lives here, not the address book', 'select count(*) from home_for_panel(''aaaaaaaa-0000-0000-0000-000000000001'',''home_people'')', 2);
+  perform count_is('and nothing about them but a name', 'select count(*) from home_for_panel(''aaaaaaaa-0000-0000-0000-000000000001'',''home_people'') j where j ?| array[''birthday'',''phone'',''email'',''address'',''notes'']', 0);
+  perform count_is('and what is on its way, not what it cost', 'select count(*) from home_for_panel(''aaaaaaaa-0000-0000-0000-000000000001'',''home_orders'') j where j ->> ''shop'' = ''Shop'' and not j ? ''total''', 1);
+  perform count_is('of this household only', 'select count(*) from home_for_panel(''bbbbbbbb-0000-0000-0000-000000000001'',''home_people'')', 0);
   perform count_is('a wall panel sees the list', 'select count(*) from home_basket where state = ''wanted''', 1);
   perform want('a wall panel ticks a job', 'insert into home_chore_logs (household_id, chore_id) values (''aaaaaaaa-0000-0000-0000-000000000001'',''c0000000-0000-0000-0000-000000000001'')', '1');
   perform want('a wall panel adds to the list', 'insert into home_basket (household_id, label) values (''aaaaaaaa-0000-0000-0000-000000000001'',''Tea'')', '1');

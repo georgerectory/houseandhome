@@ -1,7 +1,9 @@
 // dates.js - the diary, the days worth keeping, and the days that are free.
-import { addDays, daysBetween, dateKey, fromKey, dowOf, atClock, BANK_HOLIDAYS, HOUR } from '../kernel/time.js';
+import { addDays, daysBetween, dateKey, fromKey, dowOf, atClock, BANK_HOLIDAYS, HOUR, MIN } from '../kernel/time.js';
 
-const nextOf = (month, day, today) => { const y = +today.slice(0, 4); const k = (yr) => `${yr}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`; return k(y) >= today ? k(y) : k(y + 1); };
+/** The next time a day of the year comes round. The 29th of February is
+ *  kept on the 28th in the three years that have no 29th. */
+export const nextOf = (month, day, today) => { const y = +today.slice(0, 4); const two = (n) => String(n).padStart(2, '0'); const k = (yr) => `${yr}-${two(month)}-${two(Math.min(day, new Date(Date.UTC(yr, month, 0)).getUTCDate()))}`; return k(y) >= today ? k(y) : k(y + 1); };
 
 /** Birthdays and yearly days, each with its two earlier dates that
  *  matter: when to have bought, and when to have posted. */
@@ -12,8 +14,9 @@ export function occasions({ people, occasions: list = [], today }) {
   return out.map((o) => ({ ...o, days: daysBetween(today, o.on), buyBy: addDays(o.on, -(o.kind === 'christmas' ? 14 : 8)), postBy: addDays(o.on, o.kind === 'christmas' ? -7 : -3) })).sort((a, b) => a.days - b.days);
 }
 
-/** Everything on one day, in time order. */
-export function onDay(events, key) { return events.filter((e) => e.status !== 'cancelled' && dateKey(e.starts_at) <= key && dateKey(e.ends_at ?? e.starts_at) >= key).sort((a, b) => a.starts_at - b.starts_at); }
+/** Everything on one day, in time order. What stops at midnight is not on
+ *  the day after. */
+export function onDay(events, key) { return events.filter((e) => e.status !== 'cancelled' && dateKey(e.starts_at) <= key && dateKey(Math.max(e.starts_at, (e.ends_at ?? e.starts_at) - MIN)) >= key).sort((a, b) => a.starts_at - b.starts_at); }
 export const nextEvent = (events, t) => events.filter((e) => e.status !== 'cancelled' && (e.ends_at ?? e.starts_at) > t).sort((a, b) => a.starts_at - b.starts_at)[0] ?? null;
 
 /** How much of a day is spoken for, in hours between eight and eight. */
@@ -75,16 +78,3 @@ export function fitDays(days, jobs, most = 4) {
 /** Work with no day of its own yet: a job already in the diary is not
  *  offered a second one. */
 export const notInDiary = (jobs, events, today) => { const inHand = new Set(events.filter((e) => e.status !== 'cancelled' && dateKey(Math.max(e.starts_at, (e.ends_at ?? e.starts_at + HOUR) - 60000)) >= today).map((e) => e.title)); return jobs.filter((j) => !inHand.has(j.title)); };
-
-/** What someone typed, as an event. "Dentist Tuesday 3pm", "Lunch 14 Jan". */
-const DOW = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']; const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-export function readWhen(text, today) {
-  let s = ` ${text.toLowerCase()} `; let key = null; let mins = null; const cut = (re) => { s = s.replace(re, ' '); };
-  const time = /\s(?:at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)\s|\s(?:at\s+)?(\d{1,2}):(\d{2})\s|\sat\s+(\d{1,2})\s/.exec(s);
-  if (time) { let h = +(time[1] ?? time[4] ?? time[6]); const m = +(time[2] ?? time[5] ?? 0); if (time[3] === 'pm' && h < 12) h += 12; if (time[3] === 'am' && h === 12) h = 0; if (time[6] && h < 8) h += 12; if (h < 24 && m < 60) { mins = h * 60 + m; cut(time[0]); } }
-  const date = new RegExp(`\\s(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MON.join('|')})[a-z]*\\s`).exec(s); const dow = new RegExp(`\\s(?:on\\s+|next\\s+)?(${DOW.join('|')}|${DOW.map((d) => d.slice(0, 3)).join('|')})\\s`).exec(s);
-  if (/\stoday\s|\stonight\s/.test(s)) { key = today; cut(/\stoday\s|\stonight\s/); } else if (/\stomorrow\s/.test(s)) { key = addDays(today, 1); cut(/\stomorrow\s/); } else if (date) { key = nextOf(MON.indexOf(date[2]) + 1, +date[1], today); cut(date[0]); } else if (dow) { const want = DOW.findIndex((d) => d.startsWith(dow[1].slice(0, 3))); const now = dowOf(today); key = addDays(today, ((want - now + 7) % 7) || 7); cut(dow[0]); }
-  if (!key && mins === null) return null;
-  const title = text.split(/\s+/).filter((w) => s.includes(` ${w.toLowerCase()} `) || s.includes(w.toLowerCase())).join(' ').replace(/\s+(at|on)$/i, '').trim();
-  return { title: title ? title[0].toUpperCase() + title.slice(1) : text, key: key ?? today, minutes: mins };
-}

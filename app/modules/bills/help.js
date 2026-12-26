@@ -6,7 +6,7 @@ import { perDegree } from '../../domain/energy.js';
 export { splitTotals, sure } from '../../domain/bills.js';
 export const DAYS = 30;
 /** What leaves in the next thirty days, and how much of it is checked. */
-export function month(bills, today, days = DAYS) { const list = coming(live(bills), today, days).map((x) => ({ ...x, id: `${x.bill.id}-${x.on}` })); const add = (l) => l.reduce((a, x) => a + (x.bill.amount ?? 0), 0); return { list, sure: add(list.filter((x) => sure(x.bill))), unsure: add(list.filter((x) => !sure(x.bill))), unknown: list.filter((x) => x.bill.amount === null || x.bill.amount === undefined).length }; }
+export function month(bills, today, days = DAYS) { const list = coming(bills, today, days).map((x) => ({ ...x, id: `${x.bill.id}-${x.on}` })); const add = (l) => l.reduce((a, x) => a + (x.bill.amount ?? 0), 0); return { list, sure: add(list.filter((x) => sure(x.bill))), unsure: add(list.filter((x) => !sure(x.bill))), unknown: list.filter((x) => x.bill.amount === null || x.bill.amount === undefined).length }; }
 /** Where each payment stands: { x 0..1, h 0..1 }, two on one day side by side. */
 export function stand(list, days = DAYS) { const top = Math.max(1, ...list.map((x) => x.bill.amount ?? 0)); const seen = {}; return list.map((x) => { const nth = seen[x.on] = (seen[x.on] ?? -1) + 1; return { ...x, x: x.days / days, h: (x.bill.amount ?? 0) / top, nth }; }); }
 /** Which amounts have room to be written, largest first, on a line this wide. */
@@ -26,7 +26,7 @@ export function working(s, bill) {
   return `${times(bill.amount, bill)}.`;
 }
 /** Every bill as a share of a month, dearest first. */
-export const byMonth = (bills) => { const l = live(bills).map((b) => ({ bill: b, month: b.amount === null || b.amount === undefined ? null : yearly(b) / 12 })).sort((a, b) => (b.month ?? 1e9) - (a.month ?? 1e9)); const top = Math.max(1, ...l.map((x) => x.month ?? 0)); return l.map((x) => ({ ...x, v: (x.month ?? 0) / top })); };
+export const byMonth = (bills, today = null) => { const l = live(bills, today).map((b) => ({ bill: b, month: b.amount === null || b.amount === undefined ? null : yearly(b) / 12 })).sort((a, b) => (b.month ?? 1e9) - (a.month ?? 1e9)); const top = Math.max(1, ...l.map((x) => x.month ?? 0)); return l.map((x) => ({ ...x, v: (x.month ?? 0) / top })); };
 
 /** Degree days in an ordinary year in the south of England, below 15.5
  *  degrees. A round figure, and an assumption: it is always shown. */

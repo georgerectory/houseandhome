@@ -1,10 +1,11 @@
 // acts.js - everything a press can do to the list. Each says what it did
 // and can be taken back.
-import { add, patch, together, rows, today } from '../../data/store.js';
+import { add, patch, together, rows, byId, today } from '../../data/store.js';
 import { me, mode } from '../../data/session.js';
 import { now } from '../../data/now.js';
+import { dateKey } from '../../kernel/time.js';
 import { say as toast } from '../../ui/kit.js';
-import { cost } from '../../domain/shopping.js';
+import { cost, onList } from '../../domain/shopping.js';
 import { askAgain, asUsual, names, split } from './sums.js';
 
 const product = (it) => rows('products').find((p) => p.id === it.product_id) ?? null;
@@ -16,9 +17,9 @@ const count = (n) => `${n} ${n === 1 ? 'thing' : 'things'}`;
 export function buy(list, source = 'asked') {
   const done = []; let same = 0;
   for (const { product: p, label, quantity = 1 } of list) {
-    const mine = rows('basket').filter((b) => ['wanted', 'not_now'].includes(b.state) && (p ? b.product_id === p.id : b.label.toLowerCase() === label.toLowerCase())); const have = mine.find((b) => b.state === 'wanted') ?? mine.find((b) => !b.until || b.until > today());
-    if (have?.state === 'wanted' && have.quantity >= quantity) { same += 1; continue; }
-    done.push(have ? patch('basket', have.id, { state: 'wanted', until: null, quantity: Math.max(quantity, have.state === 'wanted' ? have.quantity : 1) }) : add('basket', { product_id: p?.id ?? null, label: p?.name ?? label, aisle: p?.aisle ?? 'Other', quantity, source, added_by: me.value?.id ?? null }));
+    const mine = rows('basket').filter((b) => ['wanted', 'not_now'].includes(b.state) && (p ? b.product_id === p.id : b.label.toLowerCase() === label.toLowerCase())); const have = mine.find((b) => onList(b, today())) ?? mine[0]; const there = have && onList(have, today());
+    if (there && have.quantity >= quantity) { same += 1; continue; }
+    done.push(have ? patch('basket', have.id, { state: 'wanted', until: null, quantity: Math.max(quantity, there ? have.quantity : 1) }) : add('basket', { product_id: p?.id ?? null, label: p?.name ?? label, aisle: p?.aisle ?? 'Other', quantity, source, added_by: me.value?.id ?? null }));
   }
   if (!done.length) { toast(list.length === 1 ? `${list[0].label} is already on the list` : 'All on the list already'); return 0; }
   toast(done.length === 1 && list.length === 1 ? `${list[0].label} added` : `${count(done.length)} added${same ? `, ${same} already there` : ''}`, together(done)); return done.length;
@@ -36,7 +37,8 @@ export function drop(it) { const d = patch('basket', it.id, { state: 'dropped' }
 const restock = (it) => { const p = product(it); return p ? patch('products', p.id, { last_bought_on: today(), stock: null }) : { undo() {} }; };
 const bought = (it) => [patch('basket', it.id, { state: 'bought', at: now() }), restock(it)];
 export function got(items) { const d = together(items.flatMap(bought)); toast(items.length === 1 ? `Got ${low(items[0].label)}` : `Got all ${items.length}`, d); }
-export function ungot(it) { patch('basket', it.id, { state: 'wanted' }); toast(`${it.label}: back on the list`); }
+/** Not bought after all: the usual goes back to the last time it was. */
+export function ungot(it) { const p = product(it); const last = rows('basket').filter((b) => b.product_id === it.product_id && b.id !== it.id && b.state === 'bought').map((b) => dateKey(b.at)).sort().at(-1) ?? null; const d = together(patch('basket', it.id, { state: 'wanted' }), p?.last_bought_on === today() && last !== today() ? patch('products', p.id, { last_bought_on: last }) : null); toast(`${it.label}: back on the list`, d); }
 
 /** Hand a shop its basket, then mark what went as ordered. Nobody pays
  *  here: the shop's own page is where that happens. `items` may be lines
@@ -46,7 +48,7 @@ export function order(shop, items) {
   if (live) window.open(link.url, '_blank', 'noopener');
   const o = add('orders', { shop, label: names(sent), placed_on: today(), total: Math.round(cost(sent, products) * 100) / 100 }); const kept = sent.map((it) => (it.id ? patch('basket', it.id, { state: 'ordered' }) : add('basket', { ...it, state: 'ordered', source: 'usual', added_by: me.value?.id ?? null }))); const done = [o, ...kept];
   // The order has to exist before a row can point at it.
-  Promise.all([o, ...kept].map((d) => d.sent)).then(([ok]) => { if (ok !== false) for (const d of kept) done.push(patch('basket', d.row.id, { order_id: o.row.id })); });
+  Promise.all([o, ...kept].map((d) => d.sent)).then(([ok]) => { for (const d of kept) if (byId('basket', d.row.id)?.state === 'ordered') done.push(patch('basket', d.row.id, ok === false ? { state: 'wanted' } : { order_id: o.row.id })); });
   toast(live ? `Sent to ${shop}, and marked as ordered` : 'Marked as ordered', { undo: () => together(done).undo(), ms: 12000 });
 }
 export const inOrder = (o) => rows('basket').filter((b) => b.order_id === o.id && b.state === 'ordered');

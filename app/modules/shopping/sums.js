@@ -1,17 +1,11 @@
 // sums.js - what the shopping screen works out for itself. No DOM.
-import { read } from '../../domain/capture.js';
+import { several, thing } from '../../domain/capture.js';
 import { byAisle, basketLink, cost, unitPrice, bulk } from '../../domain/shopping.js';
 import { addDays, dateKey } from '../../kernel/time.js';
 
 /** "milk, 2 bread" as things to buy. Everything typed here is shopping,
  *  so what cannot be matched is still bought by its own name. */
-export function readList(text, products, today) {
-  return text.split(/[,;\n]|\band\b(?=\s+\d)/i).map((s) => s.trim()).filter(Boolean).map((s) => {
-    const r = read(s, { products, today }); if (r?.kind === 'basket') return { product: r.product, label: r.label, quantity: r.quantity };
-    const b = read(`buy ${s.replace(/^(buy|get|need|order|add|more)\s+/i, '')}`, { products: [], today }); if (b?.kind === 'basket') return { product: null, label: b.label, quantity: b.quantity };
-    return { product: null, label: s[0].toUpperCase() + s.slice(1), quantity: 1 };
-  });
-}
+export const readList = (text, products) => text.split(/[,;\n]|\band\b(?=\s+\d)/i).map((s) => s.trim().replace(/^(buy|get|need|order|add|more)\s+/i, '').replace(/^(some|a|an|the)\s+/i, '')).filter(Boolean).flatMap((s) => several(s, products) ?? [thing(s, products)]);
 /** Usuals that begin with, then contain, what has been typed so far. */
 export function guess(text, products, n = 4) {
   const w = text.split(/[,;\n]/).at(-1).trim().replace(/^\d+\s*x?\s*/i, '').toLowerCase(); if (!w) return [];

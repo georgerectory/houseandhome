@@ -4,7 +4,8 @@
 // invented household, for anyone. LIVE: signed in, and the database
 // decides what comes back. It fails closed: no session, no live rows.
 import { signal, computed } from '../vendor/ui.js';
-import { openExample, openLive, catchUp, missing, rows, whenWriteFails, source } from './store.js';
+import { openExample, openLive, catchUp, missing, rows, whenWriteFails, source, sendAgain, held, forgetHeld, count, openKept, toKeep, readAt } from './store.js';
+import { keepLists, keptLists, forgetLists } from './kept.js';
 import { TABLES } from './tables.js';
 
 const CONFIG = { url: 'https://fggexvcodgmpkxkgpxet.supabase.co', key: 'sb_publishable_8aJevWV59aW0A7KLFM4I8A_5ig6wyiG', ...(globalThis.__HH_CONFIG__ ?? {}) };
@@ -16,8 +17,9 @@ export const household = signal(null);
 export const trouble = signal(null);
 const meId = signal(mem.get('hh-me'));
 export const members = computed(() => rows('people').filter((p) => p.kind === 'member' && p.status !== 'closed'));
-/** Who is holding this. A wall panel is nobody until somebody says. */
-export const me = computed(() => members.value.find((p) => p.id === meId.value) ?? (household.value?.role === 'panel' ? null : members.value[0]) ?? null);
+/** Who is holding this. For real rows it is never a guess: a wall panel,
+ *  or an account nobody has joined to a person, is nobody. */
+export const me = computed(() => members.value.find((p) => p.id === meId.value) ?? (mode.value === 'live' ? null : members.value[0]) ?? null);
 export const iAm = (id) => { meId.value = id; mem.set('hh-me', id); };
 export const person = (id) => rows('people').find((p) => p.id === id) ?? null;
 
@@ -25,38 +27,50 @@ let client = null;
 /** The database, or null when this page is not set up to reach one. */
 export async function database() { if (!CONFIG.url) return null; if (!client) { const { createClient } = await import('../vendor/supabase.js'); client = createClient(CONFIG.url, CONFIG.key); } return client; }
 const email = (username) => `${username.trim().toLowerCase()}@houseandhome.local`;
-const within = (p, ms) => Promise.race([p, new Promise((_, no) => { setTimeout(() => no(new Error('No answer from the database.')), ms); })]);
+const within = (p, ms) => Promise.race([p, new Promise((_, no) => { setTimeout(() => no(Object.assign(new Error('No answer from the database.'), { unanswered: true })), ms); })]);
+/** Refused, or never answered? Only the first is a reason to take a change
+ *  back: no signal, a sleeping database and a stale sign-in all pass. */
+export const unanswered = (status, error) => !status || [401, 408, 429, 502, 503, 504].includes(status) || /^PGRST(00|30)/.test(error?.code ?? '');
 
 const toRow = (t, r) => { const out = { ...r }; if (TABLES[t].nested) out[TABLES[t].nested] = [...(r[TABLES[t].nested] ?? [])].sort((a, b) => a.sort - b.sort).map((x) => ({ ...x, quantity: x.quantity === null ? null : Number(x.quantity) })); for (const k of TABLES[t].times ?? []) if (out[k]) out[k] = Date.parse(out[k]); for (const k of TABLES[t].numbers ?? []) if (out[k] !== null && out[k] !== undefined) out[k] = Number(out[k]); return out; };
 const fromRow = (t, r) => { const out = {}; for (const k of TABLES[t].cols) if (k in r) out[k] = (TABLES[t].times ?? []).includes(k) && r[k] ? new Date(r[k]).toISOString() : r[k]; return out; };
-function backend(db, householdId) {
-  const must = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+function backend(db, householdId, role) {
+  const must = ({ data, error, status }) => { if (error) throw Object.assign(new Error(error.message), { unanswered: unanswered(status, error) }); return data; };
   return {
-    async read(t, id) { const spec = TABLES[t]; const out = []; for (let from = 0; ; from += 1000) { let ask = db.from(spec.from ?? spec.table).select(spec.nestedSelect ? `*, ${spec.nestedSelect}` : '*').eq('household_id', householdId); if (id) ask = ask.eq('id', id); const got = must(await within(ask.order('id').range(from, from + 999), 12000)); out.push(...got); if (got.length < 1000) break; } return out.map((r) => toRow(t, r)); },
+    async read(t, id) { const spec = TABLES[t]; const out = []; if (role === 'panel' && spec.panel) return must(await within(db.rpc('home_for_panel', { hh: householdId, list: spec.table }), 12000)).filter((r) => !id || r.id === id).map((r) => toRow(t, r)); for (let from = 0; ; from += 1000) { let ask = db.from(spec.from ?? spec.table).select(spec.nestedSelect ? `*, ${spec.nestedSelect}` : '*').eq('household_id', householdId); if (id) ask = ask.eq('id', id); const got = must(await within(ask.order('id').range(from, from + 999), 12000)); out.push(...got); if (got.length < 1000) break; } return out.map((r) => toRow(t, r)); },
     async insert(t, row) { must(await within(db.from(TABLES[t].table).insert({ id: row.id, household_id: householdId, ...fromRow(t, row) }), 12000)); },
     async update(t, id, changes) { const got = must(await within(db.from(TABLES[t].table).update(fromRow(t, changes)).eq('id', id).select('id'), 12000)); if (!got.length) throw new Error('That was not saved: you may not have the right to change it.'); },
     /** Which lists have changed since, by the database's own clock. */
-    async changed(since) { return must(await within(db.rpc('home_changed', { hh: householdId, since }), 12000)); },
+    async changed(since) { const got = must(await within(db.rpc('home_changed', { hh: householdId, since }), 12000)); return role === 'panel' && since ? { ...got, tables: [...got.tables, ...Object.values(TABLES).filter((s) => s.panel).map((s) => s.table)] } : got; },
   };
 }
 
 async function goLive(db, user) {
-  const { data, error } = await within(db.from('household_members').select('household_id, person_id, role').eq('user_id', user.id).limit(1), 12000);
+  const { data, error, status } = await within(db.from('household_members').select('household_id, person_id, role').eq('user_id', user.id).limit(1), 12000).catch((e) => ({ error: e, status: 0 }));
+  if (error && unanswered(status, error) && await goKept(db, user.id)) return;
   if (error || !data?.length) { trouble.value = error ? `The database answered with: ${error.message}` : 'This account belongs to no household.'; mode.value = 'none'; return; }
   household.value = { id: data[0].household_id, role: data[0].role }; if (data[0].person_id) iAm(data[0].person_id);
-  await openLive(backend(db, data[0].household_id)); lists(); mode.value = 'live'; follow();
+  await openLive(backend(db, data[0].household_id, data[0].role), `${data[0].household_id}/${user.id}`); lists(); mode.value = 'live'; follow(); keep(user.id);
+}
+let saved = null; let userId = null;
+/** The lists, on this device, whenever they have been read again. */
+const keep = (id = userId) => { userId = id; if (!id || readAt.value === saved) return; saved = readAt.value; keepLists({ user: id, household: household.value, ...toKeep() }); };
+/** No answer, but this device has been here before: open what it knew. */
+async function goKept(db, id = null) {
+  const k = await keptLists(); if (!k?.household || (id && k.user !== id)) return false;
+  userId = k.user; saved = k.at; household.value = k.household; openKept(backend(db, k.household.id, k.household.role), `${k.household.id}/${k.user}`, k); mode.value = 'live'; follow(); return true;
 }
 const lists = () => { const n = Object.keys(missing.value).length; trouble.value = n ? `${n} of ${Object.keys(TABLES).length} lists did not load.` : null; };
 /** Two phones, one list: look on coming back to the page, and every
  *  minute while it is being looked at. */
 let following = false;
 function follow() {
-  if (following || typeof document === 'undefined') return; following = true; const look = async () => { if (!document.hidden && mode.value === 'live') { await catchUp(); lists(); } };
+  if (following || typeof document === 'undefined') return; following = true; const look = async () => { if (mode.value !== 'live') return; if (document.hidden) { count(true); return; } await catchUp(); lists(); keep(); };
   document.addEventListener('visibilitychange', look); addEventListener('online', look); setInterval(look, 60_000); look();
 }
 /** Open whatever this device was last allowed to see. */
 export async function begin() {
-  try { const db = await database(); if (db) { const { data } = await db.auth.getSession(); if (data.session) { await goLive(db, data.session.user); return; } } } catch (e) { trouble.value = e.message; }
+  try { const db = await database(); if (db) { const { data, error } = await db.auth.getSession(); if (data.session) { await goLive(db, data.session.user); return; } if (error && unanswered(error.status, error) && await goKept(db)) return; } } catch (e) { trouble.value = e.message; }
   if (!CONFIG.url || mem.get('hh-mode') === 'example') { openExample(); mode.value = 'example'; } else mode.value = 'none';
 }
 export async function signIn(username, password) {
@@ -68,8 +82,8 @@ export function lookAround() { mem.set('hh-mode', 'example'); trouble.value = nu
  *  simulated, goes with the page. With no internet the database cannot be
  *  told, but this device still forgets. */
 export async function signOut() {
-  mem.set('hh-mode', null); const was = mode.value; mode.value = 'none';
+  mem.set('hh-mode', null); forgetHeld(); await forgetLists(); const was = mode.value; mode.value = 'none';
   if (was === 'live') { const db = await database(); const gone = await within(db.auth.signOut(), 8000).then((r) => !r.error, () => false); if (!gone) await db.auth.signOut({ scope: 'local' }).catch(() => {}); }
   history.replaceState(null, '', '#/'); location.reload();
 }
-export { source, whenWriteFails };
+export { source, whenWriteFails, sendAgain, held };

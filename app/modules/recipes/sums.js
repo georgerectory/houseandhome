@@ -1,5 +1,6 @@
 // sums.js - which nights, which recipes, and what they still need. No DOM.
-import { amount, inHouse, minutes, sayIngredient, suggest } from '../../domain/recipes.js';
+import { amount, factorFor, inHouse, minutes, sayIngredient, suggest } from '../../domain/recipes.js';
+import { onList } from '../../domain/shopping.js';
 import { isFree } from '../../domain/dates.js';
 import { addDays, dateKey } from '../../kernel/time.js';
 
@@ -42,7 +43,7 @@ export function packs(ing, product, factor = 1) {
  *  question: what is in today may be gone by Sunday. */
 export function cupboard({ products, basket, today, on = today }) {
   const key = (b) => b.product_id ?? b.label.toLowerCase(); const fresh = addDays(today, -4);
-  return { products, have: inHouse(products, on), coming: new Set(basket.filter((b) => ['wanted', 'ordered'].includes(b.state)).map(key)), got: new Set(basket.filter((b) => b.state === 'bought' && !b.product_id && dateKey(b.at) >= fresh).map(key)) };
+  return { products, have: inHouse(products, on), coming: new Set(basket.filter((b) => b.state === 'ordered' || onList(b, today)).map(key)), got: new Set(basket.filter((b) => b.state === 'bought' && !b.product_id && dateKey(b.at) >= fresh).map(key)) };
 }
 const keyOf = (i) => i.product_id ?? i.label.toLowerCase();
 /** 'in', 'coming' (on the list or on its way) or 'need', for one line. */
@@ -60,7 +61,7 @@ export function toBuy(recipe, c, factor = 1) { return recipe.ingredients.filter(
  *  want a pack of mince want two. */
 export function weekNeeds({ meals, recipes, products, basket, today }) {
   const all = new Map(); const now = cupboard({ products, basket, today });
-  for (const n of week(meals, today)) { const r = recipes.find((x) => x.id === n.meal?.recipe_id); if (!r || n.meal.status === 'cooked') continue; const f = (n.meal.servings ?? r.serves) / (r.serves || 1); const c = cupboard({ products, basket, today, on: n.key }); for (const i of r.ingredients) if (lineState(i, c) === 'need') { const k = `${keyOf(i)}|${i.unit ?? ''}`; const was = all.get(k); all.set(k, { ...i, quantity: i.quantity ? (was?.quantity ?? 0) + i.quantity * f : null }); } }
+  for (const n of week(meals, today)) { const r = recipes.find((x) => x.id === n.meal?.recipe_id); if (!r || n.meal.status === 'cooked') continue; const f = factorFor(r, n.meal.servings); const c = cupboard({ products, basket, today, on: n.key }); for (const i of r.ingredients) if (lineState(i, c) === 'need') { const k = `${keyOf(i)}|${i.unit ?? ''}`; const was = all.get(k); all.set(k, { ...i, quantity: i.quantity ? (was?.quantity ?? 0) + i.quantity * f : null }); } }
   const out = new Map(); for (const i of all.values()) for (const t of toBuy({ ingredients: [i] }, { ...now, have: new Set() })) { const k = t.product_id ?? t.label; out.set(k, { ...t, quantity: Math.max(out.get(k)?.quantity ?? 0, t.quantity) }); } return [...out.values()];
 }
 /** One lemon, two lemons: a counted thing agrees with its number. */

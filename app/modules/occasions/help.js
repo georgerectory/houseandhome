@@ -30,9 +30,9 @@ export function money(gifts) {
 
 /** "Garden kneeler £32" or a pasted link, read as an idea. */
 export function readIdea(text) {
-  const link = /https:\/\/\S+/.exec(text)?.[0] ?? null; const price = /\u00a3\s?(\d+(?:\.\d{1,2})?)/.exec(text); const idea = text.replace(link ?? '', ' ').replace(price?.[0] ?? '', ' ').replace(/\s+/g, ' ').replace(/[\s,-]+$/, '').trim();
+  const link = /https:\/\/\S+/.exec(text)?.[0] ?? null; const price = /\u00a3\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/.exec(text); const idea = text.replace(link ?? '', ' ').replace(price?.[0] ?? '', ' ').replace(/\s+/g, ' ').replace(/[\s,-]+$/, '').trim();
   if (!idea && !link) return null; let host = null; if (!idea) { try { host = new URL(link).hostname.replace(/^www\./, ''); } catch { return null; } }
-  return { idea: idea || `Something from ${host}`, price: price ? Number(price[1]) : null, url: link };
+  return { idea: idea || `Something from ${host}`, price: price ? Number(price[1].replaceAll(',', '')) : null, url: link };
 }
 
 const Q = encodeURIComponent;

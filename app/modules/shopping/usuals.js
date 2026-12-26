@@ -5,7 +5,7 @@ import { AsTable } from '../../ui/charts.js';
 import { setQuery } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
 import { rows, today } from '../../data/store.js';
-import { daysLeft } from '../../domain/shopping.js';
+import { daysLeft, onList } from '../../domain/shopping.js';
 import { sayEvery } from '../../domain/chores.js';
 import { daysBetween } from '../../kernel/time.js';
 import { WHEN, inTime, each, pence, pack } from './sums.js';
@@ -16,7 +16,7 @@ const left = (n) => (n === null ? 'Not known' : n === 1 ? '1 day' : `${n} days`)
 /** A date worked out from a habit is never said as if somebody looked. */
 const habit = (p) => [p.last_bought_on && `Bought ${say.date(p.last_bought_on)}`, p.reorder_interval_days && `usually ${sayEvery(p.reorder_interval_days)}`].filter(Boolean).join(', ');
 export function Usuals({ products }) {
-  const on = new Map(rows('basket').filter((b) => ['wanted', 'ordered'].includes(b.state) && b.product_id).map((b) => [b.product_id, b.state])); const groups = WHEN.map((w) => ({ ...w, list: products.filter((x) => inTime(x.left) === w.id).sort((a, b) => (a.left ?? 1e6) - (b.left ?? 1e6)) })).filter((g) => g.list.length);
+  const on = new Map(rows('basket').filter((b) => (b.state === 'ordered' || onList(b, today())) && b.product_id).map((b) => [b.product_id, b.state])); const groups = WHEN.map((w) => ({ ...w, list: products.filter((x) => inTime(x.left) === w.id).sort((a, b) => (a.left ?? 1e6) - (b.left ?? 1e6)) })).filter((g) => g.list.length);
   return html`<div class="shopping-usuals">${groups.map((g) => html`<${Section} key=${g.id} title=${g.label} side=${g.list.length}><${Schedule} label=${g.label}>${g.list.map(({ p, left: n }) => html`<${Row} key=${p.id} title=${p.name} onOpen=${() => setQuery({ item: p.id })}
     sub=${n !== null && n <= 0 ? habit(p) : html`<span class="shopping-left"><${Meter} value=${n === null ? 0 : n / p.reorder_interval_days} label=${n === null ? 'Not known' : `${Math.max(0, n)} of ${p.reorder_interval_days} days left`} /><span>${left(n)}</span></span>`}
     end=${on.has(p.id) ? html`<span class="shopping-on" title=${on.get(p.id) === 'ordered' ? 'On its way' : 'On the list'}><${Icon} name=${on.get(p.id) === 'ordered' ? 'buying' : 'check'} class="t-ok" /><span class="sr">${on.get(p.id) === 'ordered' ? 'On its way' : 'On the list'}</span></span>` : html`<${Button} kind="quiet" icon="plus" label=${`Add ${p.name}`} onClick=${() => buy([{ product: p, label: p.name }], 'usual')} />`} />`)}<//><//>`)}</div>`;

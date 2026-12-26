@@ -17,7 +17,10 @@ import { open } from '../home/control.js';
 import { Flick, flicks } from '../home/ready.js';
 import { describe } from '../kernel/capabilities.js';
 import { read, sayRead } from '../domain/capture.js';
-import { atClock, HOUR } from '../kernel/time.js';
+import { timesOf } from '../domain/when.js';
+import { onList } from '../domain/shopping.js';
+import { want } from '../home/acts.js';
+import { local } from '../kernel/time.js';
 
 export const finding = signal(false);
 const shut = () => { finding.value = false; };
@@ -25,8 +28,9 @@ const shut = () => { finding.value = false; };
 /** Put away what was typed. Returns what to say, and how to undo it. */
 export function keep(r) {
   const by = me.value?.id ?? null;
-  if (r.kind === 'basket') { const have = r.product && rows('basket').find((b) => b.state === 'wanted' && b.product_id === r.product.id); if (have) return { text: `${r.label} is already on the list` }; const d = add('basket', { product_id: r.product?.id ?? null, label: r.label, quantity: r.quantity, aisle: r.product?.aisle ?? 'Other', added_by: by }); return { text: `${r.label} added to shopping`, undo: d.undo }; }
-  if (r.kind === 'event') { const t = atClock(r.key, r.minutes ?? 0); const d = add('events', { title: r.title, starts_at: t, ends_at: t + (r.minutes === null ? 24 * HOUR - 60000 : HOUR), all_day: r.minutes === null, people: by ? [by] : [] }); return { text: `${r.title}, ${say.near(r.key)}`, undo: d.undo }; }
+  if (r.items) { const n = want(r.items.map((x) => ({ product_id: x.product?.id ?? null, label: x.label, quantity: x.quantity, aisle: x.product?.aisle ?? 'Other' }))); return n ? null : { text: 'All on the list already' }; }
+  if (r.kind === 'basket') { const have = r.product && rows('basket').find((b) => onList(b, today()) && b.product_id === r.product.id); if (have) return { text: `${r.label} is already on the list` }; const d = add('basket', { product_id: r.product?.id ?? null, label: r.label, quantity: r.quantity, aisle: r.product?.aisle ?? 'Other', added_by: by }); return { text: `${r.label} added to shopping`, undo: d.undo }; }
+  if (r.kind === 'event') { const d = add('events', { title: r.title, ...timesOf(r), people: by ? [by] : [] }); return { text: `${r.title}, ${say.near(r.key)}`, undo: d.undo }; }
   if (r.kind === 'chore') { const d = add('chores', { title: r.title, every_days: r.every_days ?? 7 }); return { text: `${r.title} added to jobs`, undo: d.undo }; }
   const d = add('inbox', { text: r.text, by }); return { text: 'Kept for Claude', undo: d.undo };
 }
@@ -70,8 +74,8 @@ function Hit({ x }) {
 
 export function Finder() {
   const [q, setQ] = useState(''); const { data } = usePlans(shared() ? null : 'house'); const { data: road } = usePlans(shared() ? null : 'road'); const list = useMemo(() => index(data, road), [home.value, data, road]); const hits = search(q, list);
-  const typed = q.trim() ? read(q, { products: rows('products'), today: today() }) : null; const clear = typed && typed.kind !== 'inbox';
-  const put = () => { if (!typed) return; const r = keep(typed); toast(r.text, { undo: r.undo }); setQ(''); };
+  const typed = q.trim() ? read(q, { products: rows('products'), today: today(), at: local(now()).minutes }) : null; const clear = typed && typed.kind !== 'inbox';
+  const put = () => { if (!typed) return; const r = keep(typed); if (r) toast(r.text, { undo: r.undo }); setQ(''); };
   const enter = (e) => { e.preventDefault(); if (clear || !hits.length) put(); else { const x = hits[0]; shut(); if (x.device) open(x.device.id); else if (x.href) go(x.href.slice(1)); } };
   const icon = typed && { basket: 'shopping', event: 'calendar', chore: 'chores', inbox: 'mail' }[typed.kind];
   const line = typed && html`<${Row} icon=${icon} title=${sayRead(typed, (r) => `${say.near(r.key)}${r.minutes === null ? '' : ` ${String(Math.floor(r.minutes / 60)).padStart(2, '0')}:${String(r.minutes % 60).padStart(2, '0')}`}`)} sub=${typed.kind === 'inbox' ? typed.text : null} end=${html`<${Button} small kind=${clear ? 'main' : null} icon="plus" onClick=${put}>Add<//>`} />`;

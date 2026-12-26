@@ -12,7 +12,8 @@
   // every file again and start again: by itself once, then when asked.
   window.startAfresh = function () {
     var files = performance.getEntriesByType('resource').map(function (r) { return r.name; }).filter(function (u) { return u.indexOf(location.origin) === 0 && /\.(js|css)$/.test(u); });
-    return Promise.all(files.concat(location.pathname).map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () { /* no connection */ }); })).then(function () { location.reload(); });
+    var clear = window.caches ? caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('hh-app') === 0; }).map(function (n) { return caches.delete(n); })); }).catch(function () { /* none kept */ }) : Promise.resolve();
+    return Promise.all(files.concat(location.pathname).map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () { /* no connection */ }); })).then(function () { return clear; }).then(function () { location.reload(); });
   };
   window.addEventListener('error', function () {
     var app = document.getElementById('app'); if (!app || app.querySelector(':scope > :not(noscript)')) return;

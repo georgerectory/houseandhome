@@ -25,7 +25,7 @@ function Line({ list }) {
 }
 const Leaves = ({ x }) => { const d = x.on.slice(8); return html`<${Row} lead=${html`<span class="bills-day"><b>${+d}</b><small>${say.date(x.on).split(' ')[1]}</small></span>`} title=${x.bill.name} sub=${[x.days <= 1 ? say.near(x.on) : null, ['monthly', 'variable'].includes(x.bill.cadence) ? null : { annual: 'Once a year', quarterly: 'Every quarter', weekly: 'Every week', biannual: 'Every six months', one_off: 'Once' }[x.bill.cadence]].filter(Boolean).join('. ') || null} end=${html`<span class="bills-sum">${money(x.bill)}</span>`} />`; };
 
-const Idea = ({ s, b }) => html`<div class="bills-idea"><b>${s.title}</b><span class="bills-idea__sum">${sure(b) && !s.id.startsWith('end-') ? '' : html`<small>about </small>`}${say.pounds(s.about)}<small> a year</small></span><p>${working(s, b)}${s.id.startsWith('idle-') ? ` Last used ${say.date(b.last_used_on)}.` : ''} ${sure(b) ? `Checked ${say.date(dateKey(Date.parse(b.confirmed_at)))}.` : html`<span class="bills-unsure"><${Key} /> The ${say.pounds(b.amount, !Number.isInteger(b.amount))} is not confirmed.</span>`}</p></div>`;
+const Idea = ({ s, b }) => html`<div class="bills-idea"><b>${s.title}</b><span class="bills-idea__sum">${sure(b) && !s.id.startsWith('end-') ? '' : html`<small>about </small>`}${say.pounds(s.about)}<small> a year</small></span><p>${working(s, b)}${s.id.startsWith('idle-') ? ` Last used ${say.date(b.last_used_on)}.` : ''} ${sure(b) ? b.confirmed_at ? `Checked ${say.date(dateKey(Date.parse(b.confirmed_at)))}.` : 'Checked.' : html`<span class="bills-unsure"><${Key} /> The ${say.pounds(b.amount, !Number.isInteger(b.amount))} is not confirmed.</span>`}</p></div>`;
 
 /** Paid against used, both as a year, on one scale. */
 function Used({ x, tariff }) {
@@ -44,7 +44,7 @@ export default function Bills() {
   const [all, setAll] = useState(false); const bills = rows('bills'); const t = today();
   if (shared()) return html`<${Page} title="Bills"><${Empty}>Money is not shown on a shared screen.<//><//>`;
   if (!bills.length) return html`<${Page} title="Bills"><${Empty}>No bills are recorded yet.<//><//>`;
-  const s = splitTotals(bills); const m = month(bills, t); const ideas = savings({ bills, today: t }); const sums = byMonth(bills); const bill = (x) => bills.find((b) => x.id.endsWith(b.id)); const n = (k) => `${k} ${k === 1 ? 'bill' : 'bills'}`; const later = bills.filter((b) => b.is_active !== false && b.deal_ends_on && b.deal_ends_on >= t && !ideas.some((i) => i.id === `end-${b.id}`)).sort((a, b) => (a.deal_ends_on < b.deal_ends_on ? -1 : 1));
+  const s = splitTotals(bills, t); const m = month(bills, t); const ideas = savings({ bills, today: t }); const sums = byMonth(bills, t); const bill = (x) => bills.find((b) => x.id.endsWith(b.id)); const n = (k) => `${k} ${k === 1 ? 'bill' : 'bills'}`; const later = bills.filter((b) => b.is_active !== false && b.deal_ends_on && b.deal_ends_on >= t && !ideas.some((i) => i.id === `end-${b.id}`)).sort((a, b) => (a.deal_ends_on < b.deal_ends_on ? -1 : 1));
   return html`<${Page} title="Bills"><${Figures} across=${2}>
       <${Figure} label=${html`<${Key} of=${true} /> Confirmed`} value=${say.pounds(s.sure.month)} unit="a month" note=${`${say.pounds(s.sure.year)} a year, ${n(s.sure.n)}`} />
       <${Figure} label=${html`<${Key} /> Not confirmed`} value=${say.pounds(s.unsure.month)} unit="a month" note=${`about ${say.pounds(s.unsure.year)} a year, ${n(s.unsure.n)}`} /><//>

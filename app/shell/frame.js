@@ -1,12 +1,14 @@
 // frame.js - the title block, the four places, and what floats over them.
-import { html, useEffect, useState, signal } from '../vendor/ui.js';
+import { html, useEffect, useState, useErrorBoundary, signal } from '../vendor/ui.js';
 import { Icon, Toasts, Who, State, Button, Note } from '../ui/kit.js';
 import { PLACES, MODULES, moduleFor, placeOf } from './registry.js';
 import { route } from './router.js';
 import { say } from './words.js';
 import { Finder, finding } from './find.js';
 import { theme, setTheme } from './theme.js';
-import { mode, trouble, members } from '../data/session.js';
+import { newer } from './updates.js';
+import { mode, trouble, members, held, sendAgain } from '../data/session.js';
+import { readAt, unheard, catchUp } from '../data/store.js';
 import { now } from '../data/now.js';
 import { home, beat, caught, failed, ofKind, stateOf, ourTroubles, pretend } from '../home/runtime.js';
 import { opened } from '../home/control.js';
@@ -41,12 +43,23 @@ function View() {
   useEffect(() => { let live = true; setBad(null); if (!loaded.has(id)) { const load = PLACES.some((p) => p.id === id) ? () => import(`../modules/${id}/view.js`) : moduleFor(id)?.view; if (!load) { loaded.set(id, { default: Lost }); redraw((x) => x + 1); return undefined; } load().then((m) => { loaded.set(id, m); if (live) redraw((x) => x + 1); }).catch((e) => { console.error(e); if (live) setBad(e); }); } return () => { live = false; }; }, [id]);
   if (bad) return html`<div class="page__head"><h1 tabindex="-1">That did not open</h1></div><${Note} kind="warn" title="The page could not be loaded" act=${html`<${Button} onClick=${() => globalThis.startAfresh()}>Try again<//>`}>Check the connection.<//>`;
   if (!got) return html`<div class="wait" aria-busy="true"><span class="sr">Opening</span></div>`;
-  return html`<div class="screen" data-screen=${id}><${got.default} key=${id} route=${r} /></div>`;
+  return html`<div class="screen" data-screen=${id}><${Safe} key=${id}><${got.default} route=${r} /><//></div>`;
+}
+/** A screen that fails says so, and the rest of the house carries on. */
+function Safe({ children }) {
+  const [bad, again] = useErrorBoundary((e) => console.error(e));
+  return bad ? html`<div class="page__head"><h1 tabindex="-1">Something here went wrong</h1></div><${Note} kind="warn" title="This screen could not be drawn" act=${html`<${Button} onClick=${again}>Try again<//>`}>${String(bad.message ?? bad)}. Everything else still works, and nothing was lost.<//>` : children;
+}
+/** Signal comes and goes. What was changed meanwhile is safe, and what is
+ *  shown may be old: both are said, once, at the top. */
+function Quiet() {
+  if (mode.value !== 'live' || (!unheard.value && !held.value)) return null; const n = held.value;
+  return html`<${Note} kind="warn" title=${n ? `${n} ${n === 1 ? 'change is' : 'changes are'} waiting for a connection` : 'No answer from the database'} act=${html`<${Button} onClick=${() => { sendAgain(); catchUp(); }}>Try now<//>`}>${n ? 'Kept on this device, and sent as soon as there is one. ' : ''}${readAt.value ? `Last read ${say.past(readAt.value)}.` : ''}<//>`;
 }
 const Lost = () => html`<div class="page__head"><h1 tabindex="-1">Nothing here</h1><p class="page__lede">That page has moved or never was.</p></div><${Button} href="#/">Back to Today<//>`;
 
 export const overlay = signal(null);
 export function Frame() {
   useEffect(() => { const k = (e) => { if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.preventDefault(); finding.value = true; } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
-  return html`<a class="skip" href="#main" onClick=${(e) => { e.preventDefault(); document.getElementById('main').focus(); }}>Skip to the page</a><div class="app"><${Block} /><${Places} /><main class="app__main" id="main" tabindex="-1">${trouble.value && mode.value === 'live' && html`<${Note} kind="warn" title="Some lists are missing">${trouble.value}<//>`}${failed.value && html`<${Note} kind="warn" title="The house could not be drawn">${failed.value}<//>`}${pretend.value && (placeOf(route.value.id) === 'house' || route.value.id === 'chores') && html`<p class="pretend"><${State} is="simulated">Example house<//><span>${route.value.id === 'chores' ? 'Your own jobs, on a route round an example house.' : 'Nothing here is real. Yours takes its place once its own computer is connected.'}</span></p>`}<${View} /></main></div>${finding.value && html`<${Finder} />`}${opened.value && html`<${DeviceSheet} id=${opened.value} key=${opened.value} />`}<${HubDoor} /><${Toasts} />`;
+  return html`<a class="skip" href="#main" onClick=${(e) => { e.preventDefault(); document.getElementById('main').focus(); }}>Skip to the page</a><div class="app"><${Block} /><${Places} /><main class="app__main" id="main" tabindex="-1"><${Quiet} />${newer.value && html`<${Note} title="There is a newer version" act=${html`<${Button} onClick=${() => location.reload()}>Open it<//>`}><//>`}${trouble.value && mode.value === 'live' && html`<${Note} kind="warn" title="Some lists are missing">${trouble.value}<//>`}${failed.value && html`<${Note} kind="warn" title="The house could not be drawn">${failed.value}<//>`}${pretend.value && (placeOf(route.value.id) === 'house' || route.value.id === 'chores') && html`<p class="pretend"><${State} is="simulated">Example house<//><span>${route.value.id === 'chores' ? 'Your own jobs, on a route round an example house.' : 'Nothing here is real. Yours takes its place once its own computer is connected.'}</span></p>`}<${View} /></main></div>${finding.value && html`<${Finder} />`}${opened.value && html`<${DeviceSheet} id=${opened.value} key=${opened.value} />`}<${HubDoor} /><${Toasts} />`;
 }

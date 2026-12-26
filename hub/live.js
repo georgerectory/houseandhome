@@ -71,10 +71,10 @@ export function realHouse(config, { now, keep, onError = () => {}, offset = 0 })
     for (const r of house.rooms) { const s = house.roomClimate(r.id); if (s?.heard && t - s.heard < 3 * HOUR) { h.add(`temp:${r.id}`, t, s.temp, ms); h.add(`humidity:${r.id}`, t, s.humidity, ms); } }
     let named = 0;
     for (const d of house.devices) {
-      const s = fresh(d); if (!s) continue;
-      if (d.kind === 'elec_meter') { h.add('watts', t, s.watts, ms); if (s.kwhToday) h.setDaily('kwh', today, s.kwhToday); else h.addDaily('kwh', t, kwh(s.watts, hours)); }
-      else if (d.kind === 'gas_meter') { h.add('gas', t, s.kw, ms); h.setDaily('gas', today, s.kwhToday); }
-      else if (d.kind === 'water_meter') { h.add('lpm', t, s.lpm, ms); h.setDaily('litres', today, s.litresToday); }
+      const s = fresh(d); if (!s) continue; const said = dateKey(s.heard) === today; // a day's total from before midnight is not today's
+      if (d.kind === 'elec_meter') { h.add('watts', t, s.watts, ms); if (s.kwhToday) { if (said) h.setDaily('kwh', today, s.kwhToday); } else h.addDaily('kwh', t, kwh(s.watts, hours)); }
+      else if (d.kind === 'gas_meter') { h.add('gas', t, s.kw, ms); if (said) h.setDaily('gas', today, s.kwhToday); }
+      else if (d.kind === 'water_meter') { h.add('lpm', t, s.lpm, ms); if (said) h.setDaily('litres', today, s.litresToday); }
       else if (d.kind === 'router') { h.add('down', t, s.down, ms); h.add('up', t, s.upload, ms); h.add('latency', t, s.up ? s.latency : null, ms); h.add('capDown', t, s.up === false ? 0 : s.capDown, ms); }
       else if (s.watts > 0) { named += s.watts; if (!energy.has(d.id)) h.addDaily(`device:${d.id}`, t, kwh(s.watts, hours)); }
       if (d.room === 'outside' && typeof s.temp === 'number') { h.add('outside', t, s.temp, ms); h.addDaily('degreeDays', t, Math.max(0, 15.5 - s.temp) * (ms / (24 * HOUR))); }

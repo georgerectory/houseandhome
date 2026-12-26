@@ -7,9 +7,11 @@ export const AISLES = ['Fresh', 'Bakery', 'Meat and fish', 'Dairy and eggs', 'Fr
 export function runsOut(p, today) { return p.reorder_interval_days && p.last_bought_on ? addDays(p.last_bought_on, p.reorder_interval_days) : null; }
 export function daysLeft(p, today) { const on = runsOut(p, today); return on ? daysBetween(today, on) : null; }
 
+/** On the list: asked for, or put off until a day that has now come. */
+export const onList = (b, today) => b.state === 'wanted' || (b.state === 'not_now' && !!b.until && b.until <= today);
 /** What is probably needed soon and not already dealt with. */
 export function likely({ products, basket, today, within = 5 }) {
-  const taken = new Set(basket.filter((b) => ['wanted', 'ordered'].includes(b.state) || (b.state === 'not_now' && (!b.until || b.until > today))).map((b) => b.product_id));
+  const taken = new Set(basket.filter((b) => ['wanted', 'ordered', 'not_now'].includes(b.state)).map((b) => b.product_id));
   return products.filter((p) => p.status !== 'closed' && !taken.has(p.id)).map((p) => ({ p, left: daysLeft(p, today) })).filter((x) => x.left !== null && x.left <= within).sort((a, b) => a.left - b.left);
 }
 

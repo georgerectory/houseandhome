@@ -25,6 +25,7 @@ export const GATES = [
   ['database', 'The schema, who can see what, and both engines agreeing', [['bash', 'tools/run-sql-tests.sh'], [...NODE, 'tools/parity-check.mjs']], { needs: () => pgbin, why: 'there is no Postgres on this machine' }],
   ['app', 'Every screen, five sizes, both themes', [[...NODE, 'tools/check-app.mjs']]],
   ['hub', 'The home server, in a browser', [[...NODE, 'tools/check-hub.mjs']]],
+  ['offline', 'The website as published, with no connection', [[...NODE, 'tools/check-offline.mjs']]],
   ['road', 'The house-finding sums, on private figures', [[...NODE, 'tools/road-ahead-checksums.mjs']], { needs: () => existsSync('data/road-ahead/kit-extract.json'), why: 'the private figures are not on this machine; the invented ones ran in unit' }],
 ];
 const run = ([cmd, ...args]) => new Promise((done) => { let out = ''; const p = spawn(cmd, args, { env: { ...process.env, ...pg } }); const t = setTimeout(() => { out += '\nStopped: it took more than four minutes.'; p.kill('SIGKILL'); }, LIMIT); p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; }); p.on('close', (code) => { clearTimeout(t); done({ code: code ?? 1, out }); }); p.on('error', (e) => { clearTimeout(t); done({ code: 1, out: e.message }); }); });
@@ -38,6 +39,6 @@ async function gate([id, what, steps, { needs, why } = {}]) {
 }
 // The two browser checks keep each other company; everything else is
 // light enough to run beside them.
-const light = list.filter((g) => !['app', 'hub'].includes(g[0])); const heavy = list.filter((g) => ['app', 'hub'].includes(g[0]));
+const light = list.filter((g) => !['app', 'hub', 'offline'].includes(g[0])); const heavy = list.filter((g) => ['app', 'hub', 'offline'].includes(g[0]));
 try { await Promise.all([...light.map(gate), (async () => { for (const g of heavy) await gate(g); })()]); } finally { if (existsSync(join(own, 'pg', 'postmaster.pid'))) { const stop = `${pgbin}/pg_ctl -D ${pg.PGDIR} -m immediate stop`; await run(process.getuid?.() === 0 ? ['su', 'postgres', '-c', stop] : ['bash', '-c', stop]); } rmSync(own, { recursive: true, force: true }); }
 console.log(failed.length ? `\n${failed.length} failed: ${failed.join(', ')}` : `\nAll good (${secs(t0)})`); process.exit(failed.length ? 1 : 0);

@@ -8,7 +8,7 @@ import { now } from '../data/now.js';
 import { home, caught, ofKind, stateOf, activeNow, minute, beat, troubles, roomName } from '../home/runtime.js';
 import { activity, known, NOT_KNOWN } from '../kernel/capabilities.js';
 import { need, planRound } from '../domain/chores.js';
-import { likely, cost } from '../domain/shopping.js';
+import { likely, cost, onList } from '../domain/shopping.js';
 import { occasions, nextEvent, goodDays } from '../domain/dates.js';
 import { splitTotals, coming } from '../domain/bills.js';
 import { goals } from '../data/mine.js';
@@ -24,7 +24,7 @@ const none = { text: 'Nothing fitted yet', state: 'planned' }; const unknown = {
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const ready = (fn) => () => { if (!home.value) return { text: 'Starting' }; if (caught.value < 1) return { text: 'Catching up with the week' }; return fn(home.value); };
-export const wanted = () => rows('basket').filter((b) => b.state === 'wanted');
+export const wanted = () => rows('basket').filter((b) => onList(b, today()));
 export const roundFor = (minutes, who) => (home.value ? planRound({ chores: rows('chores').filter((c) => c.status === 'active'), logs: rows('chore_logs'), today: today(), minutes, who, building: home.value.building }) : null);
 
 export const lines = {
@@ -44,6 +44,6 @@ export const lines = {
   people: () => { const all = rows('people').filter((p) => p.status !== 'closed'); const trades = all.filter((p) => p.trade).length; return { text: `${plural(all.length - trades, 'person', 'people')}${trades ? `, ${plural(trades, 'trade')}` : ''}` }; },
   goals: () => { const g = goals().filter((x) => x.status === 'active'); const w = wantsToday(g, rows('goal_logs'), today()); const kept = g.filter((x) => progress(x, rows('goal_logs'), today()).done).length; return { text: g.length ? `${kept} of ${g.length} on track${w.length ? `. Today: ${w[0].goal.title.toLowerCase()}` : ''}` : 'None yet' }; },
   records: () => { const soon = rows('records').filter((r) => r.status === 'active' && r.ends_on && daysBetween(today(), r.ends_on) <= 45).sort((a, b) => (a.ends_on < b.ends_on ? -1 : 1))[0]; return { text: soon ? `${soon.title} ends ${say.inDays(daysBetween(today(), soon.ends_on))}` : 'Nothing expiring' }; },
-  bills: () => { const c = coming(rows('bills'), today(), 14)[0]; const t = splitTotals(rows('bills')); const sum = [t.sure.n && `${say.pounds(t.sure.month)} a month`, t.unsure.n && `${say.pounds(t.unsure.month)} ${t.sure.n ? 'more' : 'a month'}, not confirmed`].filter(Boolean).join(', '); return { text: `${sum || 'None yet'}${c ? `. Next: ${c.bill.name}, ${say.inDays(c.days)}` : ''}` }; },
+  bills: () => { const c = coming(rows('bills'), today(), 14)[0]; const t = splitTotals(rows('bills'), today()); const sum = [t.sure.n && `${say.pounds(t.sure.month)} a month`, t.unsure.n && `${say.pounds(t.unsure.month)} ${t.sure.n ? 'more' : 'a month'}, not confirmed`].filter(Boolean).join(', '); return { text: `${sum || 'None yet'}${c ? `. Next: ${c.bill.name}, ${say.inDays(c.days)}` : ''}` }; },
   projects: () => { const d = goodDays({ events: rows('events'), today: today(), days: 30 })[0]; return { text: d ? `Next clear day: ${say.day(d.key)}` : 'No clear day this month' }; },
 };

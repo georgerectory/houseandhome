@@ -53,3 +53,34 @@ test('a plan changed in conversation is named, and the lists are left alone', as
   const s = await phone(); const d = shared(MILK); let plans = []; let read = 0; const api = { ...d.api, read: async (t, id) => { read += 1; return d.api.read(t, id); }, changed: async (x) => ({ ...(await d.api.changed(x)), plans }) };
   await s.openLive(api); assert.deepEqual(s.plansMoved.value, []); read = 0; plans = ['house']; assert.equal(await s.catchUp(), true); assert.deepEqual(s.plansMoved.value, ['house']); assert.equal(read, 0);
 });
+const silent = () => Object.assign(new Error('No answer from the database.'), { unanswered: true });
+/** The same database, down a line that is cut until `up`. */
+function patchy(start) { const d = shared(start); let up = false; const via = (fn) => async (...a) => { if (!up) throw silent(); return fn(...a); }; return { ...d, api: Object.fromEntries(Object.entries(d.api).map(([k, fn]) => [k, via(fn)])), mend: () => { up = true; }, cut: () => { up = false; } }; }
+test('with no answer a change stays as it was made, is counted, and is sent when there is one', async () => {
+  const s = await phone(); const said = listen(s); const d = patchy(MILK); d.mend(); await s.openLive(d.api); d.cut(); s.patch('basket', 'b1', { state: 'bought' }); s.add('basket', { label: 'Eggs' }); await wait(10);
+  assert.deepEqual([s.byId('basket', 'b1').state, s.rows('basket').length, s.held.value, said.length], ['bought', 2, 2, 0]); assert.equal(await s.catchUp(), false); assert.equal(s.unheard.value, true);
+  d.mend(); await s.catchUp(); await wait(10); assert.deepEqual([s.held.value, s.pendingWrites.value, s.unheard.value], [0, 0, false]); assert.deepEqual(d.lists.basket.map((r) => [r.label, r.state]), [['Milk', 'bought'], ['Eggs', 'wanted']]);
+});
+test('a new line saved without an answer is not saved twice', async () => {
+  const s = await phone(); listen(s); const d = shared(MILK); let n = 0; const api = { ...d.api, insert: async (t, row) => { n += 1; await d.api.insert(t, row); if (n === 1) throw silent(); } }; await s.openLive(api); const a = s.add('basket', { label: 'Eggs' }); await wait(10); assert.equal(s.held.value, 1);
+  s.sendAgain(); assert.equal(await a.sent, true); assert.equal(n, 1); assert.equal(d.lists.basket.length, 2);
+});
+test('what was waiting is still there after the page is closed, and goes with whoever signs out', async () => {
+  const kept = {}; globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; }, removeItem: (k) => { delete kept[k]; } };
+  try {
+    const d = patchy(MILK); d.mend(); const a = await phone(); await a.openLive(d.api, 'me'); d.cut(); a.patch('basket', 'b1', { quantity: 3 }); a.add('basket', { label: 'Eggs' }); await wait(10); d.mend();
+    const other = await phone(); await other.openLive(d.api, 'somebody else'); await wait(10); assert.equal(d.lists.basket[0].quantity, 1, 'never under another name');
+    const b = await phone(); await b.openLive(d.api, 'me'); await wait(10); assert.deepEqual(d.lists.basket.map((r) => [r.label, r.quantity]), [['Milk', 3], ['Eggs', 1]]); assert.deepEqual(kept, {}); assert.equal(b.pendingWrites.value, 0);
+    d.cut(); b.patch('basket', 'b1', { quantity: 5 }); await wait(10); assert.ok(kept['hh-held/me']); b.forgetHeld(); assert.deepEqual(kept, {});
+  } finally { delete globalThis.localStorage; }
+});
+test('opened with no connection it shows what it last read, and changes made to it are kept', async () => {
+  const d = patchy(MILK); d.mend(); const a = await phone(); await a.openLive(d.api, 'me'); d.cut(); a.patch('basket', 'b1', { quantity: 9 }); await wait(10); const shelf = structuredClone(a.toKeep()); assert.equal(shelf.lists.basket[0].quantity, 1, 'only what the database said');
+  const b = await phone(); b.openKept(d.api, 'me', shelf); assert.equal(b.rows('basket')[0].label, 'Milk'); assert.equal(b.unheard.value, true); b.patch('basket', 'b1', { state: 'bought' }); await wait(10); assert.equal(b.held.value, 1); d.mend(); await b.catchUp(); await wait(10); assert.equal(d.lists.basket[0].state, 'bought');
+});
+test('a refused change can be tried again, words and all', async () => {
+  const s = await phone(); let again = null; s.whenWriteFails((e, a) => { again = a; }); let no = true; const d = shared(MILK, { fail: () => no }); await s.openLive(d.api); s.add('basket', { label: 'Eggs' }); await wait(10); assert.equal(s.rows('basket').length, 1); no = false; again(); await wait(10); assert.equal(d.lists.basket[1].label, 'Eggs'); assert.equal(s.rows('basket').length, 2);
+});
+test('undo puts back a list, though a list read back is another list', async () => {
+  const s = await phone(); const d = shared({ events: [{ id: 'e1', title: 'Lunch', people: ['a'] }] }); await s.openLive(d.api); const m = s.patch('events', 'e1', { people: ['a', 'b'] }); await wait(10); await m.undo(); await wait(10); assert.deepEqual(d.lists.events[0].people, ['a']);
+});

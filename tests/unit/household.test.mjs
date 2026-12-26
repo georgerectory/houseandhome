@@ -67,7 +67,7 @@ test('what is typed is read as what was meant', () => {
 });
 test('bills: a year adds up, payments land on real days, savings show their sum', () => {
   assert.equal(bills.totals([{ amount: 10, cadence: 'monthly' }, { amount: 52, cadence: 'annual' }, { amount: null }]).year, 172); assert.equal(bills.totals([{ amount: null }]).unknown, 1);
-  const c = bills.coming([{ name: 'x', amount: 1, cadence: 'monthly', next_due_on: '2026-12-31' }], '2027-01-31', 60); assert.deepEqual(c.map((q) => q.on), ['2027-01-31', '2027-02-28', '2027-03-28'].slice(0, c.length));
+  const c = bills.coming([{ name: 'x', amount: 1, cadence: 'monthly', next_due_on: '2026-12-31' }], '2027-01-31', 60); assert.deepEqual(c.map((q) => q.on), ['2027-01-31', '2027-02-28', '2027-03-31'].slice(0, c.length));
   const s = bills.savings({ bills: d.bills, today }); assert.ok(s.length >= 3); assert.ok(s.every((x, i) => x.assumed && (!i || x.about <= s[i - 1].about)));
 });
 test('a goal to stop is counted in clear days; a missed week loses one week', () => {

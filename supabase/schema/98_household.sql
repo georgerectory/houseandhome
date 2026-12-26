@@ -239,11 +239,16 @@ create index if not exists home_chore_logs_idx on public.home_chore_logs (chore_
 
 -- ---------------------------------------------------------------
 -- Dates. The diary table already existed for the works; it gains who
--- is going and whether it takes the day.
+-- is going, whether it takes the day, and whether it comes round again.
+-- A repeat is one row: app/domain/when.js works out its days.
 -- ---------------------------------------------------------------
 alter table public.scheduled_events
   add column if not exists people uuid[] not null default '{}',
-  add column if not exists blocks boolean;
+  add column if not exists blocks boolean,
+  add column if not exists repeats text check (repeats in ('day','week','fortnight','month','year')),
+  add column if not exists repeats_until date,
+  add column if not exists skips date[] not null default '{}';
+comment on column public.scheduled_events.skips is 'Days a repeat does not happen on, though it otherwise would.';
 comment on column public.scheduled_events.blocks is
   'True or false when somebody has said whether this takes up the day; empty leaves it to its length.';
 
@@ -631,8 +636,25 @@ create or replace view public.home_bills with (security_invoker = true) as
     from public.bills b
    where public.in_default_scope(b.household_id, b.property_id);
 
+-- ---------------------------------------------------------------
+-- What a wall panel is told of the two lists that say more than a panel
+-- should. A policy hides rows and never a column, so it reads neither
+-- table: this names, column by column, what may be on a wall.
+-- ---------------------------------------------------------------
+create or replace function public.home_for_panel(hh uuid, list text)
+returns setof jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', p.id, 'name', p.name, 'initials', p.initials, 'kind', p.kind, 'looks_after', p.looks_after, 'status', p.status)
+    from public.home_people p where list = 'home_people' and p.household_id = hh and p.kind = 'member' and p.status = 'active' and public.my_role(hh) is not null
+  union all
+  select jsonb_build_object('id', o.id, 'shop', o.shop, 'label', o.label, 'placed_on', o.placed_on, 'arrives_on', o.arrives_on, 'status', o.status)
+    from public.home_orders o where list = 'home_orders' and o.household_id = hh and o.status = 'placed' and public.my_role(hh) is not null;
+$$;
+revoke execute on function public.home_for_panel(uuid, text) from public, anon;
+grant execute on function public.home_for_panel(uuid, text) to authenticated;
+
 create or replace view public.home_events with (security_invoker = true) as
-  select e.id, e.household_id, e.property_id, e.title, e.kind, e.starts_at, e.ends_at, e.all_day, e.location, e.people, e.blocks, e.notes, e.status
+  select e.id, e.household_id, e.property_id, e.title, e.kind, e.starts_at, e.ends_at, e.all_day, e.location, e.people, e.blocks, e.notes, e.status,
+         e.repeats, e.repeats_until, e.skips
     from public.scheduled_events e
    where public.in_default_scope(e.household_id, e.property_id);
 
@@ -655,8 +677,9 @@ returns jsonb language sql stable set search_path = public as $$
     'running_low', coalesce((select jsonb_agg(c.name order by c.last_bought_on + c.reorder_interval_days)
         from consumables c, h, d where c.household_id = h.id and c.status = 'active' and c.last_bought_on is not null and c.reorder_interval_days is not null
          and c.last_bought_on + c.reorder_interval_days <= d.today + 3), '[]'::jsonb),
-    'next_two_weeks', coalesce((select jsonb_agg(jsonb_build_object('title', e.title, 'starts_at', e.starts_at, 'all_day', e.all_day) order by e.starts_at)
-        from home_events e, h, d where e.household_id = h.id and e.status in ('planned','confirmed') and e.starts_at >= d.today and e.starts_at < d.today + 14), '[]'::jsonb),
+    'next_two_weeks', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('title', e.title, 'starts_at', e.starts_at, 'all_day', e.all_day, 'repeats', e.repeats)) order by e.starts_at)
+        from home_events e, h, d where e.household_id = h.id and e.status in ('planned','confirmed') and e.starts_at < d.today + 14
+         and (e.starts_at >= d.today or (e.repeats is not null and coalesce(e.repeats_until, d.today) >= d.today))), '[]'::jsonb),
     'ending_soon', coalesce((select jsonb_agg(jsonb_build_object('title', r.title, 'kind', r.kind, 'ends_on', r.ends_on) order by r.ends_on)
         from home_records r, h, d where r.household_id = h.id and r.status = 'active' and r.ends_on between d.today - 30 and d.today + 60), '[]'::jsonb),
     'deals_ending', coalesce((select jsonb_agg(jsonb_build_object('name', b.name, 'deal_ends_on', b.deal_ends_on, 'confidence', b.confidence) order by b.deal_ends_on)

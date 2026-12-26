@@ -6,7 +6,8 @@ import { say } from '../../shell/words.js';
 import { rows, patch, add, together, today } from '../../data/store.js';
 import { ofKind, stateOf, roomName } from '../../home/runtime.js';
 import { send } from '../../home/control.js';
-import { counted, ovenAt, wantsAir, timerName, countdown, live } from './sums.js';
+import { counted, isDinner, ovenAt, wantsAir, timerName, countdown, live } from './sums.js';
+import { factorFor } from '../../domain/recipes.js';
 import { timers, start, stop, more, left, running } from './timers.js';
 import { servingsOf, Said } from './page.js';
 
@@ -44,14 +45,16 @@ function Gather({ recipe, factor }) {
 }
 
 /** Eaten: the night is marked, and a count somebody made by eye before
- *  this was cooked is no longer to be trusted. */
+ *  this was cooked is no longer to be trusted. A cake does not take the
+ *  place of the dinner that was planned. */
 function cooked(recipe, servings) {
   const k = today(); const m = live(rows('meals')).find((x) => x.on_date === k); const used = recipe.ingredients.map((i) => rows('products').find((p) => p.id === i.product_id && p.stock > 0)).filter(Boolean).map((p) => patch('products', p.id, { stock: null }));
-  const d = together([m?.recipe_id === recipe.id ? patch('meals', m.id, { status: 'cooked' }) : m ? patch('meals', m.id, { recipe_id: recipe.id, label: null, servings, status: 'cooked' }) : add('meals', { on_date: k, recipe_id: recipe.id, servings, cook: null, status: 'cooked' }), ...used]); toast(`${recipe.name}: cooked`, d);
+  const dinner = m?.recipe_id === recipe.id || isDinner(recipe);
+  const d = together([!dinner ? null : m?.recipe_id === recipe.id ? patch('meals', m.id, { status: 'cooked' }) : m ? patch('meals', m.id, { recipe_id: recipe.id, label: null, servings, status: 'cooked' }) : add('meals', { on_date: k, recipe_id: recipe.id, servings, cook: null, status: 'cooked' }), ...used]); toast(`${recipe.name}: cooked`, d);
 }
 
 export function Cook({ recipe, route }) {
-  useAwake(); const ref = useRef(null); const from = useRef(null); const leaving = useRef(false); const steps = recipe.steps; const last = steps.length; const i = Math.min(last, Math.max(0, Math.round(+route.query.step) || 0)); const n = servingsOf(recipe, route); const factor = n / (recipe.serves || 1); const step = i ? steps[i - 1] : null;
+  useAwake(); const ref = useRef(null); const from = useRef(null); const leaving = useRef(false); const steps = recipe.steps; const last = steps.length; const i = Math.min(last, Math.max(0, Math.round(+route.query.step) || 0)); const n = servingsOf(recipe, route); const factor = factorFor(recipe, n); const step = i ? steps[i - 1] : null;
   const move = (d) => { const to = Math.min(last, Math.max(0, i + d)); if (to !== i) setQuery({ step: to || null }); };
   const out = () => { if (leaving.current) return; leaving.current = true; location.replace(`#/recipes/${encodeURIComponent(recipe.id)}${n === recipe.serves ? '' : `?for=${n}`}`); };
   useEffect(() => { const d = ref.current; if (!d.open) d.showModal(); d.focus({ preventScroll: true }); return () => { leaving.current = true; if (d.open) d.close(); }; }, []);

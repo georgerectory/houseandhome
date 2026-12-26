@@ -76,13 +76,13 @@ begin
   end loop;
 
   -- Lists a wall panel needs: any role in the household reads them.
-  foreach t in array array['consumables','recipes','recipe_ingredients','scheduled_events','home_prices','home_orders','home_basket',
-    'home_meals','home_chores','home_chore_logs','home_occasions','home_devices','home_rules','home_days'] loop
+  foreach t in array array['consumables','recipes','recipe_ingredients','scheduled_events','home_prices','home_basket',
+    'home_meals','home_chores','home_chore_logs','home_occasions','home_devices','home_rules'] loop
     execute format('create policy %I on public.%I for select to authenticated using (public.my_role(household_id) is not null)', t || '_read', t);
   end loop;
 
   -- Lists only a person reads.
-  foreach t in array array['home_cards','home_logins','home_records','home_inbox'] loop
+  foreach t in array array['home_people','home_orders','home_cards','home_logins','home_records','home_inbox'] loop
     execute format('create policy %I on public.%I for select to authenticated using (public.is_household_member(household_id))', t || '_read', t);
   end loop;
 
@@ -94,10 +94,12 @@ begin
   end loop;
 end $$;
 
--- A panel sees who lives here, so it can say whose job it is, and nobody
--- else: a visitor at the wall does not get the address book.
-create policy home_people_read on public.home_people for select to authenticated
-  using (public.is_household_member(household_id) or (kind = 'member' and public.my_role(household_id) is not null));
+-- A panel is told who lives here and what is on its way by
+-- home_for_panel(), and reads neither table: a visitor at the wall does
+-- not get the address book, a birthday or what an order cost. What a day's
+-- energy cost is for the people here, and the hub that adds it up.
+create policy home_days_read on public.home_days for select to authenticated
+  using (public.is_household_member(household_id) or public.my_role(household_id) = 'hub');
 
 -- A panel may tick a job, add to the list and leave a note; the hub may
 -- say that something is running low. Neither may edit what is there,
@@ -172,7 +174,7 @@ begin
     ('home_meals',         'on_date, meal, recipe_id, label, cook, servings, status'),
     ('home_chores',        'title, rooms, every_days, minutes, "order", importance, kind, months, assigned_to, last_done_on, status'),
     ('home_chore_logs',    'chore_id, done_on, done_by, skipped, undone'),
-    ('scheduled_events',   'title, starts_at, ends_at, all_day, kind, location, people, blocks, notes, status'),
+    ('scheduled_events',   'title, starts_at, ends_at, all_day, kind, location, people, blocks, notes, status, repeats, repeats_until, skips'),
     ('home_occasions',     'title, month, day, kind, presents, cards, status'),
     ('home_gifts',         'person_id, occasion, year, idea, price, url, state, bought_by, hidden_from, status'),
     ('home_present_budgets', 'person_id, amount, status'),

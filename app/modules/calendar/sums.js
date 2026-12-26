@@ -1,33 +1,12 @@
 // sums.js - the days ahead: what is on them, which are clear, and where a
 // job would fit. No browser in here.
 import { addDays, atClock, clockLabel, dateKey, daysBetween, dowOf, local, HOUR, MIN } from '../../kernel/time.js';
-import { busyHours, onDay, readWhen, wet } from '../../domain/dates.js';
+import { busyHours, onDay, wet } from '../../domain/dates.js';
+import { endOf, span, timesOf } from '../../domain/when.js';
 
 export { fitDays } from '../../domain/dates.js';
-const MON = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec'; const HALF = 0.75;
-const minuteOf = (h, m, ap) => { let x = +h; if (ap === 'pm' && x < 12) x += 12; if (ap === 'am' && x === 12) x = 0; return x * 60 + +(m ?? 0); };
-
-/**
- * One line of plain words as something to put in the diary, or null for an
- * empty line: { title, key, minutes, length, days, need }. `need` says it
- * has no day yet. "Dentist Tuesday 3pm", "Lunch Sat 1-3pm", "Away 7 to 14
- * Aug", "Hedge Sunday 10am for 2 hours".
- */
-export function readLine(text, { today, day = null, at = 0 }) {
-  let s = text.trim().replace(/\s+/g, ' ').replace(/[\u2013\u2014]/g, '-'); if (!s) return null; let length = null; let days = 1; let last = null;
-  s = s.replace(/\bfor (\d+(?:\.5)?|an?|half an) ?(hours?|h|minutes?|mins?|days?|weeks?)\b/i, (_, n, u) => { const v = /half/i.test(n) ? 0.5 : /^an?$/i.test(n) ? 1 : +n; if (/^d/i.test(u)) days = Math.max(1, Math.round(v)); else if (/^w/i.test(u)) days = Math.round(v * 7); else length = v * (/^h/i.test(u) ? 60 : 1); return ''; });
-  s = s.replace(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?: (${MON})[a-z]*)? ?(?:-|to|until) ?(\\d{1,2})(?:st|nd|rd|th)? (${MON})[a-z]*\\b`, 'i'), (_, d1, m1, d2, m2) => { last = `${d2} ${m2}`; return `${d1} ${m1 ?? m2}`; });
-  s = s.replace(/\b(\d{1,2})(?:[:.](\d{2}))? ?(am|pm)? ?(?:-|to|until) ?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm)\b/i, (_, h1, m1, a1, h2, m2, a2) => { const end = minuteOf(h2, m2, a2.toLowerCase()); let ap = (a1 ?? a2).toLowerCase(); let from = minuteOf(h1, m1, ap); if (!a1 && from > end) { ap = 'am'; from = minuteOf(h1, m1, ap); } if (end > from) length = end - from; return `${h1}${m1 ? `:${m1}` : ''}${ap}`; });
-  s = s.replace(/\s+/g, ' ').trim(); const r = readWhen(s, today); const said = r && (r.key !== today || /\b(today|tonight)\b/i.test(s) || new RegExp(`\\b${+today.slice(8)}(st|nd|rd|th)? (${MON})`, 'i').test(s));
-  const title = (r?.title || s).trim(); const minutes = r?.minutes ?? null; const key = said ? r.key : day ?? (minutes === null ? today : minutes > at ? today : addDays(today, 1));
-  if (last && said) { const e = readWhen(last, key); if (e) days = daysBetween(key, e.key) + 1; }
-  return { title: title[0].toUpperCase() + title.slice(1), key, minutes: days > 1 ? null : minutes, length: days > 1 ? null : length, days, need: !said && !day && minutes === null };
-}
-/** When a row starts and ends, from what was read. An hour if not said. */
-export const timesOf = (r) => { const t = atClock(r.key, r.minutes ?? 0); return r.minutes === null ? { starts_at: t, ends_at: atClock(addDays(r.key, r.days ?? 1), 0) - MIN, all_day: true } : { starts_at: t, ends_at: t + (r.length ?? 60) * MIN, all_day: false }; };
-export const endOf = (e) => e.ends_at ?? e.starts_at + HOUR;
-/** The days an event covers. One that stops at midnight is not on the next. */
-export const span = (e) => { const from = dateKey(e.starts_at); return { from, to: dateKey(Math.max(e.starts_at, endOf(e) - MIN)) }; };
+export { readLine, timesOf, endOf, span } from '../../domain/when.js';
+const HALF = 0.75;
 /** Moved to another time, as long as it was. */
 export function moved(e, r) {
   const long = endOf(e) - e.starts_at; const { from, to } = span(e); const days = daysBetween(from, to) + 1;

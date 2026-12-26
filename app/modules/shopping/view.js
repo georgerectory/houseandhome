@@ -5,7 +5,7 @@ import { setQuery } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
 import { rows, today } from '../../data/store.js';
 import { mode } from '../../data/session.js';
-import { likely, cost, asText, gentler, daysLeft } from '../../domain/shopping.js';
+import { likely, onList, cost, asText, gentler, daysLeft } from '../../domain/shopping.js';
 import { daysBetween } from '../../kernel/time.js';
 import { byShop, readList, guess, split, waiting, gotToday, names, pack, asItems } from './sums.js';
 import { buy, back, laterProduct, got, ungot, order, inOrder, arrived, didNotBuy, share, askLess } from './acts.js';
@@ -17,11 +17,12 @@ const live = (t) => rows(t).filter((x) => x.status !== 'closed');
 
 /** One line at the top. Commas make several; Enter puts them down. */
 function Add() {
-  const [q, set] = useState(''); const products = live('products'); const hits = q.trim() ? guess(q, products) : [];
-  const put = (e) => { e?.preventDefault(); if (!q.trim()) return; buy(readList(q, products, today())); set(''); };
-  const pick = (p) => { const n = /(?:^|[,;])\s*(\d{1,2})\s*x?\s+[^,;]*$/.exec(q)?.[1]; const before = q.split(/[,;]/).slice(0, -1).join(','); buy([...(before.trim() ? readList(before, products, today()) : []), { product: p, label: p.name, quantity: n ? +n : 1 }]); set(''); };
+  const [q, set] = useState(''); const products = live('products'); const hits = q.trim() ? guess(q, products) : []; const will = q.trim() ? readList(q, products) : [];
+  const put = (e) => { e?.preventDefault(); if (!q.trim()) return; buy(readList(q, products)); set(''); };
+  const pick = (p) => { const n = /(?:^|[,;])\s*(\d{1,2})\s*x?\s+[^,;]*$/.exec(q)?.[1]; const before = q.split(/[,;]/).slice(0, -1).join(','); buy([...(before.trim() ? readList(before, products) : []), { product: p, label: p.name, quantity: n ? +n : 1 }]); set(''); };
   return html`<form class="shopping-add" onSubmit=${put}><label class="seek"><${Icon} name="plus" class="t-2" /><span class="sr">Add to the list</span><input value=${q} onInput=${(e) => set(e.target.value)} placeholder="Milk, 2 bread" enterkeyhint="done" autocomplete="off" autocapitalize="sentences" />${q.trim() && html`<${Button} kind="quiet" onClick=${put}>Add<//>`}</label>
-    ${hits.length > 0 && html`<div class="shopping-add__hits" role="group" aria-label="Usuals">${hits.map((p) => html`<button type="button" class="chip" key=${p.id} onClick=${() => pick(p)}>${p.name}</button>`)}</div>`}</form>`;
+    ${hits.length > 0 && html`<div class="shopping-add__hits" role="group" aria-label="Usuals">${hits.map((p) => html`<button type="button" class="chip" key=${p.id} onClick=${() => pick(p)}>${p.name}</button>`)}</div>`}
+    ${will.length > 0 && html`<p class="t-s t-2" aria-live="polite">Adds ${will.map((x, i) => html`${i ? ', ' : ''}<b>${x.quantity > 1 ? `${x.quantity} x ` : ''}${x.label}</b>`)}</p>`}</form>`;
 }
 
 /** A total never hides what it left out. */
@@ -67,7 +68,7 @@ function Coming() {
 }
 
 export default function Shopping({ route }) {
-  const k = today(); const basket = rows('basket'); const list = basket.filter((b) => b.state === 'wanted'); const low = likely({ products: live('products'), basket, today: k, within: 3 }); const usual = route.query.tab === 'usuals'; const open = rows('products').find((p) => p.id === route.query.item);
+  const k = today(); const basket = rows('basket'); const list = basket.filter((b) => onList(b, k)); const low = likely({ products: live('products'), basket, today: k, within: 3 }); const usual = route.query.tab === 'usuals'; const open = rows('products').find((p) => p.id === route.query.item);
   const acts = html`<${Button} icon=${usual ? 'left' : 'clock'} onClick=${() => setQuery({ tab: usual ? null : 'usuals' })}>${usual ? 'The list' : 'Usuals'}<//>`;
   return html`<${Page} title=${usual ? 'Usuals' : 'Shopping'} lede=${usual ? `${live('products').filter((p) => p.is_staple).length} things, soonest out first` : null} acts=${acts}>
     ${usual ? html`<${Usuals} products=${live('products').filter((p) => p.is_staple).map((p) => ({ p, left: daysLeft(p, k) }))} />` : html`<${Add} /><div class="shopping"><${Buying} list=${list} /><div class="shopping-side"><${Low} low=${low} /><${Later} list=${waiting(basket, k)} /><${Coming} /></div></div>`}

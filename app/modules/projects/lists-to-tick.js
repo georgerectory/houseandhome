@@ -13,7 +13,8 @@ const keyOf = (item, text) => `${item.id}:${text}`;
 
 /** The body of a job or a list: headings, notes, and boxes to tick. */
 export function Details({ item }) {
-  const [ticks, set] = useState(read); const flip = (k) => { const was = new Set(ticks); const next = new Set(ticks); if (next.has(k)) next.delete(k); else next.add(k); set(next); write(next); return () => { set(was); write(was); }; };
+  const [ticks, set] = useState(read); // Every list on the page writes to the one place, so each starts from it.
+  const flip = (k) => { const turn = () => { const next = read(); if (next.has(k)) next.delete(k); else next.add(k); set(next); write(next); }; turn(); return turn; };
   return html`<div class="projects-details">${parseDetails(item.details).map((b, n) => (b.kind === 'heading' ? html`<h3 key=${n}>${b.text}</h3>` : b.kind === 'note' ? html`<p key=${n} class="t-2">${b.text}</p>` : html`<ul key=${n}>${b.items.map((x) => { const k = keyOf(item, x.text); const on = x.done || ticks.has(k); return html`<li key=${k} data-done=${on ? 'true' : null}><${Tick} on=${on} label=${x.text} onChange=${() => (x.done ? toast('Written down as done already') : flip(k))} /><span>${x.text}</span></li>`; })}</ul>`))}</div>`;
 }
 const ORDER = Object.keys(TIER_LABEL);

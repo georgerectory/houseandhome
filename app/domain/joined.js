@@ -30,3 +30,16 @@ export const jobsIn = (room, building, chores, logs, today) => chores.filter((c)
 export const workIn = (room, jobs) => (room.roomKey ? jobs.filter((j) => j.room_key === room.roomKey) : []);
 /** The papers for what stands in a room, and those that name it. */
 export const papersIn = (room, devices, records) => { const kinds = new Set(devices.filter((d) => d.room === room.id).flatMap((d) => [d.kind, d.id])); const said = new RegExp(`\\b${room.name.replace(/[^\w ]/g, '')}\\b`, 'i'); return records.filter((r) => r.status === 'active' && (kinds.has(r.device) || said.test(`${r.title} ${r.notes ?? ''}`))); };
+
+const LITTLE = new Set('about again all and any away back big both buy day each every for from get good have home keep less long lot made make more much new not now off old one our out own place proper put some than that the them then this through too two week year with without your yourself'.split(' '));
+const words = (s) => new Set(String(s ?? '').toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w)).filter((w) => !LITTLE.has(w)));
+/** "Dentist" in the diary and "gums at the dentist" on a list are about
+ *  the same thing when they share a word that says something. */
+export const alike = (a, b) => { const said = words(b); return [...words(a)].some((w) => said.has(w)); };
+/** What is in the diary towards a goal, soonest first. */
+export const datesFor = (goal, events, now) => events.filter((e) => e.status !== 'cancelled' && (e.ends_at ?? e.starts_at) >= now && alike(goal.title, e.title)).sort((a, b) => a.starts_at - b.starts_at);
+/** The goals a date is towards, out of the ones this person may see. */
+export const goalsFor = (event, goals) => goals.filter((g) => g.status === 'active' && g.kind !== 'avoid' && alike(g.title, event.title));
+const LEADS = [[/\b(buy|find|move)\b.*\b(house|home)\b/i, 'Finding a house', 'road', '#/road'], [/\b(cook|recipe|meal|dinner)/i, 'Recipes', 'recipes', '#/recipes'], [/\b(christmas|birthday|present|card)s?\b/i, 'Birthdays and cards', 'occasions', '#/occasions'], [/\b(walk|pub|trip|holiday|weekend|visit)s?\b/i, 'Days that are clear', 'calendar', '#/calendar?view=clear'], [/\bpasswords?\b/i, 'Logins', 'key', '#/records'], [/\b(sav(e|ing)|spend|budget|bill)s?\b/i, 'Bills and what could be saved', 'bills', '#/bills'], [/\b(clean|tidy)/i, 'Jobs', 'chores', '#/chores']];
+/** The screen that helps with a goal, or null. */
+export const leadOf = (goal) => { const l = LEADS.find(([said]) => said.test(goal.title)); return l ? { title: l[1], icon: l[2], href: l[3] } : null; };

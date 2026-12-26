@@ -4,25 +4,25 @@ What is in flight. Rewritten in place, 40 lines at most.
 
 ## Version 1.0
 
-One app (`app/`, opened by `index.html`), the house's own computer
-(`hub/`), household tables (`98_household.sql`, `99_access.sql`) and one
-list of checks. The first site is gone; its addresses open the screens
-that took their place (`404.html`). It is on
-`claude/house-system-overhaul-bokwwt` and goes live when that merges to
-`main`, on the owner's word.
+One app (`app/`), the house's own computer (`hub/`), household tables and
+one list of checks. It is on `claude/house-system-overhaul-bokwwt` and
+goes live when that merges to `main`, on the owner's word.
 
 ## The live database is part way through
 
 - Done on 26 Dec 2026: a copy of every table in the schema
-  `backup_20261226`, and the household tables from `98_household.sql`,
-  closed to every browser.
-- Still to apply, in order: the rest of `98`, then `99`, the grant in
-  `90`, and the functions changed in `80` and `85`; the trust rule in
-  `40`, `56`, `57`, `63`, `86`, `94`, `96` and `97`. These replace
-  policies, so the connector asks the owner to approve them.
-- Then: count the copy against the tables, compare the fingerprint, run
-  the advisor, and load the private notes set aside for it. In the same
-  load `building_key` changes on P-001 and P-003, and P-003 gets its pin.
+  `backup_20261226`, every count matching, and the household tables from
+  `98_household.sql`, empty and closed to every browser.
+- Still to apply, in this order: the rest of `98` (present budgets in
+  their own table, `home_changed()` naming the plans that moved), then
+  `99` (who may read and write), then the functions and views changed in
+  `80` and `85` and the trust rule in the files that share it. Rehearsed
+  on a copy of the live state; the fingerprint then matches.
+- It replaces policies, so the connector asks the owner to approve it.
+  The site on `main` cannot write once `99` is in: merge the same day.
+- Then: compare the fingerprint, run the advisor, and load the private
+  notes set aside for it. In the same load `building_key` changes on
+  P-001 and P-003, and P-003 gets its pin.
 
 ## House-finding
 

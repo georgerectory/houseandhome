@@ -49,6 +49,8 @@ that can be worked out is stored a second time.
 | Dinner | Its recipe, who cooks, the shopping it needs; an item says which night it is for |
 | Person | Their birthday, presents, cards, jobs, bills and dates |
 | Day | Dates, birthdays, bills, jobs, deliveries, papers ending, dinner; whether it is clear |
+| Goal | The dates that go towards it, and the screen that helps |
+| House looked at | Its drawings and map pin, its sale, what was said and decided about it |
 | Planned job | What it waits for, what it needs bought, its room, its materials, its share of the pot |
 | Bill | The meter it pays for, the date it leaves, the diary entry it belongs to |
 | Anything | Find or add |

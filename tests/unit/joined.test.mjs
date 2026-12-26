@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { arrivals, dinnerFor, dinners, endings, papersIn, rulesOf, workIn } from '../../app/domain/joined.js';
+import { alike, arrivals, datesFor, dinnerFor, dinners, endings, goalsFor, leadOf, papersIn, rulesOf, workIn } from '../../app/domain/joined.js';
 import { ahead } from '../../app/modules/calendar/sums.js';
 
 const T = '2027-01-14';
@@ -27,4 +27,12 @@ test('a room has its planned work and its papers, and never somebody else\'s', (
 test('every room in the plans is on the drawing it is planned for, or is outside it', () => {
   const plans = JSON.parse(readFileSync('data/fixtures/demo.json', 'utf8')); const keys = new Set(['as-bought', 'post-extension'].flatMap((s) => JSON.parse(readFileSync(`data/buildings/larch-house/stages/${s}.json`, 'utf8')).rooms.map((r) => r.roomKey)));
   assert.deepEqual(['kitchen', 'lounge', 'bathroom', 'office', 'dining', 'hallway', 'boot-room'].filter((k) => !keys.has(k)), []); assert.ok(plans.items.some((i) => keys.has(i.room_key)));
+});
+test('a goal finds its dates, a date finds its goal, and small words join nothing', () => {
+  const goals = [{ id: 'g1', title: 'Two weekends away', kind: 'count', status: 'active' }, { id: 'g2', title: 'More walks', kind: 'weekly', status: 'active' }, { id: 'g3', title: 'No more pub lunches', kind: 'avoid', status: 'active' }]; const e = (id, title, at, x = {}) => ({ id, title, starts_at: at, ends_at: at + 1, ...x }); const events = [e('late', 'Weekend by the sea', 90), e('soon', 'Weekend in the hills', 50), e('gone', 'Weekend at home', 10), e('off', 'Weekend off', 60, { status: 'cancelled' }), e('walk', 'Walk with Priya', 70)];
+  assert.deepEqual(datesFor(goals[0], events, 20).map((x) => x.id), ['soon', 'late']); assert.deepEqual(goalsFor(events[4], goals).map((g) => g.id), ['g2']); assert.deepEqual(goalsFor(e('p', 'Pub with Theo', 80), goals), []);
+  assert.ok(!alike('A new coat', 'New Year lunch')); assert.ok(!alike('Keep a diary each week', 'Two weeks at home'));
+});
+test('a goal leads to the screen that helps with it, when there is one', () => {
+  assert.equal(leadOf({ title: 'Buy a house' }).href, '#/road'); assert.equal(leadOf({ title: 'Cook something new' }).href, '#/recipes'); assert.equal(leadOf({ title: 'More short trips' }).href, '#/calendar?view=clear'); assert.equal(leadOf({ title: 'Read 12 books' }), null);
 });

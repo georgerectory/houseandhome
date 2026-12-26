@@ -5,8 +5,10 @@ import { TimeChart, AsTable } from '../../ui/charts.js';
 import { say } from '../../shell/words.js';
 import { rows, add, patch, close, together, today } from '../../data/store.js';
 import { viewer } from '../../data/mine.js';
-import { fromKey } from '../../kernel/time.js';
+import { now } from '../../data/now.js';
+import { dateKey, fromKey } from '../../kernel/time.js';
 import { logsOf, progress, startOf } from '../../domain/goals.js';
+import { datesFor, leadOf } from '../../domain/joined.js';
 import { marks, amount, sayGoal, keptOf, readList, sayRead, beginsOn } from './help.js';
 
 /** Twelve months, one line. What is done is drawn; what is not is left out. */
@@ -32,6 +34,12 @@ function Measure({ g }) {
     ${pts.length > 1 && html`<${TimeChart} label=${g.title} series=${[{ name: g.title, tint: 'clean', points: pts }]} unit=${unit} digits=${digits} floor=${down || begun > 0 ? null : 0} from=${from} to=${Math.max(fromKey(today()), from + 30 * 864e5)} line=${{ value: g.target, label: `Aim ${amount(g, g.target)}` }} height=${200} area=${!down && !(begun > 0)} /><${AsTable} head=${['Day', g.unit ?? 'Number']} rows=${[...logs].reverse().map((l) => [say.date(l.on_date), l.value.toLocaleString('en-GB', { maximumFractionDigits: 1 })])} />`}`;
 }
 
+/** What helps with it: dates in the diary, and the screen it is about. */
+function Towards({ g }) {
+  const dates = g.kind === 'avoid' ? [] : datesFor(g, rows('events'), now()).slice(0, 3); const lead = leadOf(g); if (!dates.length && !lead) return null;
+  return html`<${Section} title="Towards it"><${Schedule}>${dates.map((e) => html`<${Row} key=${e.id} icon="calendar" title=${e.title} sub=${say.near(dateKey(e.starts_at))} href=${`#/calendar?event=${encodeURIComponent(e.id)}`} />`)}${lead && html`<${Row} icon=${lead.icon} title=${lead.title} href=${lead.href} />`}<//><//>`;
+}
+
 export function GoalSheet({ g, year, onClose }) {
   const t = today(); const p = progress(g, rows('goal_logs'), t); const logs = logsOf(g, rows('goal_logs')); const k = g.kind === 'weekly' ? keptOf(g, p.weeks, t) : null;
   return html`<${Sheet} title=${g.title} onClose=${onClose}><div class="stack">
@@ -39,6 +47,7 @@ export function GoalSheet({ g, year, onClose }) {
     ${g.kind === 'measure' ? html`<${Measure} g=${g} />` : html`<div><${Months} year=${year} /><${YearLine} goal=${g} year=${year} /></div>`}
     ${k?.of > 1 && html`<p class="t-2">Full in ${k.kept} of the last ${k.of} weeks.</p>`}${g.note && html`<p>${g.note}</p>`}
     ${g.kind === 'avoid' && html`<div><${Button} small onClick=${() => { const d = add('goal_logs', { goal_id: g.id, on_date: t, value: 1 }); toast('Noted. Tomorrow is a clear day again.', { undo: d.undo }); }}>It happened today<//></div>`}
+    <${Towards} g=${g} />
     ${logs.length > 0 && g.kind !== 'measure' && html`<${Section} title=${g.kind === 'avoid' ? 'When it happened' : 'Lately'}><${Schedule}>${[...logs].reverse().slice(0, 6).map((l) => html`<${Row} key=${l.id} title=${say.near(l.on_date)} sub=${g.kind === 'count' && l.value > 1 ? amount(g, l.value) : null} end=${html`<${Button} kind="quiet" icon="close" label=${`Take ${say.near(l.on_date)} off`} onClick=${() => { const d = undone(l); toast(`${say.near(l.on_date)} taken off`, { undo: d.undo }); }} />`} />`)}<//><//>`}
     <div><${Button} kind="quiet" icon="bin" onClick=${() => { const d = close('goals', g.id); toast(`${g.title}: let go`, { undo: d.undo }); onClose(); }}>Let this one go<//></div>
   </div><//>`;

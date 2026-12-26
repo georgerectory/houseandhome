@@ -19,6 +19,7 @@ import { createHands } from './hands.js';
 import { createNames } from './names.js';
 import { createInks, createObjects, flat, tiles } from './objects.js';
 import { furnish, standing } from './stand.js';
+import { bestSide, spots } from './sight.js';
 import { run, lengthOf, alongRun } from './runs.js';
 import { centre } from '../kernel/places.js';
 
@@ -97,7 +98,7 @@ export function createScene(canvas, { building, icons, colours, words, still = f
   function framing() {
     const now = camera.now.az; let az = placed ? camera.to.az : CORNER; let el = TILTED.floors; let pts = []; const wide = size[0] > size[1] * 1.15; const pad = own ? [view.see ? 118 : view.level || view.outside ? 60 : wide ? 20 : 44, wide ? 64 : 20, 62, wide ? 30 : 12] : [14, 16, 14, 16]; const l = layWant(); const seen = objects.all.get(view.see); let floor = 0;
     if (seen && view.see) {
-      const o = about(seen); const s = at(things.get(view.see).level); const r0 = building.rooms.find((x) => x.id === things.get(view.see).room); const [cx, cy] = r0 ? centre(r0) : [0, 0]; const front = seen.stand.front ? seen.stand.turn : r0 && Math.hypot(cx - o.m[0], cy - o.m[2]) > 0.6 ? Math.atan2(cx - o.m[0], cy - o.m[2]) : null; if (front !== null) { const [p, r] = [nearest(front + 0.5, now), nearest(front - 0.5, now)]; az = Math.abs(p - now) < Math.abs(r - now) ? p : r; } el = view.above ? TILTED.above : o.m[1] - s.z > 1.9 && !view.outside ? 0.3 : view.outside ? 0.28 : TILTED.thing;
+      const o = about(seen); const s = at(things.get(view.see).level); const r0 = building.rooms.find((x) => x.id === things.get(view.see).room); const [cx, cy] = r0 ? centre(r0) : [0, 0]; const front = seen.stand.front ? seen.stand.turn : r0 && Math.hypot(cx - o.m[0], cy - o.m[2]) > 0.6 ? Math.atan2(cx - o.m[0], cy - o.m[2]) : null; if (front !== null) { const [p, r] = [nearest(front + 0.5, now), nearest(front - 0.5, now)]; az = Math.abs(p - now) < Math.abs(r - now) ? p : r; } el = view.above ? TILTED.above : o.m[1] - s.z > 1.9 && !view.outside ? 0.3 : view.outside ? 0.28 : TILTED.thing; if (!view.above && !view.outside) ({ az, el } = bestSide(building, s.id, spots(seen.shape.box).map((p) => put(seen, p)), { front, now: az, el, cut: CUT }));
       const k = Math.max(0.5, Math.min(1.5, o.r * 1.5)); pts = corners([o.m[0] - k, o.m[1] - k * 0.9, o.m[2] - k], [o.m[0] + k, o.m[1] + k * 0.9, o.m[2] + k]); pts.push(...o.pts.map((p) => [p[0] - mid[0], p[1], p[2] - mid[1]])); floor = o.m[1];
     } else if (view.outside) { el = view.above ? TILTED.above : TILTED.outside; const o = 0.35; pts = corners([q.x1 - o, 0, q.y1 - o], [q.x2 + o, building.defaults?.eavesHeight ?? 5, q.y2 + o]); pts.push(...plan.top.strong.flat().map((p) => [p[0] - mid[0], p[1], p[2] - mid[1]])); if (sized()) pts.push(...measured()); floor = 2.4; } else if (view.level) {
       const s = at(view.level); const r = s.rooms.find((x) => x.id === view.room); el = view.above ? TILTED.above : r ? TILTED.room : TILTED.level; const rs = r ? r.rects : [[q.x1, q.y1, q.x2, q.y2]]; const x = [Math.min(...rs.map((a) => a[0])), Math.max(...rs.map((a) => a[2]))]; const y = [Math.min(...rs.map((a) => a[1])), Math.max(...rs.map((a) => a[3]))]; const g = r ? 0.16 : 0; pts = corners([x[0] - g, s.z, y[0] - g], [x[1] + g, s.z + (r && !view.above ? 1.9 : 1.1), y[1] + g]); floor = s.z + 0.4;

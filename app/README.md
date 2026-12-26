@@ -65,7 +65,8 @@ export default function Bills({ route }) {           // route: { id, rest: [], q
 `draw.js` is the building and `stand.js` where each thing goes, both pure.
 `shapes.js` is what each kind looks like, drawn with `pen.js`: a new kind
 of device needs a shape there, or the test fails. `camera.js` is where it
-is seen from, `hands.js` the fingers, wheel and keys that move it.
+is seen from, `sight.js` the side nothing hides it from, and `hands.js` the
+fingers, wheel and keys that move it.
 
 A screen uses it through `modules/house/drawing.js`, never by itself.
 What to look at goes in the address (`room`, `floor`, `see`, `layer`,

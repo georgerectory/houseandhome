@@ -15,7 +15,7 @@ const up = ([x, y, z]) => [x, z, y];
 const box = (r, z0, z1) => [r[0], r[1], z0, r[2], r[3], z1];
 
 /** The frame every wall and opening is set out from. */
-function setOut(building) {
+export function setOut(building) {
   const d = building.defaults ?? {}; const thick = thickIn(d);
   const along = (w, s, e, grow) => { const t = thick(w) / 2; const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); const u = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len]; const a = [w.a[0] + u[0] * (s - (grow?.[0] ? t : 0)), w.a[1] + u[1] * (s - (grow?.[0] ? t : 0))]; const b = [w.a[0] + u[0] * (e + (grow?.[1] ? t : 0)), w.a[1] + u[1] * (e + (grow?.[1] ? t : 0))]; const n = [Math.abs(u[1]) * t, Math.abs(u[0]) * t]; return [Math.min(a[0], b[0]) - n[0], Math.min(a[1], b[1]) - n[1], Math.max(a[0], b[0]) + n[0], Math.max(a[1], b[1]) + n[1]]; };
   const size = (o) => ({ head: o.head ?? (o.type === 'garage' ? d.garageDoorHeight ?? 2.13 : o.type === 'door' ? d.doorHeight ?? 1.98 : d.windowHead ?? 2.05), sill: o.sill ?? (o.type === 'window' ? d.windowSill ?? 0.9 : 0) });

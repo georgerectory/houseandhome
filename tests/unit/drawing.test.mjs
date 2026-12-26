@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { composeBuilding } from '../../app/engine/building.js';
 import { createCamera, fit, FOV, TILT } from '../../app/scene/camera.js';
 import { shapeOf, sketch, DRAWN } from '../../app/scene/shapes.js';
+import { bestSide, hiddenBy, spots } from '../../app/scene/sight.js';
 import { furnish, spare, standing } from '../../app/scene/stand.js';
 import { KINDS } from '../../app/kernel/capabilities.js';
 import { fitOut } from '../../app/sim/fitout.js';
@@ -13,6 +14,17 @@ import { bySystem, byRoom, everything, find } from '../../app/modules/house/tree
 
 const J = (p) => JSON.parse(readFileSync(new URL(`../../data/buildings/larch-house/${p}`, import.meta.url)));
 const b = composeBuilding(J('building.json'), J('stages/post-extension.json'), J('variants/post-extension--lived-in.json')); const devices = fitOut(b).devices ?? fitOut(b); const near = (a, c, by, why) => assert.ok(Math.abs(a - c) <= by, `${why}: ${a} is not ${c}`);
+
+// --- Seeing one thing ------------------------------------------------------
+test('a cut wall hides what is low behind it, from that side and no other', () => {
+  const wall = { id: 'w', level: 'g', kind: 'internal', a: [0, 0], b: [4, 0] }; const house = { levels: [{ id: 'g', elevation: 0 }], walls: [wall], openings: [], defaults: {} }; const at = (h) => [[2, h, 1]];
+  assert.equal(hiddenBy(house, 'g', at(0.4), { az: Math.PI, el: 0.3 }), 1); assert.equal(hiddenBy(house, 'g', at(0.4), { az: 0, el: 0.3 }), 0); assert.equal(hiddenBy(house, 'g', at(2), { az: Math.PI, el: 0.3 }), 0, 'over the top'); assert.equal(hiddenBy(house, 'g', at(0.4), { az: Math.PI, el: 1.2 }), 0, 'looked down on');
+  const v = bestSide(house, 'g', at(0.4), { now: Math.PI, el: 0.3, cut: 1.15 }); assert.equal(hiddenBy(house, 'g', at(0.4), v), 0);
+});
+test('everything in the house can be seen when it is chosen', () => {
+  const pieces = furnish(b); const all = [...devices.filter((d) => d.room).map((d) => { const s = standing(d, b, pieces); return { d, s, box: shapeOf(d.kind, s.size).box }; }), ...pieces.map((f) => ({ d: f, s: f, box: shapeOf(f.kind, f.size, f.flip).box }))];
+  for (const { d, s, box } of all) { const [S, C] = [Math.sin(s.turn), Math.cos(s.turn)]; const pts = spots(box).map(([a, u, o]) => [s.x + a * C + o * S, s.h + u, s.y - a * S + o * C]); const v = bestSide(b, d.level, pts, { front: s.front ? s.turn : null, now: 0.6, el: 0.52, cut: 1.15 }); assert.ok(hiddenBy(b, d.level, pts, v) < 0.35, `${d.id} is behind a wall`); }
+});
 
 // --- The eye --------------------------------------------------------------
 test('everything asked for is in the picture, and nothing much closer would do', () => {

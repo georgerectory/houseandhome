@@ -33,6 +33,11 @@ for (const day of ['2027-01-14', '2026-12-08']) for (const who of ['alex', 'sam'
   const all = example(day); const copy = takeaway(all, who); const text = JSON.stringify(copy);
   for (const g of all.gifts) if (g.hidden_from && (!who || g.hidden_from === who)) assert.ok(!text.includes(g.idea), g.idea);
   const theirs = all.goals.filter((g) => g.owner && g.owner !== who); for (const g of theirs) { assert.ok(!text.includes(`"${g.title}"`), g.title); assert.ok(!copy.goal_logs.some((l) => l.goal_id === g.id)); }
-  if (who) assert.ok(!('present_budget' in copy.people.find((p) => p.id === who))); assert.doesNotMatch(text, /left out|removed|withheld/i);
+  assert.doesNotMatch(text, /left out|removed|withheld/i);
   assert.equal(copy.recipes.length, all.recipes.length); assert.equal(copy.bills.length, all.bills.length);
+});
+
+test('what is set aside for somebody is kept from them, and from a screen anybody can walk past', () => {
+  const all = { people: [{ id: 'alex', kind: 'member' }, { id: 'sam', kind: 'member' }, { id: 'rosa', kind: 'contact' }], goals: [], goal_logs: [], gifts: [], budgets: [{ person_id: 'sam', amount: 100 }, { person_id: 'rosa', amount: 40 }] };
+  const has = (who) => takeaway(all, who).budgets.map((b) => b.person_id); assert.deepEqual(has('alex'), ['sam', 'rosa']); assert.deepEqual(has('sam'), ['rosa']); assert.deepEqual(has(null), ['rosa']);
 });

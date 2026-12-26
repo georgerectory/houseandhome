@@ -4,7 +4,7 @@
 // invented household, for anyone. LIVE: signed in, and the database
 // decides what comes back. It fails closed: no session, no live rows.
 import { signal, computed } from '../vendor/ui.js';
-import { openExample, openLive, rows, whenWriteFails, source } from './store.js';
+import { openExample, openLive, catchUp, missing, rows, whenWriteFails, source } from './store.js';
 import { TABLES } from './tables.js';
 
 const CONFIG = { url: 'https://fggexvcodgmpkxkgpxet.supabase.co', key: 'sb_publishable_8aJevWV59aW0A7KLFM4I8A_5ig6wyiG', ...(globalThis.__HH_CONFIG__ ?? {}) };
@@ -32,9 +32,11 @@ const fromRow = (t, r) => { const out = {}; for (const k of TABLES[t].cols) if (
 function backend(db, householdId) {
   const must = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
   return {
-    async read(t) { const spec = TABLES[t]; const out = []; for (let from = 0; ; from += 1000) { const got = must(await within(db.from(spec.from ?? spec.table).select(spec.nestedSelect ? `*, ${spec.nestedSelect}` : '*').eq('household_id', householdId).order('id').range(from, from + 999), 12000)); out.push(...got); if (got.length < 1000) break; } return out.map((r) => toRow(t, r)); },
+    async read(t, id) { const spec = TABLES[t]; const out = []; for (let from = 0; ; from += 1000) { let ask = db.from(spec.from ?? spec.table).select(spec.nestedSelect ? `*, ${spec.nestedSelect}` : '*').eq('household_id', householdId); if (id) ask = ask.eq('id', id); const got = must(await within(ask.order('id').range(from, from + 999), 12000)); out.push(...got); if (got.length < 1000) break; } return out.map((r) => toRow(t, r)); },
     async insert(t, row) { must(await within(db.from(TABLES[t].table).insert({ id: row.id, household_id: householdId, ...fromRow(t, row) }), 12000)); },
     async update(t, id, changes) { const got = must(await within(db.from(TABLES[t].table).update(fromRow(t, changes)).eq('id', id).select('id'), 12000)); if (!got.length) throw new Error('That was not saved: you may not have the right to change it.'); },
+    /** Which lists have changed since, by the database's own clock. */
+    async changed(since) { return must(await within(db.rpc('home_changed', { hh: householdId, since }), 12000)); },
   };
 }
 
@@ -42,8 +44,15 @@ async function goLive(db, user) {
   const { data, error } = await within(db.from('household_members').select('household_id, person_id, role').eq('user_id', user.id).limit(1), 12000);
   if (error || !data?.length) { trouble.value = error ? `The database answered with: ${error.message}` : 'This account belongs to no household.'; mode.value = 'none'; return; }
   household.value = { id: data[0].household_id, role: data[0].role }; if (data[0].person_id) iAm(data[0].person_id);
-  const failed = await openLive(backend(db, data[0].household_id)); const n = Object.keys(failed).length;
-  trouble.value = n ? `${n} of ${Object.keys(TABLES).length} lists did not load.` : null; mode.value = 'live';
+  await openLive(backend(db, data[0].household_id)); lists(); mode.value = 'live'; follow();
+}
+const lists = () => { const n = Object.keys(missing.value).length; trouble.value = n ? `${n} of ${Object.keys(TABLES).length} lists did not load.` : null; };
+/** Two phones, one list: look on coming back to the page, and every
+ *  minute while it is being looked at. */
+let following = false;
+function follow() {
+  if (following || typeof document === 'undefined') return; following = true; const look = async () => { if (!document.hidden && mode.value === 'live') { await catchUp(); lists(); } };
+  document.addEventListener('visibilitychange', look); addEventListener('online', look); setInterval(look, 60_000); look();
 }
 /** Open whatever this device was last allowed to see. */
 export async function begin() {

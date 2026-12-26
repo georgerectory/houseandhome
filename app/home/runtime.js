@@ -12,6 +12,7 @@ import { RULES } from '../sim/defaults.js';
 import { DAY, MIN } from '../kernel/time.js';
 import { HELD, now as clock } from '../data/now.js';
 import { isActive, known } from '../kernel/capabilities.js';
+import { mode } from '../data/session.js';
 import { servedByHub, setRuleOnHub } from './from-hub.js';
 import { say } from '../ui/kit.js';
 
@@ -22,6 +23,11 @@ export const caught = signal(0);
 export const beat = signal(0);
 export const minute = signal(0);
 export const failed = signal(null);
+
+/** Signed in to a real household, with an invented house on the screen:
+ *  there is none yet, or its computer cannot be reached from here. It
+ *  must say so, and nothing it says may sit beside what is real. */
+export const pretend = computed(() => mode.value === 'live' && !!home.value && (home.value.feed !== 'hub' || !!home.value.example));
 
 const states = new Map(); let timer = 0;
 /** The live state of one device. Reading it subscribes to it alone. */
@@ -76,6 +82,8 @@ document.addEventListener('visibilitychange', () => { const h = home.value; if (
 export const devices = computed(() => home.value?.house.devices ?? []);
 export const ofKind = (...kinds) => devices.value.filter((d) => kinds.includes(d.kind));
 export const roomName = (id) => home.value?.building.rooms.find((r) => r.id === id)?.name ?? (id === 'outside' ? 'Outside' : id ?? '');
+/** Anything in the household's own house that needs a person. */
+export const ourTroubles = () => (pretend.value ? [] : troubles());
 /** Anything that needs a person now, worst first. */
 export function troubles() {
   const h = home.value; if (!h || caught.value < 1) return []; void minute.value; void latest.value; const out = []; if (lost.value) out.push({ id: 'hub', level: 'warn', title: 'The house is not answering', sub: 'This is the last it said.' });

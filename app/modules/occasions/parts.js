@@ -5,7 +5,7 @@ import { Sheet, Section, Schedule, Row, Button, Segmented, Icon, State, say as t
 import { say } from '../../shell/words.js';
 import { add, patch, close, rows } from '../../data/store.js';
 import { person, members } from '../../data/session.js';
-import { gifts, viewer } from '../../data/mine.js';
+import { budgetFor, gifts, viewer } from '../../data/mine.js';
 import { STATES, stateWord, nextState, didWord, got, shops, readIdea, CARD, nextCard } from './help.js';
 
 export const plain = (key) => say.day(key).replace(/ \d{4}$/, '');
@@ -36,7 +36,7 @@ function GiftSheet({ g, onClose }) {
 
 /** What somebody might get, how far on it is, and room for a thought. */
 export function Presents({ person: p, occasion, year }) {
-  const [open, setOpen] = useState(null); const [text, setText] = useState(''); const list = giftsOf(p.id, occasion, year); const shown = list.find((g) => g.id === open); const before = gifts().filter((g) => g.person_id === p.id && !list.includes(g) && (g.state === 'given' || (g.year < year && got(g)))); const spent = list.reduce((a, g) => a + (g.price ?? 0), 0); const budget = p.present_budget;
+  const [open, setOpen] = useState(null); const [text, setText] = useState(''); const list = giftsOf(p.id, occasion, year); const shown = list.find((g) => g.id === open); const before = gifts().filter((g) => g.person_id === p.id && !list.includes(g) && (g.state === 'given' || (g.year < year && got(g)))); const spent = list.reduce((a, g) => a + (g.price ?? 0), 0); const budget = budgetFor(p.id);
   const put = (e) => { e.preventDefault(); const r = readIdea(text); if (!r) return; const mate = p.kind === 'member'; const d = add('gifts', { person_id: p.id, occasion, year, ...r, hidden_from: mate ? p.id : null }); toast(`${r.idea} kept for ${p.name}${mate ? ', and hidden from them' : ''}`, { undo: d.undo }); setText(''); };
   return html`<div class="occasions-presents">
     ${budget && html`<p class="t-s t-2">${spent ? `${cash(spent)} of about ${cash(budget)}` : `About ${cash(budget)} to spend`}</p>`}

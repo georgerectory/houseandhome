@@ -36,7 +36,6 @@ create table if not exists public.home_people (
   trade        boolean not null default false,
   have_back    boolean,
   looks_after  text[] not null default '{}',
-  present_budget numeric(10,2) check (present_budget is null or present_budget >= 0),
   notes        text,
   status       text not null default 'active' check (status in ('active','closed')),
   created_at   timestamptz not null default now(),
@@ -262,8 +261,9 @@ create table if not exists public.home_occasions (
   updated_at   timestamptz not null default now()
 );
 
--- A present can be hidden from the person it is for. The policy below
--- does the hiding, so no list, total, search or download can give it away.
+-- A present is never shown to the person it is for, and can be hidden
+-- from anybody else. The policy in 99_access.sql does the hiding, so no
+-- list, total, search or download can give it away.
 create table if not exists public.home_gifts (
   id           uuid primary key default gen_random_uuid(),
   household_id uuid not null references public.households (id) on delete cascade,
@@ -281,6 +281,19 @@ create table if not exists public.home_gifts (
   updated_at   timestamptz not null default now()
 );
 create index if not exists home_gifts_idx on public.home_gifts (household_id, year, person_id);
+
+-- What is set aside for somebody's presents. Its own table, because a
+-- policy hides rows and never a column: they must not read it.
+create table if not exists public.home_present_budgets (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  person_id    uuid not null references public.home_people (id) on delete cascade,
+  amount       numeric(10,2) not null check (amount >= 0),
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create unique index if not exists home_present_budgets_one on public.home_present_budgets (person_id) where status = 'active';
 
 create table if not exists public.home_cards (
   id           uuid primary key default gen_random_uuid(),
@@ -492,7 +505,7 @@ begin
   values (new.household_id, auth.uid(),
           (select m.person_id from public.household_members m where m.user_id = auth.uid() and m.household_id = new.household_id),
           tg_table_name, new.id, case tg_op when 'INSERT' then 'added' else 'changed' end, gone,
-          tg_table_name in ('home_gifts','home_goals','home_goal_logs'));
+          tg_table_name in ('home_gifts','home_present_budgets','home_goals','home_goal_logs'));
   return new;
 end $$;
 revoke execute on function public.home_log_write() from public, anon, authenticated;
@@ -508,13 +521,13 @@ do $$
 declare t text;
 begin
   foreach t in array array['home_people','home_prices','home_orders','home_basket','home_meals','home_chores','home_chore_logs',
-    'home_occasions','home_gifts','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_inbox',
+    'home_occasions','home_gifts','home_present_budgets','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_inbox',
     'home_devices','home_rules','home_days'] loop
     execute format('drop trigger if exists %I on public.%I', t || '_updated_at', t);
     execute format('create trigger %I before update on public.%I for each row execute function public.set_updated_at()', t || '_updated_at', t);
   end loop;
   foreach t in array array['home_people','home_prices','home_orders','home_basket','home_meals','home_chores','home_chore_logs',
-    'home_occasions','home_gifts','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_inbox',
+    'home_occasions','home_gifts','home_present_budgets','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_inbox',
     'home_devices','home_rules','consumables','recipes','scheduled_events'] loop
     execute format('drop trigger if exists %I on public.%I', t || '_log', t);
     execute format('create trigger %I after insert or update on public.%I for each row execute function public.home_log_write()', t || '_log', t);
@@ -553,6 +566,7 @@ begin
     ('home_chores',        array['assigned_to:home_people']),
     ('home_chore_logs',    array['chore_id:home_chores','done_by:home_people']),
     ('home_gifts',         array['person_id:home_people','bought_by:home_people','hidden_from:home_people']),
+    ('home_present_budgets', array['person_id:home_people']),
     ('home_cards',         array['person_id:home_people']),
     ('home_goals',         array['owner:home_people']),
     ('home_goal_logs',     array['goal_id:home_goals']),
@@ -568,6 +582,28 @@ begin
       r.t || '_same_household', r.t, (select string_agg(quote_literal(x), ',') from unnest(r.refs) x));
   end loop;
 end $$;
+
+-- ---------------------------------------------------------------
+-- Two phones, one list. A page asks this every minute which of its lists
+-- have changed, and reads only those. It runs with the caller's rights,
+-- so a present somebody may not see does not show up as a change. The
+-- twenty seconds cover a change that was being saved during the last look.
+-- ---------------------------------------------------------------
+create or replace function public.home_changed(hh uuid, since timestamptz)
+returns jsonb language plpgsql stable security invoker set search_path = public as $$
+declare t text; hit boolean; out text[] := '{}';
+begin
+  if since is not null then
+    foreach t in array array['home_people','consumables','home_prices','home_basket','home_orders','recipes','home_meals','home_chores','home_chore_logs',
+      'scheduled_events','home_occasions','home_gifts','home_present_budgets','home_cards','home_goals','home_goal_logs','bills','home_logins','home_records','home_inbox'] loop
+      execute format('select exists (select 1 from public.%I where household_id = $1 and updated_at > $2)', t) into hit using hh, since - interval '20 seconds';
+      if hit then out := out || t; end if;
+    end loop;
+  end if;
+  return jsonb_build_object('at', now(), 'tables', to_jsonb(out));
+end $$;
+revoke execute on function public.home_changed(uuid, timestamptz) from public, anon;
+grant execute on function public.home_changed(uuid, timestamptz) to authenticated;
 
 -- ---------------------------------------------------------------
 -- What the app reads where the plain table would say too much: a bill

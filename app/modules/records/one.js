@@ -5,8 +5,8 @@ import { KIND_ICON } from '../../ui/icons.js';
 import { say } from '../../shell/words.js';
 import { go, link } from '../../shell/router.js';
 import { patch, close, today } from '../../data/store.js';
-import { mode } from '../../data/session.js';
-import { home, roomName, stateOf } from '../../home/runtime.js';
+
+import { home, pretend, roomName, stateOf } from '../../home/runtime.js';
 import { open } from '../../home/control.js';
 import { describe } from '../../kernel/capabilities.js';
 import { split, kindOf, left, used, renews, renewal, roomNamed, groupOf, SOON } from './help.js';
@@ -16,7 +16,7 @@ const ICON = { where: 'eye', papers: 'records', cover: 'handbook' };
 export const RecordRow = ({ r }) => { const { name, answer } = split(r.title); const sub = answer ?? (r.ends_on ? `${kindOf(r)} until ${say.date(r.ends_on)}` : r.notes ?? (kindOf(r) === name ? null : kindOf(r))); return html`<${Row} icon=${ICON[groupOf(r)]} title=${name} sub=${sub || null} href=${link('records', r.id)} />`; };
 
 /** The house on the screen, unless it is an invented one and the records are real. */
-const ours = () => (mode.value === 'live' && home.value?.feed === 'simulated' ? null : home.value);
+const ours = () => (pretend.value ? null : home.value);
 const Back = html`<${Button} icon="left" href="#/records">Records<//>`;
 const gone = (table, id, name) => { const d = close(table, id); toast(`${name}: put away`, { undo: d.undo }); go('/records'); };
 const Away = ({ onClick }) => html`<div class="gap-t"><${Button} kind="quiet" icon="bin" onClick=${onClick}>Not needed any more<//></div>`;

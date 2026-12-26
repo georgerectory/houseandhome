@@ -6,7 +6,7 @@
 // read instead, where the plain table would say too much.
 import { now } from './now.js';
 export const TABLES = {
-  people: { table: 'home_people', closed: { status: 'closed' }, numbers: ['present_budget'], cols: ['name', 'initials', 'kind', 'relation', 'birthday', 'phone', 'email', 'address', 'card_list', 'presents', 'present_budget', 'trade', 'have_back', 'looks_after', 'notes', 'status'], defaults: () => ({ kind: 'contact', status: 'active', card_list: false }) },
+  people: { table: 'home_people', closed: { status: 'closed' }, cols: ['name', 'initials', 'kind', 'relation', 'birthday', 'phone', 'email', 'address', 'card_list', 'presents', 'trade', 'have_back', 'looks_after', 'notes', 'status'], defaults: () => ({ kind: 'contact', status: 'active', card_list: false }) },
   products: { table: 'consumables', closed: { status: 'closed' }, numbers: ['typical_price', 'pack_qty', 'stock'], cols: ['name', 'aisle', 'pack_label', 'pack_qty', 'unit', 'typical_price', 'reorder_interval_days', 'last_bought_on', 'shop', 'shop_ref', 'stock', 'keeps_days', 'is_staple', 'status'], defaults: () => ({ status: 'active', aisle: 'Other', shop: 'Supermarket' }) },
   prices: { table: 'home_prices', closed: { status: 'closed' }, numbers: ['price', 'pack_qty'], cols: ['product_id', 'shop', 'price', 'pack_qty', 'pack_label', 'seen_on', 'url', 'status'] },
   basket: { table: 'home_basket', closed: { state: 'dropped' }, times: ['at'], numbers: ['quantity', 'price'], cols: ['product_id', 'label', 'aisle', 'quantity', 'price', 'state', 'until', 'source', 'added_by', 'order_id', 'at'], defaults: () => ({ state: 'wanted', quantity: 1, source: 'asked', at: now() }) },
@@ -18,6 +18,7 @@ export const TABLES = {
   events: { table: 'scheduled_events', from: 'home_events', closed: { status: 'cancelled' }, times: ['starts_at', 'ends_at'], cols: ['title', 'starts_at', 'ends_at', 'all_day', 'kind', 'location', 'people', 'blocks', 'notes', 'status'], defaults: () => ({ kind: 'other', people: [], all_day: false, status: 'planned' }) },
   occasions: { table: 'home_occasions', closed: { status: 'closed' }, cols: ['title', 'month', 'day', 'kind', 'presents', 'cards', 'status'], defaults: () => ({ kind: 'other', status: 'active' }) },
   gifts: { table: 'home_gifts', closed: { status: 'closed' }, numbers: ['price'], cols: ['person_id', 'occasion', 'year', 'idea', 'price', 'url', 'state', 'bought_by', 'hidden_from', 'status'], defaults: () => ({ state: 'idea', status: 'active' }) },
+  budgets: { table: 'home_present_budgets', closed: { status: 'closed' }, numbers: ['amount'], cols: ['person_id', 'amount', 'status'], defaults: () => ({ status: 'active' }) },
   cards: { table: 'home_cards', closed: { status: 'closed' }, cols: ['person_id', 'occasion', 'year', 'state', 'from_them', 'status'], defaults: () => ({ state: 'to_write', status: 'active' }) },
   goals: { table: 'home_goals', closed: { status: 'closed' }, numbers: ['target', 'start_value'], cols: ['owner', 'title', 'kind', 'target', 'unit', 'start_value', 'starts_on', 'year', 'private', 'note', 'sort', 'status'], defaults: () => ({ kind: 'once', target: 1, private: false, status: 'active' }) },
   goal_logs: { table: 'home_goal_logs', closed: { undone: true }, numbers: ['value'], cols: ['goal_id', 'on_date', 'value', 'undone'] },

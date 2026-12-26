@@ -56,7 +56,7 @@ do $$
 declare t text; p record;
 begin
   foreach t in array array['home_people','home_prices','home_orders','home_basket','home_meals','home_chores','home_chore_logs',
-    'home_occasions','home_gifts','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_inbox',
+    'home_occasions','home_gifts','home_present_budgets','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_inbox',
     'home_devices','home_rules','home_days','home_log'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('alter table public.%I force row level security', t);
@@ -109,15 +109,24 @@ create policy home_days_hub_insert on public.home_days for insert to authenticat
 create policy home_days_hub_update on public.home_days for update to authenticated
   using (public.my_role(household_id) = 'hub') with check (public.my_role(household_id) = 'hub');
 
--- PRESENTS. Hidden from somebody means they cannot read it. An account
--- that is not linked to a person sees only what is hidden from nobody.
+-- PRESENTS. Nobody reads one meant for them, or hidden from them. An
+-- account that is not linked to a person sees only what is hidden from
+-- nobody, and no budget.
 create policy home_gifts_read on public.home_gifts for select to authenticated
-  using (public.is_household_member(household_id) and (hidden_from is null or hidden_from <> public.my_person(household_id)));
+  using (public.is_household_member(household_id) and person_id is distinct from public.my_person(household_id) and (hidden_from is null or hidden_from <> public.my_person(household_id)));
 create policy home_gifts_insert on public.home_gifts for insert to authenticated
-  with check (public.my_role(household_id) in ('owner','member') and (hidden_from is null or hidden_from <> public.my_person(household_id)));
+  with check (public.my_role(household_id) in ('owner','member') and person_id is distinct from public.my_person(household_id) and (hidden_from is null or hidden_from <> public.my_person(household_id)));
 create policy home_gifts_update on public.home_gifts for update to authenticated
-  using (public.my_role(household_id) in ('owner','member') and (hidden_from is null or hidden_from <> public.my_person(household_id)))
-  with check (public.my_role(household_id) in ('owner','member') and (hidden_from is null or hidden_from <> public.my_person(household_id)));
+  using (public.my_role(household_id) in ('owner','member') and person_id is distinct from public.my_person(household_id) and (hidden_from is null or hidden_from <> public.my_person(household_id)))
+  with check (public.my_role(household_id) in ('owner','member') and person_id is distinct from public.my_person(household_id) and (hidden_from is null or hidden_from <> public.my_person(household_id)));
+
+create policy home_present_budgets_read on public.home_present_budgets for select to authenticated
+  using (public.is_household_member(household_id) and person_id <> public.my_person(household_id));
+create policy home_present_budgets_insert on public.home_present_budgets for insert to authenticated
+  with check (public.my_role(household_id) in ('owner','member') and person_id <> public.my_person(household_id));
+create policy home_present_budgets_update on public.home_present_budgets for update to authenticated
+  using (public.my_role(household_id) in ('owner','member') and person_id <> public.my_person(household_id))
+  with check (public.my_role(household_id) in ('owner','member') and person_id <> public.my_person(household_id));
 
 -- GOALS. A private one is its owner's alone, and cannot be made anybody
 -- else's from a browser. Its log follows it: the subquery runs under
@@ -148,7 +157,7 @@ do $$
 declare r record;
 begin
   for r in select * from (values
-    ('home_people',        'name, initials, kind, relation, birthday, phone, email, address, card_list, presents, trade, have_back, looks_after, present_budget, notes, status'),
+    ('home_people',        'name, initials, kind, relation, birthday, phone, email, address, card_list, presents, trade, have_back, looks_after, notes, status'),
     ('consumables',        'name, aisle, pack_label, pack_qty, unit, typical_price, reorder_interval_days, last_bought_on, shop, shop_ref, stock, keeps_days, is_staple, status'),
     ('home_prices',        'product_id, shop, price, pack_qty, pack_label, seen_on, url, status'),
     ('home_basket',        'product_id, label, aisle, quantity, price, state, until, source, added_by, order_id, at'),
@@ -160,6 +169,7 @@ begin
     ('scheduled_events',   'title, starts_at, ends_at, all_day, kind, location, people, blocks, notes, status'),
     ('home_occasions',     'title, month, day, kind, presents, cards, status'),
     ('home_gifts',         'person_id, occasion, year, idea, price, url, state, bought_by, hidden_from, status'),
+    ('home_present_budgets', 'person_id, amount, status'),
     ('home_cards',         'person_id, occasion, year, state, from_them, status'),
     ('home_goals',         'owner, title, kind, target, unit, start_value, starts_on, year, private, note, sort, status'),
     ('home_goal_logs',     'goal_id, on_date, value, undone'),

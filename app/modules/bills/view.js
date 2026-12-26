@@ -5,8 +5,8 @@ import { Page, Section, Schedule, Row, Figures, Figure, Button, Empty, State, st
 import { say } from '../../shell/words.js';
 import { rows, today } from '../../data/store.js';
 import { viewer } from '../../data/mine.js';
-import { mode } from '../../data/session.js';
-import { home, minute } from '../../home/runtime.js';
+
+import { home, minute, pretend } from '../../home/runtime.js';
 import { ready } from '../../home/ready.js';
 import { days as energyDays } from '../../domain/energy.js';
 import { savings } from '../../domain/bills.js';
@@ -35,7 +35,7 @@ function Used({ x, tariff }) {
     <details><summary>The working</summary><p>${x.how.join(' ')} ${x.id === 'energy' ? `At ${(tariff.electricity.unit * 100).toFixed(1)}p and ${(tariff.gas.unit * 100).toFixed(1)}p a kWh, with the standing charges.` : `At ${say.pounds(tariff.water.perLitre * 1000, true)} for 1,000 litres, with the standing charge.`} From the last seven full days.</p></details></div>`;
 }
 function Use() {
-  void minute.value; const h = home.value; if (mode.value === 'live' && h?.feed === 'simulated') return html`<${Section} title="Paid against used"><p class="t-2"><${State} is="planned" /> Needs the meters read by the house.</p><//>`;
+  void minute.value; const h = home.value; if (pretend.value) return html`<${Section} title="Paid against used"><p class="t-2"><${State} is="planned" /> Needs the meters read by the house.</p><//>`;
   if (!ready()) return null; const list = against({ bills: rows('bills'), week: energyDays(h.house.history, h.tariff, today(), 8).slice(0, 7), tariff: h.tariff }); if (!list.length) return null;
   return html`<${Section} title="Paid against used" side=${html`<${State} is=${h.feed === 'simulated' || h.example ? 'simulated' : 'live'}>${h.feed === 'simulated' || h.example ? 'Simulated meters' : 'From the meters'}<//>`} note="As a year, from the last week of readings.">${list.map((x) => html`<${Used} key=${x.id} x=${x} tariff=${h.tariff} />`)}<p class="gap-t"><${Button} small icon="energy" href="#/energy">Energy and water<//></p><//>`;
 }

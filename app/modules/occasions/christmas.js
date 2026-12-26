@@ -5,7 +5,7 @@ import { Section, Schedule, Row, Button, Tick, Icon, Sheet, Figures, Figure, Swi
 import { say } from '../../shell/words.js';
 import { setQuery } from '../../shell/router.js';
 import { rows, patch, today } from '../../data/store.js';
-import { gifts, viewer } from '../../data/mine.js';
+import { budgetFor, gifts, viewer } from '../../data/mine.js';
 import { CARD, nextCard, money, posting, season, got, stateWord, didWord } from './help.js';
 import { DateLine, Presents, setCard, giftsOf, cash } from './parts.js';
 
@@ -36,8 +36,8 @@ function LastCards({ year }) {
 }
 
 function Gifts({ year, who, early }) {
-  const people = rows('people').filter((p) => p.status !== 'closed' && !p.trade && p.presents !== false && (viewer() ? p.id !== viewer() : p.kind !== 'member') && (p.kind === 'member' || p.present_budget || giftsOf(p.id, 'christmas', year).length)); const open = people.find((p) => p.id === who); const mineNow = gifts().filter((g) => g.occasion === 'christmas' && g.year === year); const m = money(mineNow); const plan = people.reduce((a, p) => a + (p.present_budget ?? 0), 0);
-  return html`<${Section} title="Presents" side=${early && !mineNow.length ? null : `${people.filter((p) => giftsOf(p.id, 'christmas', year).some(got)).length} of ${people.length} sorted`} note=${early ? 'Note an idea when you hear one.' : null}><${Schedule}>${people.map((p) => { const l = giftsOf(p.id, 'christmas', year); const s = l.reduce((a, g) => a + (g.price ?? 0), 0); return html`<${Row} key=${p.id} lead=${html`<${Icon} name=${l.length && l.every((g) => ['wrapped', 'given'].includes(g.state)) ? 'check' : 'gift'} class=${l.some(got) ? '' : 't-3'} />`} title=${p.name} sub=${l.length ? l.map((g) => `${g.idea}, ${stateWord(g.state).toLowerCase()}`).join('. ') : 'No idea yet'} onOpen=${() => setQuery({ who: p.id, tab: 'christmas' })} end=${(s > 0 || p.present_budget) && html`<span class="row__when">${s ? cash(s) : ''}${p.present_budget ? `${s ? ' of ' : ''}${cash(p.present_budget)}` : ''}</span>`} />`; })}<//>
+  const people = rows('people').filter((p) => p.status !== 'closed' && !p.trade && p.presents !== false && (viewer() ? p.id !== viewer() : p.kind !== 'member') && (p.kind === 'member' || budgetFor(p.id) || giftsOf(p.id, 'christmas', year).length)); const open = people.find((p) => p.id === who); const mineNow = gifts().filter((g) => g.occasion === 'christmas' && g.year === year); const m = money(mineNow); const plan = people.reduce((a, p) => a + (budgetFor(p.id) ?? 0), 0);
+  return html`<${Section} title="Presents" side=${early && !mineNow.length ? null : `${people.filter((p) => giftsOf(p.id, 'christmas', year).some(got)).length} of ${people.length} sorted`} note=${early ? 'Note an idea when you hear one.' : null}><${Schedule}>${people.map((p) => { const l = giftsOf(p.id, 'christmas', year); const set = budgetFor(p.id); const s = l.reduce((a, g) => a + (g.price ?? 0), 0); return html`<${Row} key=${p.id} lead=${html`<${Icon} name=${l.length && l.every((g) => ['wrapped', 'given'].includes(g.state)) ? 'check' : 'gift'} class=${l.some(got) ? '' : 't-3'} />`} title=${p.name} sub=${l.length ? l.map((g) => `${g.idea}, ${stateWord(g.state).toLowerCase()}`).join('. ') : 'No idea yet'} onOpen=${() => setQuery({ who: p.id, tab: 'christmas' })} end=${(s > 0 || set) && html`<span class="row__when">${s ? cash(s) : ''}${set ? `${s ? ' of ' : ''}${cash(set)}` : ''}</span>`} />`; })}<//>
     ${mineNow.length > 0 && html`<${Figures}><${Figure} label="Bought" value=${say.pounds(m.spent)} note=${plan > 0 ? `of about ${say.pounds(plan)} set aside` : null} /><${Figure} label="Still ideas" value=${`about ${say.pounds(m.ideas)}`} note=${m.unpriced ? `${m.unpriced} with no price` : null} /><//>`}
     ${open && html`<${Sheet} title=${`${open.name}, Christmas`} onClose=${() => setQuery({ who: null })}><${Presents} person=${open} occasion="christmas" year=${year} /><//>`}<//>`;
 }

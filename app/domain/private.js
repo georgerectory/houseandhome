@@ -7,10 +7,12 @@ export const giftSeen = (g, who) => (who ? g.hidden_from !== who && g.person_id 
 /** Their own, and the ones that belong to both. Never somebody else's. */
 export const goalSeen = (g, who) => !g.owner || g.owner === who;
 export const giftsFor = (gifts, who) => gifts.filter((g) => open(g) && giftSeen(g, who));
+/** What is set aside for somebody, unless the person looking is them. */
+export const budgetSeen = (b, who, members) => (who ? b.person_id !== who : !members.includes(b.person_id));
 export const goalsFor = (goals, who) => goals.filter((g) => open(g) && goalSeen(g, who));
 /** What one person may carry away. It never says that anything was left out. */
 export function takeaway(all, who) {
   const goals = all.goals.filter((g) => goalSeen(g, who)); const mine = new Set(goals.map((g) => g.id));
-  const people = all.people.map((p) => { const { present_budget: aside, ...rest } = p; return aside !== undefined && (who ? p.id === who : p.kind === 'member') ? rest : p; });
-  return { ...all, people, goals, goal_logs: all.goal_logs.filter((l) => mine.has(l.goal_id)), gifts: all.gifts.filter((g) => giftSeen(g, who)) };
+  const members = all.people.filter((p) => p.kind === 'member').map((p) => p.id);
+  return { ...all, goals, budgets: all.budgets.filter((b) => budgetSeen(b, who, members)), goal_logs: all.goal_logs.filter((l) => mine.has(l.goal_id)), gifts: all.gifts.filter((g) => giftSeen(g, who)) };
 }

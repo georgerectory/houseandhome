@@ -4,8 +4,8 @@ import { Page, Section, Schedule, Row, Seek, Button, Empty, Who, styles } from '
 import { say } from '../../shell/words.js';
 import { link, setQuery } from '../../shell/router.js';
 import { rows, today } from '../../data/store.js';
-import { members, mode } from '../../data/session.js';
-import { home, caught, beat, roomName } from '../../home/runtime.js';
+import { members } from '../../data/session.js';
+import { home, caught, beat, pretend, roomName } from '../../home/runtime.js';
 import { occasions } from '../../domain/dates.js';
 import { findPeople, groupOf, ways, duties, keeperOf } from './help.js';
 import { Person } from './person.js';
@@ -14,7 +14,7 @@ import { ShareOut } from './share.js';
 await styles(import.meta.url);
 /** Where somebody is now. An invented house may not speak for a real person. */
 export function whereIs(p) {
-  void beat.value; const h = home.value; if (!h || caught.value < 1 || (h.feed === 'simulated' && mode.value === 'live')) return null; const all = h.house.people(); const at = all.find((x) => x.id === p.id) ?? all[members.value.indexOf(p)]; if (!at) return null;
+  void beat.value; const h = home.value; if (!h || caught.value < 1 || pretend.value) return null; const all = h.house.people(); const at = all.find((x) => x.id === p.id) ?? all[members.value.indexOf(p)]; if (!at) return null;
   return at.home === null || at.home === undefined ? null : at.home ? (at.room ? `In the ${roomName(at.room).toLowerCase()}` : 'In') : 'Out';
 }
 const birthdayOf = (p) => occasions({ people: [p], today: today() })[0] ?? null;

@@ -43,6 +43,8 @@ insert into home_goals (id, household_id, owner, title, private) values
   ('e0000000-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000001','Alex only',true),
   ('e0000000-0000-0000-0000-000000000002','aaaaaaaa-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000002','Sam, shared',false);
 insert into home_goal_logs (household_id, goal_id, value) values ('aaaaaaaa-0000-0000-0000-000000000001','e0000000-0000-0000-0000-000000000001',1), ('aaaaaaaa-0000-0000-0000-000000000001','e0000000-0000-0000-0000-000000000002',1);
+insert into home_gifts (household_id, person_id, year, idea, price) values ('aaaaaaaa-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000002',2027,'Slippers',500);
+insert into home_present_budgets (household_id, person_id, amount) values ('aaaaaaaa-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000002',150), ('aaaaaaaa-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000003',40);
 insert into home_logins (household_id, service, where_kept) values ('aaaaaaaa-0000-0000-0000-000000000001','Bank','Password manager');
 insert into home_basket (household_id, label) values ('aaaaaaaa-0000-0000-0000-000000000001','Milk');
 
@@ -64,7 +66,8 @@ set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 do $$ begin
   perform count_is('owner sees people', 'select count(*) from home_people', 3);
-  perform count_is('owner sees the hidden present', 'select count(*) from home_gifts', 2);
+  perform count_is('owner sees the hidden present', 'select count(*) from home_gifts', 3);
+  perform count_is('and what is set aside for both', 'select count(*) from home_present_budgets', 2);
   perform count_is('owner sees both goals', 'select count(*) from home_goals', 2);
   perform count_is('bills are this house''s and the household''s', 'select count(*) from home_bills', 2);
   perform want('add to the basket', 'insert into home_basket (household_id, label, added_by) values (''aaaaaaaa-0000-0000-0000-000000000001'',''Bread'',''a0000000-0000-0000-0000-000000000001'')', '1');
@@ -79,13 +82,18 @@ do $$ begin
   perform want('write a rule for the house', 'insert into home_rules (household_id, key, name, body) values (''aaaaaaaa-0000-0000-0000-000000000001'',''x1'',''x'',''{}'')', 'refused');
   perform want('write in the log', 'insert into home_log (household_id, tbl, row_id, action) values (''aaaaaaaa-0000-0000-0000-000000000001'',''x'',gen_random_uuid(),''added'')', 'refused');
   perform count_is('the log has what it said before', 'select count(*) from home_log where tbl = ''home_basket'' and action = ''changed'' and was ->> ''state'' = ''wanted'' and person_id = ''a0000000-0000-0000-0000-000000000001''', 1);
-  perform count_is('the log keeps quiet about presents and goals', 'select count(*) from home_log where tbl in (''home_gifts'',''home_goals'',''home_goal_logs'')', 0);
+  perform count_is('the log keeps quiet about presents and goals', 'select count(*) from home_log where tbl in (''home_gifts'',''home_present_budgets'',''home_goals'',''home_goal_logs'')', 0);
   perform pass('access: an owner runs the everyday, and money, plans, rules and the log are out of reach');
 end $$;
 
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 do $$ begin
   perform count_is('the present hidden from them', 'select count(*) from home_gifts where idea = ''Pottery course''', 0);
+  perform count_is('one meant for them that nobody hid', 'select count(*) from home_gifts where idea = ''Slippers''', 0);
+  perform count_is('what is set aside for them', 'select count(*) from home_present_budgets where amount = 150', 0);
+  perform want('find that by changing it', 'update home_present_budgets set status = ''closed'' where amount > 100', '0');
+  perform want('set one for themselves', 'insert into home_present_budgets (household_id, person_id, amount) values (''aaaaaaaa-0000-0000-0000-000000000001'',''a0000000-0000-0000-0000-000000000002'',5)', 'refused');
+  if (home_changed('aaaaaaaa-0000-0000-0000-000000000001', now() - interval '1 hour') -> 'tables') ? 'home_gifts' is not true then perform fail('changes', 'the one present they may see did not count'); end if;
   perform count_is('the money it would add', 'select coalesce(sum(price),0)::bigint from home_gifts', 32);
   perform want('find it by changing it', 'update home_gifts set state = ''bought'' where price > 50', '0');
   perform count_is('someone else''s private goal', 'select count(*) from home_goals where private', 0);
@@ -100,7 +108,8 @@ end $$;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
 do $$ begin
   perform count_is('a viewer reads bills', 'select count(*) from home_bills', 2);
-  perform count_is('an unlinked account sees nothing hidden from anybody', 'select count(*) from home_gifts', 1);
+  perform count_is('an unlinked account sees nothing hidden from anybody', 'select count(*) from home_gifts where hidden_from is not null', 0);
+  perform count_is('nor any budget', 'select count(*) from home_present_budgets', 0);
   perform want('a viewer adds nothing', 'insert into home_basket (household_id, label) values (''aaaaaaaa-0000-0000-0000-000000000001'',''Cake'')', 'refused');
   perform want('a viewer changes nothing', 'update home_basket set state = ''dropped''', '0');
   perform pass('access: a viewer looks and changes nothing');
@@ -108,7 +117,7 @@ end $$;
 
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d';
 do $$ declare t text; begin
-  foreach t in array array['bills','home_bills','work_items','properties','pots','ra_variables','home_gifts','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_log','home_inbox','households'] loop
+  foreach t in array array['bills','home_bills','work_items','properties','pots','ra_variables','home_gifts','home_present_budgets','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_log','home_inbox','households'] loop
     perform count_is('a wall panel and ' || t, 'select count(*) from ' || t, 0);
   end loop;
   perform count_is('a wall panel sees who lives here, not the address book', 'select count(*) from home_people', 2);
@@ -123,6 +132,7 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000e';
 do $$ begin
   perform count_is('the hub sees no bills', 'select count(*) from bills', 0);
   perform want('the hub adds a day''s meter totals', 'insert into home_days (household_id, property_id, on_date, electricity_kwh) values (''aaaaaaaa-0000-0000-0000-000000000001'',''d0000000-0000-0000-0000-000000000001'',''2027-01-14'',7.2)', '1');
+  if home_changed('aaaaaaaa-0000-0000-0000-000000000001', now() - interval '1 hour') -> 'tables' ?| array['bills','home_gifts','home_goals','home_present_budgets'] then perform fail('changes', 'told the hub about money or presents'); end if;
   perform want('the hub ticks nobody''s jobs', 'insert into home_chore_logs (household_id, chore_id) values (''aaaaaaaa-0000-0000-0000-000000000001'',''c0000000-0000-0000-0000-000000000001'')', 'refused');
   perform pass('access: the hub adds meter totals and reads the register, and nothing else');
 end $$;

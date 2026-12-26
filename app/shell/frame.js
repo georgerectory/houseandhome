@@ -8,7 +8,7 @@ import { Finder, finding } from './find.js';
 import { theme, setTheme } from './theme.js';
 import { mode, trouble, members } from '../data/session.js';
 import { now } from '../data/now.js';
-import { home, beat, caught, failed, ofKind, stateOf, troubles } from '../home/runtime.js';
+import { home, beat, caught, failed, ofKind, stateOf, ourTroubles, pretend } from '../home/runtime.js';
 import { opened } from '../home/control.js';
 import { DeviceSheet } from '../home/device-sheet.js';
 import { HubDoor } from '../home/hub-door.js';
@@ -16,19 +16,19 @@ import { known } from '../kernel/capabilities.js';
 import { says } from '../home/ready.js';
 
 const Clock = () => { void beat.value; const h = home.value; const t = h ? h.sim.time() : now(); return html`<time><b>${say.clock(caught.value < 1 ? now() : t)}</b></time>`; };
-function Weather() { void beat.value; const h = home.value; if (!h || caught.value < 1) return null; const w = h.sim.weather(); if (!w) return null; return html`<div class="block__cell"><${Icon} name=${w.rain > 0.1 ? 'rain' : w.cloud > 0.6 ? 'cloud' : w.altitude < 0 ? 'moon' : 'sun'} /><span><b>${Math.round(w.temp)}\u00b0</b><span class="sr"> outside</span></span></div>`; }
-function Power() { const m = ofKind('elec_meter')[0]; const s = m && stateOf(m.id); return says(m, 'watts') && caught.value >= 1 ? html`<a class="block__cell block__cell--wide" href="#/energy"><${Icon} name="energy" class="t-power" /><b>${say.watts(s.watts)}</b></a>` : null; }
+function Weather() { void beat.value; const h = home.value; if (!h || caught.value < 1 || pretend.value) return null; const w = h.sim.weather(); if (!w) return null; return html`<div class="block__cell"><${Icon} name=${w.rain > 0.1 ? 'rain' : w.cloud > 0.6 ? 'cloud' : w.altitude < 0 ? 'moon' : 'sun'} /><span><b>${Math.round(w.temp)}\u00b0</b><span class="sr"> outside</span></span></div>`; }
+function Power() { const m = ofKind('elec_meter')[0]; const s = m && stateOf(m.id); return says(m, 'watts') && caught.value >= 1 && !pretend.value ? html`<a class="block__cell block__cell--wide" href="#/energy"><${Icon} name="energy" class="t-power" /><b>${say.watts(s.watts)}</b></a>` : null; }
 // An invented house may not speak for real people, and somebody whose
 // phone has never said where it is is left off rather than shown as out.
-function Folk() { void beat.value; const h = home.value; if (!h || caught.value < 1 || (h.feed === 'simulated' && mode.value === 'live')) return null; const at = h.house.people(); const list = members.value.map((p, i) => ({ p, is: at.find((x) => x.id === p.id) ?? at[i] })).filter((x) => known(x.is?.home)); return list.length > 0 && html`<a class="block__cell block__cell--wide" href="#/people" aria-label="Who is in">${list.map(({ p, is }) => html`<${Who} key=${p.id} person=${p} away=${!is.home} />`)}</a>`; }
+function Folk() { void beat.value; const h = home.value; if (!h || caught.value < 1 || pretend.value) return null; const at = h.house.people(); const list = members.value.map((p, i) => ({ p, is: at.find((x) => x.id === p.id) ?? at[i] })).filter((x) => known(x.is?.home)); return list.length > 0 && html`<a class="block__cell block__cell--wide" href="#/people" aria-label="Who is in">${list.map(({ p, is }) => html`<${Who} key=${p.id} person=${p} away=${!is.home} />`)}</a>`; }
 
 function Block() {
-  return html`<header class="block"><a class="block__cell block__cell--name" href="#/">House & Home</a>${mode.value === 'example' && html`<a class="block__cell" href="#/system"><${State} is="simulated">Example<//></a>`}<span class="block__fill"></span><${Folk} /><${Power} /><${Weather} /><div class="block__cell"><${Clock} /></div>
+  return html`<header class="block"><a class="block__cell block__cell--name" href="#/">House & Home</a>${(mode.value === 'example' || pretend.value) && html`<a class="block__cell" href="#/system"><${State} is="simulated">${pretend.value ? 'Example house' : 'Example'}<//></a>`}<span class="block__fill"></span><${Folk} /><${Power} /><${Weather} /><div class="block__cell"><${Clock} /></div>
     <div class="block__cell block__cell--act block__cell--wide"><${Button} kind="quiet" icon="search" label="Find or add" onClick=${() => { finding.value = true; }} /></div>
     <div class="block__cell block__cell--act block__cell--wide"><${Button} kind="quiet" icon=${theme.value === 'light' ? 'moon' : 'sun'} label=${theme.value === 'light' ? 'Dark' : 'Light'} onClick=${() => setTheme(theme.value === 'light' ? 'dark' : 'light')} /></div></header>`;
 }
 function Places() {
-  const at = placeOf(route.value.id); const n = caught.value >= 1 ? troubles().filter((t) => t.level !== 'info').length : 0;
+  const at = placeOf(route.value.id); const n = caught.value >= 1 ? ourTroubles().filter((t) => t.level !== 'info').length : 0;
   return html`<nav class="places" aria-label="Places"><ul class="places__list">${PLACES.map((p) => html`<li key=${p.id}><a class="places__link" href=${p.id === 'today' ? '#/' : `#/${p.id}`} aria-current=${route.value.id === p.id ? 'page' : at === p.id ? 'true' : null}><${Icon} name=${p.icon} /><span>${p.title}</span>${p.id === 'today' && n > 0 && html`<span class="places__count"><span class="sr">Needs attention: </span>${n}</span>`}</a>
     ${p.id !== 'today' && html`<ul class="places__subs">${MODULES.filter((m) => m.place === p.id).map((m) => html`<li key=${m.id}><a class="places__sub" href=${`#/${m.id}`} aria-current=${route.value.id === m.id ? 'page' : null}>${m.title}</a></li>`)}</ul>`}</li>`)}
     <li class="places__find"><button type="button" class="places__link" onClick=${() => { finding.value = true; }}><${Icon} name="search" /><span>Find or add</span></button></li></ul></nav>`;
@@ -48,5 +48,5 @@ const Lost = () => html`<div class="page__head"><h1 tabindex="-1">Nothing here</
 export const overlay = signal(null);
 export function Frame() {
   useEffect(() => { const k = (e) => { if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.preventDefault(); finding.value = true; } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
-  return html`<a class="skip" href="#main" onClick=${(e) => { e.preventDefault(); document.getElementById('main').focus(); }}>Skip to the page</a><div class="app"><${Block} /><${Places} /><main class="app__main" id="main" tabindex="-1">${trouble.value && mode.value === 'live' && html`<${Note} kind="warn" title="Some lists are missing">${trouble.value}<//>`}${failed.value && html`<${Note} kind="warn" title="The house could not be drawn">${failed.value}<//>`}<${View} /></main></div>${finding.value && html`<${Finder} />`}${opened.value && html`<${DeviceSheet} id=${opened.value} key=${opened.value} />`}<${HubDoor} /><${Toasts} />`;
+  return html`<a class="skip" href="#main" onClick=${(e) => { e.preventDefault(); document.getElementById('main').focus(); }}>Skip to the page</a><div class="app"><${Block} /><${Places} /><main class="app__main" id="main" tabindex="-1">${trouble.value && mode.value === 'live' && html`<${Note} kind="warn" title="Some lists are missing">${trouble.value}<//>`}${failed.value && html`<${Note} kind="warn" title="The house could not be drawn">${failed.value}<//>`}${pretend.value && (placeOf(route.value.id) === 'house' || route.value.id === 'chores') && html`<p class="pretend"><${State} is="simulated">Example house<//><span>${route.value.id === 'chores' ? 'Your own jobs, on a route round an example house.' : 'Nothing here is real. Yours takes its place once its own computer is connected.'}</span></p>`}<${View} /></main></div>${finding.value && html`<${Finder} />`}${opened.value && html`<${DeviceSheet} id=${opened.value} key=${opened.value} />`}<${HubDoor} /><${Toasts} />`;
 }

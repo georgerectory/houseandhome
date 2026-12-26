@@ -23,7 +23,8 @@ export const GATES = [
   ['unit', 'The logic, and the home server', [[...NODE, '--test', 'tests/unit/*.test.mjs']]],
   ['geometry', 'Every drawing is a building', [[...NODE, 'tools/check-geometry.mjs']]],
   ['database', 'The schema, who can see what, and both engines agreeing', [['bash', 'tools/run-sql-tests.sh'], [...NODE, 'tools/parity-check.mjs']], { needs: () => pgbin, why: 'there is no Postgres on this machine' }],
-  ['app', 'Every screen, five sizes, both themes', [[...NODE, 'tools/check-app.mjs']]],
+  ['app', 'Every screen, five sizes, both themes', [[...NODE, 'tools/check-app.mjs', 'looks']]],
+  ['use', 'What a thumb does, every form, and where every link goes', [[...NODE, 'tools/check-app.mjs', 'hand', 'forms', 'joined']]],
   ['hub', 'The home server, in a browser', [[...NODE, 'tools/check-hub.mjs']]],
   ['offline', 'The website as published, with no connection', [[...NODE, 'tools/check-offline.mjs']]],
   ['road', 'The house-finding sums, on private figures', [[...NODE, 'tools/road-ahead-checksums.mjs']], { needs: () => existsSync('data/road-ahead/kit-extract.json'), why: 'the private figures are not on this machine; the invented ones ran in unit' }],
@@ -37,8 +38,8 @@ async function gate([id, what, steps, { needs, why } = {}]) {
   for (const s of steps) { const r = await run(s); out += r.out; if (r.code) { failed.push(id); console.log(`FAIL  ${id.padEnd(9)} ${what} (${secs(t)})\n${(/^(not ok|\s+not ok|FAIL|  NO  |  !!  )/m.test(out) ? out.split('\n').filter((l, i, a) => /^\s*(not ok|FAIL|NO  |!!  |error:|expected:|actual:|\+ |- )/.test(l) || /^\s*(not ok|FAIL)/.test(a[i - 1] ?? '')) : out.split('\n').slice(-40)).slice(0, 80).map((l) => `      ${l}`).join('\n')}`); return; } }
   console.log(`ok    ${id.padEnd(9)} ${what} (${secs(t)})`);
 }
-// The two browser checks keep each other company; everything else is
-// light enough to run beside them.
-const light = list.filter((g) => !['app', 'hub', 'offline'].includes(g[0])); const heavy = list.filter((g) => ['app', 'hub', 'offline'].includes(g[0]));
+// The browser checks take turns; everything else is light enough to run
+// beside them.
+const BROWSER = ['app', 'use', 'hub', 'offline']; const light = list.filter((g) => !BROWSER.includes(g[0])); const heavy = list.filter((g) => BROWSER.includes(g[0]));
 try { await Promise.all([...light.map(gate), (async () => { for (const g of heavy) await gate(g); })()]); } finally { if (existsSync(join(own, 'pg', 'postmaster.pid'))) { const stop = `${pgbin}/pg_ctl -D ${pg.PGDIR} -m immediate stop`; await run(process.getuid?.() === 0 ? ['su', 'postgres', '-c', stop] : ['bash', '-c', stop]); } rmSync(own, { recursive: true, force: true }); }
 console.log(failed.length ? `\n${failed.length} failed: ${failed.join(', ')}` : `\nAll good (${secs(t0)})`); process.exit(failed.length ? 1 : 0);

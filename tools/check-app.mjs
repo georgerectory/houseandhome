@@ -3,7 +3,9 @@
 //
 //   node tools/check-app.mjs            the lot, about a minute
 //   node tools/check-app.mjs bills      one screen
+//   node tools/check-app.mjs looks      every screen looked at, and nothing pressed
 //   node tools/check-app.mjs hand       only what a thumb does
+//   node tools/check-app.mjs forms      only every form, filled in and kept
 //   node tools/check-app.mjs joined     only what leads where, and what follows what
 //
 // It fails on: anything written to the console as an error, a page
@@ -76,7 +78,7 @@ async function sweep(touch, theme) {
 /** Text at twice the size, on a phone: nothing runs off the side, and no
  *  line is squeezed to a word of one letter. */
 async function large() {
-  const s = await open(LARGE, 'light'); await s.p.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await s.p.waitForTimeout(100); await s.p.evaluate(() => dispatchEvent(new Event('resize')));
+  const s = await open(LARGE, 'light'); await s.p.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await s.p.waitForSelector('html[data-large]', { timeout: PATIENCE }).catch(() => bad('large text', 'the app never noticed the text had grown'));
   for (const id of routes) {
     const where = `${id} large text`; s.at(where); await s.p.evaluate((h) => { location.hash = h; }, `#/${id}`); await s.p.waitForSelector(`.app__main:not(:has([aria-busy=true])) [data-screen="${id}"] h1`, { timeout: PATIENCE }).catch(() => bad(where, 'never finished opening')); await s.p.waitForTimeout(100);
     for (const w of await s.p.evaluate(() => { const out = []; if (document.documentElement.scrollWidth > innerWidth + 1) out.push('wider than the screen at twice the text'); const thin = [...document.querySelectorAll('.app__main :is(.row__title, .row__sub)')].find((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.width < 80 && r.height > 140; }); if (thin) out.push(`squeezed at twice the text: ${thin.textContent.slice(0, 30)}`); return out; })) bad(where, w); looks += 1;
@@ -151,7 +153,7 @@ async function follow() {
   if (queue.length) console.log(`     ${queue.length} links not reached in the time`); joined = `, ${tried} links followed`;
 }
 const first = await lane.run({}, () => open(SCREENS[0], 'dark')); const all = await first.p.evaluate(async () => { const r = await import('/app/shell/registry.js'); return [...r.PLACES, ...r.MODULES, r.SYSTEM].map((x) => x.id); }); await first.close();
-const built = (id) => existsSync(join(process.env.ROOT ?? fileURLToPath(new URL('..', import.meta.url)), `app/modules/${id}/view.js`)); routes = all.filter((id) => (!only.length || only.includes(id)) && built(id)); for (const id of all.filter((x) => !built(x))) bad(id, 'on the menu, and there is no screen for it');
+const built = (id) => existsSync(join(process.env.ROOT ?? fileURLToPath(new URL('..', import.meta.url)), `app/modules/${id}/view.js`)); routes = all.filter((id) => (!only.length || only.includes('looks') || only.includes(id)) && built(id)); for (const id of all.filter((x) => !built(x))) bad(id, 'on the menu, and there is no screen for it');
 const jobs = !routes.length ? [] : [large, ...[true, false].flatMap((touch) => ['dark', 'light'].map((t) => () => sweep(touch, t)))]; if (!only.length || only.includes('hand')) jobs.unshift(thumb); if (!only.length || only.includes('forms')) jobs.unshift(forms); if (!only.length || only.includes('joined')) jobs.unshift(together, follow); const lanes = Array.from({ length: Math.max(2, Math.min(4, +(process.env.LANES ?? 4))) }, async () => { for (let j = jobs.shift(); j; j = jobs.shift()) await lane.run({ at: 'opening' }, () => j().catch((e) => bad(`the check itself, ${lane.getStore().at}`, e.message.split('\n').slice(0, 3).join(' ')))); }); await Promise.all(lanes); await b.close(); web.close();
 for (const [what, where] of wrong) console.log(`FAIL ${what}\n     ${[...where].slice(0, 4).join(', ')}${where.size > 4 ? ` and ${where.size - 4} more` : ''}`); 
 console.log(`\nApp: ${looks} looks at ${routes.length} screens${joined} in ${Math.round((Date.now() - t0) / 1000)} s, ${wrong.size ? `${wrong.size} things wrong` : 'nothing wrong'}`); process.exit(wrong.size ? 1 : 0);

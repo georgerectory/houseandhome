@@ -1,0 +1,16 @@
+/* reading.css - a page of text, wherever it came from. */
+mark { background: var(--lamp); color: var(--lamp-ink); }
+.reading { display: grid; gap: var(--s4); font-size: 1.0625rem; line-height: 1.6; }
+.reading p, .reading li { max-width: 62ch; } .reading h3 { margin-block: var(--s3) calc(-1 * var(--s2)); font-size: var(--size-l); font-weight: 620; }
+.reading ul, .reading ol { display: grid; gap: var(--s2); padding-inline-start: 1.1rem; } .reading ul { list-style: square; } .reading ol { padding-inline-start: 1.6rem; }
+.reading-table { width: 100%; border-collapse: collapse; border-block-start: 1px solid var(--rule-strong); font-size: var(--size-m); line-height: 1.4; }
+.reading-table th, .reading-table td { padding: var(--s2) var(--s4) var(--s2) 0; text-align: start; vertical-align: top; }
+.reading-table tr { border-block-end: 1px solid var(--rule); } .reading-table thead th { font-size: var(--size-s); font-weight: 500; color: var(--ink-2); } .reading-table tbody th { font-weight: 580; }
+.reading-table--figures :is(th, td):not(:first-child) { text-align: end; padding-inline-end: 0; padding-inline-start: var(--s2); white-space: nowrap; }
+/* Words in columns do not fit a hand: each row stands on its own. */
+.reading-table:not(.reading-table--figures) :is(tbody, tr, th, td) { display: block; } .reading-table:not(.reading-table--figures) thead { position: absolute; clip-path: inset(50%); }
+.reading-table:not(.reading-table--figures) tr { padding-block: var(--s3); } .reading-table:not(.reading-table--figures) tbody :is(th, td) { padding: 0; } .reading-table:not(.reading-table--figures) td { color: var(--ink-2); } .reading-table:not(.reading-table--figures) td::before { content: attr(data-head) ': '; } .reading-table:not(.reading-table--figures) td:empty { display: none; }
+@media (min-width: 900px), print {
+  .reading-table:not(.reading-table--figures) { display: table; } .reading-table:not(.reading-table--figures) thead { position: static; clip-path: none; } .reading-table:not(.reading-table--figures) tbody { display: table-row-group; }
+  .reading-table:not(.reading-table--figures) tr { display: table-row; } .reading-table:not(.reading-table--figures) :is(th, td, td:empty) { display: table-cell; } .reading-table:not(.reading-table--figures) td::before { content: none; } .reading-table:not(.reading-table--figures) tbody :is(th, td) { padding: var(--s2) var(--s4) var(--s2) 0; }
+}

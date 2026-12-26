@@ -6,6 +6,7 @@ create or replace function pass(t text) returns void language plpgsql as $$
 begin raise notice 'PASS %', t; end $$;
 create or replace function fail(t text, d text) returns void language plpgsql as $$
 begin raise exception 'FAIL % : %', t, d; end $$;
+grant execute on function pass(text), fail(text, text) to authenticated;
 
 -- Money over time. The whole point of this file is that nothing in the
 -- schema had a month before it, so these test the two things that makes

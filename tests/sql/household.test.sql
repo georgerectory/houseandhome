@@ -53,7 +53,7 @@ do $$ begin
   -- can be written by a browser except the ones named in 99_access.sql.
   perform count_is('RLS on everything', 'select count(*) from pg_class c where relnamespace = ''public''::regnamespace and relkind in (''r'',''p'') and not (relrowsecurity and relforcerowsecurity)', 0);
   perform count_is('anon holds nothing', 'select count(*) from information_schema.table_privileges where table_schema = ''public'' and grantee = ''anon''', 0);
-  perform count_is('anon runs nothing with an owner''s rights', 'select count(*) from pg_proc where pronamespace = ''public''::regnamespace and prosecdef and has_function_privilege(''anon'', oid, ''execute'')', 0);
+  perform count_is('anon runs nothing at all', 'select count(*) from pg_proc where pronamespace = ''public''::regnamespace and has_function_privilege(''anon'', oid, ''execute'') and proname not in (''try'',''want'',''count_is'')', 0);
   perform count_is('two functions run with an owner''s rights for a member', 'select count(*) from pg_proc where pronamespace = ''public''::regnamespace and prosecdef and has_function_privilege(''authenticated'', oid, ''execute'')', 2);
   perform count_is('whole-table writes', 'select count(*) from information_schema.table_privileges where table_schema = ''public'' and grantee = ''authenticated'' and privilege_type <> ''SELECT''', 0);
   perform count_is('tables a browser can write', 'select count(distinct table_name) from information_schema.column_privileges where table_schema = ''public'' and grantee = ''authenticated'' and privilege_type in (''INSERT'',''UPDATE'') and table_name not like ''home\_%'' and table_name not in (''consumables'',''recipes'',''scheduled_events'',''user_profiles'')', 0);

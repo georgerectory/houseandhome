@@ -6,6 +6,7 @@ create or replace function pass(t text) returns void language plpgsql as $$
 begin raise notice 'PASS %', t; end $$;
 create or replace function fail(t text, d text) returns void language plpgsql as $$
 begin raise exception 'FAIL % : %', t, d; end $$;
+grant execute on function pass(text), fail(text, text) to authenticated;
 
 -- The stockpile exists to answer one question over two years: how many
 -- of the thing do we have, against how many we need. Everything below

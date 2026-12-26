@@ -8,7 +8,7 @@ import { link } from '../../shell/router.js';
 import { MONTHS } from '../../shell/words.js';
 import { today } from '../../data/store.js';
 import { mode } from '../../data/session.js';
-import { viewer } from '../../data/mine.js';
+import { shared } from '../../data/mine.js';
 import { loadPlans, usePlans } from '../../data/plans.js';
 import { variable } from '../../engine/cash-plan.js';
 import { offerInputs, offerPlan } from '../../engine/offer.js';
@@ -75,7 +75,7 @@ function Offer({ d, road }) {
 }
 
 function Paper({ d, ctx, drawn, road }) {
-  const own = workedOut(d); const cash = !!viewer(); const mine = road.data && own && forThisHouse(road.data, d) ? road.data : null; const known = mine && variable(mine.variables, 'offer.property_ref');
+  const own = workedOut(d); const cash = !shared(); const mine = road.data && own && forThisHouse(road.data, d) ? road.data : null; const known = mine && variable(mine.variables, 'offer.property_ref');
   return html`<div class="projects-doc"><p class="t-2">${mode.value !== 'live' ? 'An example: every word and figure is invented. ' : ''}As it stood on ${+today().slice(8)} ${month(today())}. A figure nobody has confirmed says so.</p>
     ${road.error && html`<${Note} kind="alarm" title="Could not read the money figures" act=${html`<${Button} onClick=${() => loadPlans('road', { again: true })}>Try again<//>`}>${road.error}<//>`}
     ${cash && known && html`<${Buying} road=${mine} />`}<${Condition} d=${d} road=${cash ? mine : null} /><${Floors} d=${d} drawn=${drawn} /><${Work} d=${d} ctx=${ctx} />

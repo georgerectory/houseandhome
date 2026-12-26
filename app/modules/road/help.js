@@ -29,19 +29,22 @@ export const short = (name) => String(name).split(',')[0];
 export const month = (ym) => (ym ? monthName(Array.isArray(ym) ? ym : parseYm(ym)).replace(/^(\w{3})\w*/, '$1') : 'Not known');
 
 /** Everything the screen draws from, under the what-ifs in the address.
- *  With a figure missing the houses still show; only the sums do not. */
+ *  With a figure missing the houses still show; only the sums that need
+ *  it do not. */
 export function workOut(data, query = {}) {
   const fallback = defaultScenario(data.scenarios); const known = { scenarios: data.scenarios.map((s) => s.key), listings: data.register.map((r) => r.code), fallback };
   const state = readState(new URLSearchParams(query), known); const base = resolve(data, fallback); const current = currentValues(data, state.scenario);
   const changes = CONTROLS.filter((c) => has(state.values[c.id]) && showValue(c, state.values[c.id]) !== showValue(c, current[c.id])).map((c) => ({ control: c, was: current[c.id], now: state.values[c.id] }));
-  const asked = state.scenario !== fallback || changes.length > 0; const ctx = asked ? resolve(data, state.scenario, state.values) : base; const missing = [...new Set([...base.missing, ...ctx.missing])];
+  const asked = state.scenario !== fallback || changes.length > 0; const ctx = asked ? resolve(data, state.scenario, state.values) : base; const missing = [...new Set([...base.missing, ...ctx.missing])]; const roadsMissing = [...new Set([...base.roadsMissing, ...ctx.roadsMissing])];
   // A rule whose figure is not written down cannot be broken.
   const fair = (c) => (has(c.value) ? c : { ...c, pass: null });
   const rows = missing.length ? data.register.map((row) => ({ row, L: null, now: null, moved: [], drift: [], fit: null, rules: [] })) : registerRows(data.register, ctx, data.rules, base).map((x) => ({ ...x, rules: x.rules.map(fair) }));
   let runs; let heads; let plain;
-  return { data, state, base, ctx, current, changes, asked, missing, rows, labels: Object.fromEntries(data.variables.map((v) => [v.key, v])), of: (code) => rows.find((x) => x.row.code === code) ?? null,
-    runs: () => (runs ??= missing.length ? [] : runAll(ctx)), heads: () => (heads ??= missing.length ? [] : compare(data, state.values)), plainRuns: () => (plain ??= base.missing.length ? [] : runAll(base)) };
+  return { data, state, base, ctx, current, changes, asked, missing, roadsMissing, rows, labels: Object.fromEntries(data.variables.map((v) => [v.key, v])), of: (code) => rows.find((x) => x.row.code === code) ?? null,
+    runs: () => (runs ??= roadsMissing.length ? [] : runAll(ctx)), heads: () => (heads ??= roadsMissing.length ? [] : compare(data, state.values)), plainRuns: () => (plain ??= base.roadsMissing.length ? [] : runAll(base)) };
 }
+/** What a figure is, from the engine's own line naming one it lacks. */
+export const lacks = (list) => list.map((m) => /\((.+?)\.?\)$/.exec(m)?.[1] ?? m);
 /** The what-ifs alone, to carry from one page of this screen to another. */
 export const whatIfs = (query) => { const q = new URLSearchParams(); for (const key of ['s', ...CONTROLS.map((c) => c.id)]) if (has(query[key])) q.set(key, query[key]); return q.toString(); };
 export const noWhatIfs = () => Object.fromEntries(['s', ...CONTROLS.map((c) => c.id)].map((key) => [key, null]));

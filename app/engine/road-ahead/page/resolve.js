@@ -113,6 +113,7 @@ export function resolve(data, scenarioKey, values = {}) {
     key: sc.key, row: sc, P, help, scenario, whatIf,
     V: appraisalSettings(P, { works_factor: worksFactor ?? undefined, help: sc.help !== false }),
     roads: withStageWhatIfs(data.roads, values),
-    missing: [...new Set([...problems(P, 'roads'), ...problems(P, 'appraisal')])],
+    // Apart, because a figure only the roads need says nothing about a house.
+    missing: problems(P, 'appraisal'), roadsMissing: problems(P, 'roads'),
   };
 }

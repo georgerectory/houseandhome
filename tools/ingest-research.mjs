@@ -402,8 +402,12 @@ on conflict do nothing;`);
   }
 
   const METRICS = ['sales_count', 'median_price', 'mean_price', 'median_price_m2', 'median_days_on_market', 'rent_monthly', 'hpi_index', 'avg_price', 'price_change'];
+  // price_change is kept in percent. num() reads "-4%" as -0.04, and some
+  // replies send the fraction itself: beside a -4 either would read as no
+  // change at all.
+  const inPercent = (m) => (m.metric === 'price_change' && m.val != null && (/%/.test(String(m.value)) || Math.abs(m.val) < 0.5) ? { ...m, val: Math.round(m.val * 1e4) / 100 } : m);
   const placeKind = (p) => (/^[A-Z]{1,2}\d{1,2}[A-Z]? \d$/i.test(p) ? 'postcode_sector' : /^[A-Z]{1,2}\d{1,2}[A-Z]?$/i.test(p) ? 'postcode_district' : 'village');
-  const stats = csv(b.MARKET_STATS ?? '').map((m) => ({ ...m, metric: slug(m.metric), val: num(m.value) }))
+  const stats = csv(b.MARKET_STATS ?? '').map((m) => ({ ...m, metric: slug(m.metric), val: num(m.value) })).map(inPercent)
     .filter((m) => m.place && METRICS.includes(m.metric) && m.val != null && m.period)
     .map((m) => {
       const lab = label(m.label);

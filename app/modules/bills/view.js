@@ -4,7 +4,7 @@ import { html, useState } from '../../vendor/ui.js';
 import { Page, Section, Schedule, Row, Figures, Figure, Button, Empty, State, styles } from '../../ui/kit.js';
 import { say } from '../../shell/words.js';
 import { rows, today } from '../../data/store.js';
-import { viewer } from '../../data/mine.js';
+import { shared } from '../../data/mine.js';
 
 import { home, minute, pretend } from '../../home/runtime.js';
 import { ready } from '../../home/ready.js';
@@ -42,7 +42,7 @@ function Use() {
 
 export default function Bills() {
   const [all, setAll] = useState(false); const bills = rows('bills'); const t = today();
-  if (!viewer()) return html`<${Page} title="Bills"><${Empty}>Money is not shown on a shared screen.<//><//>`;
+  if (shared()) return html`<${Page} title="Bills"><${Empty}>Money is not shown on a shared screen.<//><//>`;
   if (!bills.length) return html`<${Page} title="Bills"><${Empty}>No bills are recorded yet.<//><//>`;
   const s = splitTotals(bills); const m = month(bills, t); const ideas = savings({ bills, today: t }); const sums = byMonth(bills); const bill = (x) => bills.find((b) => x.id.endsWith(b.id)); const n = (k) => `${k} ${k === 1 ? 'bill' : 'bills'}`; const later = bills.filter((b) => b.is_active !== false && b.deal_ends_on && b.deal_ends_on >= t && !ideas.some((i) => i.id === `end-${b.id}`)).sort((a, b) => (a.deal_ends_on < b.deal_ends_on ? -1 : 1));
   return html`<${Page} title="Bills"><${Figures} across=${2}>

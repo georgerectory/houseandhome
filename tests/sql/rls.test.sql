@@ -6,6 +6,7 @@ create or replace function pass(t text) returns void language plpgsql as $$
 begin raise notice 'PASS %', t; end $$;
 create or replace function fail(t text, d text) returns void language plpgsql as $$
 begin raise exception 'FAIL % : %', t, d; end $$;
+grant execute on function pass(text), fail(text, text) to authenticated;
 
 -- Two households, two users. The test is simply: can user B see or
 -- touch anything of household A's? The answer must be no, on every

@@ -6,23 +6,20 @@ import { go, link, setQuery } from '../../shell/router.js';
 import * as prefs from '../../data/prefs.js';
 import { HousePage, howSureLong, plural } from '../../home/plans/which-house.js';
 import { isTrusted } from '../../engine/format.js';
-import { SYSTEM, contents, find, here, inOrder, leadsTo, marked, parse } from './read.js';
+import { Block, marked, parse, readingStyles } from '../../ui/reading.js';
+import { SYSTEM, contents, find, here, inOrder, leadsTo } from './read.js';
 
-await styles(import.meta.url);
+await styles(import.meta.url); await readingStyles();
 
 const KEY = 'hh-handbook-at';
 /** What is known about the building itself, as a section like the rest. */
 const known = (d) => (d.house_facts?.length ? [{ id: 'what-we-know', part: 'This house', title: 'What is known about it', lede: plural(d.house_facts.length, 'thing'), sort_order: -1, confidence: null, facts: d.house_facts }] : []);
 const all = (d) => inOrder([...known(d), ...here(d), ...d.document_sections, ...SYSTEM]);
 
-const Block = ({ b }) => (b.kind === 'head' ? html`<h3>${b.text}</h3>` : b.kind === 'list' ? html`<ul>${b.items.map((x) => html`<li key=${x}>${x}</li>`)}</ul>` : b.kind === 'table' ? html`<${Table} b=${b} />` : html`<p>${b.text}</p>`);
-/** On a phone each row stands on its own, its cells named; with room to
- *  spare it is a table. Rows of figures are always a table. */
-const Table = ({ b }) => html`<div class=${b.figures ? 'scroll-x' : ''}><table class=${`handbook-table${b.figures ? ' handbook-table--figures' : ''}`}><thead><tr>${b.head.map((h) => html`<th scope="col" key=${h}>${h}</th>`)}</tr></thead><tbody>${b.rows.map((r, i) => html`<tr key=${i}>${r.map((c, k) => (k ? html`<td key=${k} data-head=${b.head[k]}>${c}</td>` : html`<th scope="row" key=${k}>${c}</th>`))}</tr>`)}</tbody></table></div>`;
 function Text({ s }) {
   if (s.facts) return html`<${Schedule}>${s.facts.map((f) => html`<${Row} key=${f.fact} title=${f.fact} sub=${f.detail} end=${html`<small>${isTrusted(f.confidence) ? 'Confirmed' : 'Not confirmed'}</small>`} />`)}<//>`;
-  if (s.counts) return html`<div class="handbook-text"><${Schedule}>${s.counts.map(([name, n, href]) => html`<${Row} key=${name} title=${name} href=${href} end=${html`<span class="row__fig">${n}</span>`} />`)}<//>${parse(s.more).map((b, i) => html`<${Block} key=${i} b=${b} />`)}</div>`;
-  return html`<div class="handbook-text">${[...(s.table ? [s.table] : parse(s.body)), ...parse(s.more)].map((b, i) => html`<${Block} key=${i} b=${b} />`)}</div>`;
+  if (s.counts) return html`<div class="reading"><${Schedule}>${s.counts.map(([name, n, href]) => html`<${Row} key=${name} title=${name} href=${href} end=${html`<span class="row__fig">${n}</span>`} />`)}<//>${parse(s.more).map((b, i) => html`<${Block} key=${i} b=${b} />`)}</div>`;
+  return html`<div class="reading">${[...(s.table ? [s.table] : parse(s.body)), ...parse(s.more)].map((b, i) => html`<${Block} key=${i} b=${b} />`)}</div>`;
 }
 const Lead = ({ s }) => html`${s.lede && !s.facts && html`<p class="handbook-lede">${s.lede}</p>`}`;
 const Sure = ({ s }) => (s.confidence && !isTrusted(s.confidence) ? html`<p class="t-s t-2 handbook-sure">${howSureLong(s.confidence)}</p>` : null);

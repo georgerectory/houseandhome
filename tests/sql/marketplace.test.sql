@@ -432,6 +432,7 @@ begin
 exception when check_violation then
   return coalesce(substring(sqlerrm from '\(([a-z_]+)\)'), sqlerrm);
 end $$;
+grant execute on function pass(text), fail(text, text), try_verdict(text, jsonb, int, numeric, numeric, uuid, uuid), try_purchase(uuid, numeric) to authenticated;
 
 do $$
 declare r jsonb; b record; w record; got text;

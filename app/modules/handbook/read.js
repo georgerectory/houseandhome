@@ -1,33 +1,9 @@
-// read.js - turning a document's plain text back into something to read.
-// Pure. The body came out of a printed plan with a table laid one cell to
-// a line, so a table is put back only where the lines prove there is one;
-// anything else stays the words that were written, in order.
+// read.js - what is in the handbook, in what order, and where each part
+// leads. Pure. Setting the words out is ui/reading.js.
+import { caps, sentence } from '../../ui/reading.js';
 import { TRUSTED } from '../../engine/format.js';
 import { isOpen, jobsOf, nice } from '../../home/plans/plan.js';
 import { roomsNamed } from '../../home/plans/ties.js';
-
-const caps = (s) => s.length < 40 && /[A-Z]/.test(s) && s === s.toUpperCase() && !/[.!?]$/.test(s); const figure = (s) => /^[\u00a3\d+\-\u2212(][\d,.\u00a3km%+\-\u2013\u2212 ()to]*$/i.test(s) || /^(-|n\/a|none|nil|tbc)$/i.test(s);
-export const sentence = (s) => { const t = String(s ?? '').trim(); return t && t === t.toUpperCase() ? (t[0] + t.slice(1).toLowerCase()).replace(/^(Part|Stage|Room) ([a-z])$/, (_, w, l) => `${w} ${l.toUpperCase()}`) : t; };
-
-/** A table is certain when its headings are in capitals and the cells
- *  come out even, or when every cell past the first in a row is a figure. */
-export function tableOf(lines) {
-  let n = 0; while (n < lines.length && caps(lines[n])) n += 1;
-  if (n >= 2 && n <= 6 && lines.length > n && (lines.length - n) % n === 0 && !lines.slice(n).some(caps)) return grid(lines, n);
-  for (let k = 2; k <= 6; k += 1) { if (lines.length % k || lines.length / k < 3) continue; const head = lines.slice(0, k); const rest = lines.slice(k); if (!head.some(figure) && rest.every((c, i) => (i % k === 0 ? !figure(c) : figure(c)))) return grid(lines, k); }
-  return null;
-}
-const grid = (lines, n) => { const rows = []; for (let i = n; i < lines.length; i += n) rows.push(lines.slice(i, i + n)); return { kind: 'table', head: lines.slice(0, n).map(sentence), rows, figures: rows.every((r) => r.slice(1).every(figure)) }; };
-
-/** Headings, bullets, tables and paragraphs. A line that was only broken
- *  to fit a page is joined back to the one it belongs to. */
-export function parse(body) {
-  const lines = String(body ?? '').split('\n').map((l) => l.trim()).filter(Boolean); if (!lines.length) return []; const whole = tableOf(lines); if (whole) return [whole];
-  const out = []; for (const l of lines) { const last = out.at(-1); const dot = /^[-\u2022*]\s+(.+)$/.exec(l);
-    if (dot) { if (last?.kind === 'list') last.items.push(dot[1]); else out.push({ kind: 'list', items: [dot[1]] }); } else if (caps(l)) out.push({ kind: 'head', text: sentence(l) });
-    else if (last?.kind === 'text' && !/[.!?:;]$/.test(last.text) && /^[a-z(]/.test(l)) last.text += ` ${l}`; else out.push({ kind: 'text', text: l }); }
-  return out;
-}
 
 const partOf = (s) => sentence(String(s.part ?? '').split('\u00b7')[0].trim()) || 'The rest';
 /** Sections in the order they were written, under their parts. */
@@ -40,8 +16,6 @@ export function find(sections, q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean); if (!words.length) return []; const has = (t, w) => String(t ?? '').toLowerCase().includes(w);
   return sections.filter((s) => words.every((w) => has(s.title, w) || has(s.lede, w) || has(s.body, w))).map((s) => ({ s, first: words.every((w) => has(s.title, w)), line: [s.lede, ...String(s.body ?? '').split('\n')].find((l) => l && !caps(l) && words.some((w) => has(l, w))) ?? s.lede })).sort((a, b) => Number(b.first) - Number(a.first) || (a.s.sort_order ?? 0) - (b.s.sort_order ?? 0));
 }
-/** Text cut where the words searched for are, to mark them. */
-export function marked(text, q) { const words = q.split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); if (!words.length) return [{ t: text }]; return String(text).split(new RegExp(`(${words.join('|')})`, 'ig')).filter(Boolean).map((t, i, l) => ({ t, on: new RegExp(`^(${words.join('|')})$`, 'i').test(t) })); }
 
 /** Every state a figure can be in. Whether it counts is asked of the one
  *  list the sums use, so this page cannot say otherwise. */

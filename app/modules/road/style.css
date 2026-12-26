@@ -163,7 +163,10 @@
 .road-warn { margin-block-start: var(--s2); color: var(--warn); font-size: 0.9375rem; }
 .road-folds { border-block-start: 1px solid var(--rule); }
 .road-ladder li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; gap: var(--s3); padding-block: var(--s2); border-block-end: 1px solid var(--rule); } .road-ladder b { font-weight: 560; } .road-ladder small { display: block; font-size: var(--size-s); color: var(--ink-2); } .road-ladder__when { font-size: var(--size-s); color: var(--ink-2); line-height: 1.45rem; } .road-ladder__price { margin-inline-start: var(--s2); }
-.road-routes__row { display: grid; grid-template-columns: 5.5rem repeat(var(--n), minmax(0, 1fr)); gap: var(--s3); padding-block: var(--s2); border-block-end: 1px solid var(--rule); } .road-routes__row b { font-weight: 600; } .road-routes__row--head { font-size: var(--size-s); color: var(--ink-2); } .road-routes__row small { display: block; font-size: var(--size-s); color: var(--ink-2); }
+.road-routes__row { display: grid; gap: var(--s2); padding-block: var(--s3); border-block-end: 1px solid var(--rule); } .road-routes__row b { font-weight: 600; } .road-routes__row--head { font-size: var(--size-s); color: var(--ink-2); } .road-routes__row small { display: block; font-size: var(--size-s); color: var(--ink-2); }
+/* In a hand each price is a short list of the ways; with room it is a table. */
+.road-routes__row--head { display: none; } .road-routes__row span { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s3); } .road-routes__row span::before { content: attr(data-way); color: var(--ink-2); font-size: var(--size-s); } .road-routes__row small { grid-column: 2; }
+@media (min-width: 900px) { .road-routes__row { display: grid; grid-template-columns: 5.5rem repeat(var(--n), minmax(0, 1fr)); gap: var(--s3); padding-block: var(--s2); } .road-routes__row span { display: block; } .road-routes__row span::before { content: none; } }
 
 /* A road's cash: the same scale and the same marks in the list and in the fold. */
 .road-cash > div { padding-block: var(--s2); border-block-end: 1px solid var(--rule); } .road-cash { border-block-start: 1px solid var(--rule); }

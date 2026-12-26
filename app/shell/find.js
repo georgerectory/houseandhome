@@ -8,7 +8,7 @@ import { go } from './router.js';
 import { say } from './words.js';
 import { rows, add, today } from '../data/store.js';
 import { usePlans } from '../data/plans.js';
-import { goals, viewer } from '../data/mine.js';
+import { goals, shared } from '../data/mine.js';
 import { jobsOf } from '../home/plans/plan.js';
 import { now } from '../data/now.js';
 import { me } from '../data/session.js';
@@ -44,7 +44,7 @@ function index(plans, road) {
   for (const r of rows('records')) if (r.status === 'active') out.push({ key: `k-${r.id}`, title: r.title, sub: r.kind, icon: 'records', href: `#/records/${r.id}`, words: `${r.title} ${r.kind} ${r.notes ?? ''}`, boost: 0 });
   for (const r of h?.house.rules ?? []) out.push({ key: `a-${r.id}`, title: r.name, sub: 'Automation', icon: 'automations', href: `#/automations?rule=${encodeURIComponent(r.id)}`, words: `${r.name} automation`, boost: 0 });
   // Money, goals and plans are for the people who live here, not a wall panel.
-  if (viewer()) {
+  if (!shared()) {
     for (const g of goals()) if (g.status === 'active') out.push({ key: `g-${g.id}`, title: g.title, sub: 'Goal', icon: 'goals', href: `#/goals/${g.id}`, words: `${g.title} goal`, boost: 0 });
     for (const b of rows('bills')) if (b.is_active !== false) out.push({ key: `b-${b.id}`, title: b.name, sub: 'Bill', icon: 'bills', href: '#/bills', words: `${b.name} ${b.provider ?? ''} ${b.category ?? ''} bill`, boost: 0 });
     for (const l of rows('logins')) if (l.status === 'active') out.push({ key: `l-${l.id}`, title: l.service, sub: 'Login', icon: 'key', href: `#/records/${l.id}`, words: `${l.service} ${l.category ?? ''} login`, boost: 0 });
@@ -69,12 +69,12 @@ function Hit({ x }) {
 }
 
 export function Finder() {
-  const [q, setQ] = useState(''); const { data } = usePlans(viewer() ? 'house' : null); const { data: road } = usePlans(viewer() ? 'road' : null); const list = useMemo(() => index(data, road), [home.value, data, road]); const hits = search(q, list);
+  const [q, setQ] = useState(''); const { data } = usePlans(shared() ? null : 'house'); const { data: road } = usePlans(shared() ? null : 'road'); const list = useMemo(() => index(data, road), [home.value, data, road]); const hits = search(q, list);
   const typed = q.trim() ? read(q, { products: rows('products'), today: today() }) : null; const clear = typed && typed.kind !== 'inbox';
   const put = () => { if (!typed) return; const r = keep(typed); toast(r.text, { undo: r.undo }); setQ(''); };
   const enter = (e) => { e.preventDefault(); if (clear || !hits.length) put(); else { const x = hits[0]; shut(); if (x.device) open(x.device.id); else if (x.href) go(x.href.slice(1)); } };
   const icon = typed && { basket: 'shopping', event: 'calendar', chore: 'chores', inbox: 'mail' }[typed.kind];
   const line = typed && html`<${Row} icon=${icon} title=${sayRead(typed, (r) => `${say.near(r.key)}${r.minutes === null ? '' : ` ${String(Math.floor(r.minutes / 60)).padStart(2, '0')}:${String(r.minutes % 60).padStart(2, '0')}`}`)} sub=${typed.kind === 'inbox' ? typed.text : null} end=${html`<${Button} small kind=${clear ? 'main' : null} icon="plus" onClick=${put}>Add<//>`} />`;
   return html`<${Sheet} title="Find or add" onClose=${shut} wide><form onSubmit=${enter} role="search"><${Seek} value=${q} onInput=${setQ} label="Find or add anything" placeholder="Milk, dentist Tuesday 3pm, hall light" autofocus /></form>
-    ${q.trim() ? html`<${Schedule} label="Results">${clear && line}${hits.map((x) => html`<${Hit} key=${x.key} x=${x} />`)}${!clear && line}<//>` : html`<${Schedule} label="Open">${[...MODULES, SYSTEM].map((m) => html`<${Hit} key=${m.id} x=${{ title: m.title, icon: m.icon, href: `#/${m.id}` }} />`)}<//>`}<//>`;
+    ${q.trim() ? html`<${Schedule} label="Results">${clear && line}${hits.map((x) => html`<${Hit} key=${x.key} x=${x} />`)}${!clear && line}${!shared() && html`<${Row} icon="search" title=${`Everything we know about "${q.trim()}"`} onOpen=${() => { shut(); go(`/known?q=${encodeURIComponent(q.trim())}`); }} />`}<//>` : html`<${Schedule} label="Open">${[...MODULES, SYSTEM].map((m) => html`<${Hit} key=${m.id} x=${{ title: m.title, icon: m.icon, href: `#/${m.id}` }} />`)}<//>`}<//>`;
 }

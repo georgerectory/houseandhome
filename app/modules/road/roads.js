@@ -1,10 +1,10 @@
 // roads.js - the ways to a forever home, each run month by month: what
 // it could buy, when, and how low the cash goes on the way.
 import { html } from '../../vendor/ui.js';
-import { Section, Schedule, Row } from '../../ui/kit.js';
+import { Section, Schedule, Row, Note } from '../../ui/kit.js';
 import { AsTable } from '../../ui/charts.js';
 import { Fold } from '../../home/plans/which-house.js';
-import { DEPENDS, cashOf, cashRange, dryFrom, howFar, k, lanes, month, plural, routesOf, spread } from './help.js';
+import { DEPENDS, cashOf, cashRange, dryFrom, howFar, k, lacks, lanes, month, plural, routesOf, spread } from './help.js';
 import { figuresFor } from './links.js';
 import { At, Rests, to } from './parts.js';
 import { CashKey, CashLine, CashSaid } from './cash.js';
@@ -50,12 +50,13 @@ function OneRoad({ w, run, range, here }) {
 /** The nearer question: how to live until the next home. */
 function Routes({ w }) {
   const r = routesOf(w.data.variables); if (!r) return null; if (r.missing.length) return html`<${Section} title="Until the next home"><p class="t-2">Not worked out: ${plural(r.missing.length, 'figure')} it needs ${r.missing.length === 1 ? 'is' : 'are'} not written down.</p><//>`;
-  return html`<${Section} title="Until the next home" note="The first month the sums meet each price, for each way of living until then."><div class="road-routes" style=${{ '--n': r.names.length }}><div class="road-routes__row road-routes__row--head"><span>Next home at</span>${r.names.map((n) => html`<span key=${n}>${n}</span>`)}</div>${r.targets.map((t) => html`<div class="road-routes__row" key=${t.target}><b>${k(t.target)}</b>${t.each.map((e) => html`<span key=${e.name}>${e.reached ? month(e.reached) : `Not in ${plural(Math.round(r.horizon / 12), 'year')}`}${e.beats && html`<small>as soon as renting if bought for \u00a3${Math.floor(e.beats).toLocaleString('en-GB')} or less</small>`}</span>`)}</div>`)}
-      ${r.worth.length > 0 && html`<div class="road-routes__row"><b>Money left by ${month(r.at)}</b>${r.worth.map((x) => html`<span key=${x.name}>${k(x.value)}</span>`)}</div>`}</div><//>`;
+  return html`<${Section} title="Until the next home" note="The first month the sums meet each price, for each way of living until then."><div class="road-routes" style=${{ '--n': r.names.length }}><div class="road-routes__row road-routes__row--head"><span>Next home at</span>${r.names.map((n) => html`<span key=${n}>${n}</span>`)}</div>${r.targets.map((t) => html`<div class="road-routes__row" key=${t.target}><b>${k(t.target)}</b>${t.each.map((e) => html`<span key=${e.name} data-way=${e.name}>${e.reached ? month(e.reached) : `Not in ${plural(Math.round(r.horizon / 12), 'year')}`}${e.beats && html`<small>as soon as renting if bought for \u00a3${Math.floor(e.beats).toLocaleString('en-GB')} or less</small>`}</span>`)}</div>`)}
+      ${r.worth.length > 0 && html`<div class="road-routes__row"><b>Money left by ${month(r.at)}</b>${r.worth.map((x) => html`<span key=${x.name} data-way=${x.name}>${k(x.value)}</span>`)}</div>`}</div><//>`;
 }
 
 export function Roads({ w, q }) {
-  const runs = w.runs(); if (!runs.length) return html`<p class="empty">${w.data.roads.length ? 'The roads are here, but the figures they run on are not all written down.' : 'No roads have been set out yet.'}</p>`;
+  const runs = w.runs();
+  if (!runs.length) return html`${w.data.roads.length ? html`<${Note} title="The long view is waiting">${lacks(w.roadsMissing).slice(0, 3).join('; ')}: ${w.roadsMissing.length === 1 ? 'this is' : 'these are'} not written down now, and every road starts from ${w.roadsMissing.length === 1 ? 'it' : 'them'}. Tell Claude and they run again.<//><${Section} title="The roads"><${Schedule}>${w.data.roads.map((r) => html`<${Row} key=${r.code} title=${r.name} sub=${r.narrative ?? null} />`)}<//><//>` : html`<p class="empty">No roads have been set out yet.</p>`}<${Routes} w=${w} />`;
   const most = runs.filter((r) => r.head.forever_today !== null).sort((a, b) => b.head.forever_today - a.head.forever_today)[0]; const target = w.ctx.P['targets.endgame_today_target'] ?? null; const dry = runs.filter((r) => r.head.min_cash < 0); const range = cashRange(runs); const best = runs.filter((r) => r.head.min_cash >= 0 && !r.head.flags.length && r.head.forever_today !== null).sort((a, b) => b.head.forever_today - a.head.forever_today)[0];
   return html`${most && html`<p class="road-say">${best ? html`<b>${best.road.name}</b> reaches ${k(best.head.forever_today)} by ${month(best.head.forever_when)} with the cash never below zero.` : 'Every road goes below zero or is flagged somewhere as things are set.'} ${best && best !== most ? html`<b>${most.road.name}</b> reaches ${k(most.head.forever_today)}, but ${most.head.min_cash < 0 ? `its cash is below zero from ${month(dryFrom(most.result.trace))}` : `is flagged: ${most.head.flags[0]}`}.` : ''} ${target !== null && most.head.forever_today < target ? `None reaches the ${k(target)} target.` : ''}</p>`}
     <div class="cols cols--2"><div><${Budgets} w=${w} q=${q} runs=${runs} /><${Routes} w=${w} /></div><div><${Timeline} w=${w} /><${Cash} w=${w} runs=${runs} range=${range} /><${Section} title="Each road" side=${dry.length > 0 && `${plural(dry.length, 'road')} ${dry.length === 1 ? 'goes' : 'go'} below zero`}><div class="road-folds" role="list">${runs.map((r) => html`<${OneRoad} key=${`${r.road.code}${q.q === r.road.code}`} w=${w} run=${r} range=${range} here=${q.q === r.road.code} />`)}</div><//></div></div>`;

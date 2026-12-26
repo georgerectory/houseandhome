@@ -17,6 +17,7 @@ import { wantedRef, chooseProperty, scopeTo, ACTIVE_ONLY_VIEWS } from './propert
 import * as prefs from './prefs.js';
 import { database, mode } from './session.js';
 import { plansMoved } from './store.js';
+import { whole } from './whole.js';
 
 const sets = { house: signal({ busy: false, data: null, error: null }), road: signal({ busy: false, data: null, error: null }), market: signal({ busy: false, data: null, error: null }) };
 const none = signal({ busy: false, data: null, error: null });
@@ -66,19 +67,19 @@ async function readHouse(sb) {
 
   const [rooms, items, bills, assets, storage, inventory, settings, prices,
     carried, accounts, shopping, totals, stock, review, links, docs, theme, ready, diary, rollup, facts, secondHand, notes] = await Promise.all([
-    scoped(sb.from('rooms').select('*')),
-    scoped(sb.from('work_items').select('*')).order('priority'),
-    scoped(sb.from('bills').select('*').eq('is_active', true)),
-    sb.from('assets').select('*'),
-    sb.from('storage_locations').select('*'),
-    sb.from('inventory_items').select('*'),
+    whole(scoped(sb.from('rooms').select('*')).order('id')),
+    whole(scoped(sb.from('work_items').select('*')).order('priority').order('id')),
+    whole(scoped(sb.from('bills').select('*').eq('is_active', true)).order('id')),
+    whole(sb.from('assets').select('*').order('id')),
+    whole(sb.from('storage_locations').select('*').order('id')),
+    whole(sb.from('inventory_items').select('*').order('id')),
     sb.from('allocation_settings').select('*').maybeSingle(),
-    sb.from('price_references').select('*'),
+    whole(sb.from('price_references').select('*').order('id')),
     // Only what is still unreviewed: a line that has been dealt with has
     // left the prompt sheet, and showing it again would ask the owner to
     // decide something they have already decided.
-    sb.from('carried_finance').select('*').eq('review_status', 'pending'),
-    sb.from('accounts').select('*').eq('is_active', true),
+    whole(sb.from('carried_finance').select('*').eq('review_status', 'pending').order('id')),
+    whole(sb.from('accounts').select('*').eq('is_active', true).order('id')),
     // THE DERIVED VIEWS. These were written, tested and then never read
     // by the site, which queried the base tables and re-derived a worse
     // answer client-side. shopping_list knows which purchases are
@@ -91,7 +92,7 @@ async function readHouse(sb) {
     sb.from('review_queue').select('*').order('review_score', { ascending: false }),
     // The edges. Without them the client cannot see why anything is on
     // the list, which is what made the view necessary in the first place.
-    sb.from('knowledge_links').select('*').is('valid_to', null),
+    whole(sb.from('knowledge_links').select('*').is('valid_to', null).order('id')),
     // THE DOCUMENT. Sections in reading order, so plan.html can render
     // the handbook rather than linking to a PDF that nothing can query
     // and nothing keeps in step. Only the house in view's own handbook:
@@ -99,7 +100,7 @@ async function readHouse(sb) {
     // text) are reference for Claude through the connector, not reading
     // for this page, and with no house in view there is no handbook.
     property
-      ? sb.from('document_sections').select('*').eq('property_id', property.id).order('sort_order')
+      ? whole(sb.from('document_sections').select('*').eq('property_id', property.id).order('sort_order').order('id'))
       : Promise.resolve({ data: [], error: null }),
     sb.from('theme_book').select('*').order('sort_order'),
     // WHY each job cannot be started yet, derived from the same edges
@@ -118,13 +119,13 @@ async function readHouse(sb) {
       : Promise.resolve({ data: [], error: null }),
     // What is known about the house that is not yet a room or a job.
     property
-      ? sb.from('house_facts').select('*').eq('property_id', property.id).order('created_at')
+      ? whole(sb.from('house_facts').select('*').eq('property_id', property.id).order('created_at').order('id'))
       : Promise.resolve({ data: [], error: null }),
     // What the Marketplace profiles on a shopping line come to second
     // hand (96_marketplace_hunt.sql): a benchmark beside the estimate.
     sb.from('mp_line_benchmark').select('*'),
     // What was decided, warned about or asked on a job, still standing.
-    sb.from('work_notes').select('id, work_item_id, kind, body, tags, status, created_at').eq('status', 'active').not('work_item_id', 'is', null),
+    whole(sb.from('work_notes').select('id, work_item_id, kind, body, tags, status, created_at').eq('status', 'active').not('work_item_id', 'is', null).order('id')),
   ]);
   const { data: pot, error: potError } = await sb.from('pots')
     .select('*').eq('is_active', true).maybeSingle();
@@ -212,22 +213,22 @@ async function readRoad(sb) {
   // listing_id rather than listing_code: the code is resolved below.
   const withListingId = (part) => ROAD_SHAPE[part].map((c) => (c === 'listing_code' ? 'listing_id' : c)).join(', ');
   const parts = {
-    variables: active('ra_variables', 'variables').order('key'),
+    variables: whole(active('ra_variables', 'variables').order('key').order('id')),
     scenarios: active('ra_scenarios', 'scenarios'),
     roads: active('ra_roads', 'roads').eq('kind', 'road').order('sort_order'),
     rules: active('ra_rules', 'rules').order('code'),
-    register: sb.from('ra_register').select(columns('register')).order('code'),
-    comparables: sb.from('ra_comparables').select(withListingId('comparables')),
-    evidence: sb.from('ra_evidence').select(columns('evidence')).like('used_in', 'L%').order('code'),
-    pipeline: sb.from('ra_pipeline').select(columns('pipeline')).order('due_on'),
+    register: whole(sb.from('ra_register').select(columns('register')).order('code')),
+    comparables: whole(sb.from('ra_comparables').select(withListingId('comparables')).order('id')),
+    evidence: whole(sb.from('ra_evidence').select(columns('evidence')).like('used_in', 'L%').order('code').order('id')),
+    pipeline: whole(sb.from('ra_pipeline').select(columns('pipeline')).order('due_on').order('listing_id').order('step_key')),
     next: sb.from('whats_next').select(columns('next')).gte('days_until', 0).order('days_until').limit(12),
     ledger: sb.from('ra_model_vs_ledger').select(columns('ledger')),
     houses: active('ra_auction_houses', 'houses').order('code'),
     calendar: sb.from('ra_auction_calendar').select(columns('calendar')).neq('status', 'cancelled').order('on_date'),
     results: sb.from('ra_auction_results').select(withListingId('results')).order('sold_on', { ascending: false }),
     playbook: active('ra_playbook', 'playbook').order('sort_order'),
-    decisions: sb.from('ra_decision_history').select(columns('decisions')).order('code'),
-    signals: active('ra_signal_record', 'signals').order('code'),
+    decisions: whole(sb.from('ra_decision_history').select(columns('decisions')).order('code')),
+    signals: whole(active('ra_signal_record', 'signals').order('code')),
     changes: sb.from('ra_changes').select(columns('changes')).order('changed_at', { ascending: false }).limit(200),
     contradictions: sb.from('open_contradictions').select(columns('contradictions')).order('created_at'),
     calibrate: sb.from('ra_calibration_agenda').select(columns('calibrate')).order('place'),
@@ -258,7 +259,7 @@ async function readMarket(sb) {
     mp_grounds: sb.from('mp_grounds').select('*').eq('status', 'active').order('sort_order'),
     mp_makers: sb.from('mp_makers').select('*').eq('status', 'active').order('name'),
     mp_checks: sb.from('mp_checks').select('*').eq('status', 'active').order('sort_order'),
-    mp_price_evidence: sb.from('mp_price_evidence').select('*'),
+    mp_price_evidence: whole(sb.from('mp_price_evidence').select('*')),
     mp_threshold_review: sb.from('mp_threshold_review').select('*'),
     mp_line_benchmark: sb.from('mp_line_benchmark').select('*'),
     mp_new_buys: sb.from('mp_new_buys').select('*').in('status', ['planned', 'bought']).order('sort_order'),

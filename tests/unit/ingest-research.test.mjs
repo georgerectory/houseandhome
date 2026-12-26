@@ -143,3 +143,8 @@ test('a NEW house in LISTINGS takes its comparables and its facts, by NEW or by 
   assert.match(sql, /lower\(split_part\(l\.name, ',', 1\)\) = lower\(split_part\(c\.code, ',', 1\)\)/);
   assert.match(sql, /beds, floor_area_m2, source_id/);
 });
+
+test('a price change is kept in percent, however it was sent', () => {
+  const { sql } = toSql('MARKET_STATS\n```\nplace,metric,segment,period,value,n,source_url,source_date,label\nZZ1,price_change,all,yoy_a,-4%,,,,CHECK\nZZ1,price_change,all,yoy_b,-0.04,,,,CHECK\nZZ1,price_change,all,yoy_c,-4,,,,CHECK\nZZ1,median_price,all,2026,0.3,,,,CHECK\n```\n', { household: 'h', date: '2026-11-07' });
+  for (const k of ['a', 'b', 'c']) assert.match(sql, new RegExp(`'price_change', 'all', 'yoy_${k}', -4, `)); assert.match(sql, /'median_price', 'all', '2026', 0\.3, /);
+});

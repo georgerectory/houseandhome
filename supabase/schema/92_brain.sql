@@ -185,6 +185,7 @@ create table if not exists public.market_stats (
 );
 create unique index if not exists market_stats_natural
   on public.market_stats (household_id, place_id, metric, segment, period, coalesce(source_id, '00000000-0000-0000-0000-000000000000'::uuid));
+comment on column public.market_stats.value is 'Pounds, days or a count, as the metric says. price_change is in percent: -4 is four percent down, never -0.04.';
 create or replace trigger market_stats_updated_at before update on public.market_stats
   for each row execute function public.set_updated_at();
 
@@ -519,16 +520,24 @@ create or replace view public.brain_entities with (security_invoker = on) as
          concat_ws(' ', c.scope, c.axis, c.grp, c.attribute, c.rationale,
                    array_to_string(c.ideal_values, ' '), array_to_string(c.ok_values, ' '), array_to_string(c.never_values, ' ')),
          c.status, c.updated_at
-    from public.criteria c;
+    from public.criteria c
+  union all
+  select s.household_id, 'document_section', s.id, left(d.title, 24) || ' ' || coalesce(s.number, s.sort_order::text), s.title,
+         concat_ws(' ', s.part, s.lede, s.body), d.status, s.updated_at
+    from public.document_sections s join public.source_documents d on d.id = s.document_id
+  union all
+  select t.household_id, 'contractor', t.id, t.name, concat_ws(', ', t.name, t.company),
+         concat_ws(' ', t.trade, t.phone, t.email, t.notes), t.status, t.updated_at
+    from public.contractors t;
 
 comment on view public.brain_entities is
   'Every entity the brain holds, one row each: type, ref (the code to quote back), title, and the text search reads. The base of brain_search and of the link labels in brain_about.';
 
 -- ---------------------------------------------------------------
--- brain_search: ranked full-text plus fuzzy title match
+-- brain_hits, brain_search: ranked full-text plus fuzzy title match
 -- ---------------------------------------------------------------
-create or replace function public.brain_search(p_household_id uuid, p_query text, p_limit integer default 25)
-returns table (type text, ref text, title text, status text, snippet text, rank real)
+create or replace function public.brain_hits(p_household_id uuid, p_query text, p_limit integer default 25)
+returns table (type text, id uuid, ref text, title text, status text, snippet text, rank real)
 language sql
 stable
 security invoker
@@ -536,11 +545,13 @@ set search_path = public
 as $$
   with q as (select websearch_to_tsquery('english', p_query) tsq),
   hits as (
-    select e.type, e.ref, e.title, e.status, e.body,
+    select e.type, e.id, e.ref, e.title, e.status, e.body,
            (ts_rank(to_tsvector('english', coalesce(e.title, '') || ' ' || coalesce(e.ref, '') || ' ' || coalesce(e.body, '')), q.tsq)
             + extensions.similarity(lower(coalesce(e.title, '') || ' ' || coalesce(e.ref, '')), lower(p_query))
             + case when e.ref ilike p_query then 1 else 0 end
-            -- The thing itself before what is said about it.
+            -- What is about the words before what only mentions them, and
+            -- the thing itself before what is said about it.
+            + case when to_tsvector('english', coalesce(e.title, '')) @@ q.tsq then 0.6 else 0 end
             + case e.type when 'listing' then 0.4 when 'property' then 0.4 when 'place' then 0.3
                           when 'decision' then 0.15 when 'signal' then 0.1 else 0 end)::real as rank
       from public.brain_entities e, q
@@ -549,12 +560,24 @@ as $$
             or extensions.similarity(lower(coalesce(e.title, '')), lower(p_query)) > 0.3
             or e.ref ilike p_query
             or e.title ilike '%' || p_query || '%')
-  )
-  select h.type, h.ref, h.title, h.status,
-         left(regexp_replace(coalesce(h.body, ''), '\s+', ' ', 'g'), 240) as snippet, h.rank
-    from hits h
-   order by h.rank desc, h.type, h.ref
-   limit greatest(1, least(coalesce(p_limit, 25), 200));
+  ),
+  best as (select * from hits h order by h.rank desc, h.type, h.ref limit greatest(1, least(coalesce(p_limit, 25), 200)))
+  -- The words around the match, not whatever the row happens to open with.
+  select b.type, b.id, b.ref, b.title, b.status,
+         left(ts_headline('english', regexp_replace(coalesce(b.body, ''), '\s+', ' ', 'g'), q.tsq, 'MaxWords=32, MinWords=16, StartSel="", StopSel=""'), 240) as snippet, b.rank
+    from best b, q
+   order by b.rank desc, b.type, b.ref;
+$$;
+
+-- The same, without the ids: what a session in conversation reads.
+create or replace function public.brain_search(p_household_id uuid, p_query text, p_limit integer default 25)
+returns table (type text, ref text, title text, status text, snippet text, rank real)
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  select h.type, h.ref, h.title, h.status, h.snippet, h.rank from public.brain_hits(p_household_id, p_query, p_limit) h;
 $$;
 
 -- ---------------------------------------------------------------
@@ -570,13 +593,13 @@ set search_path = public
 as $$
   select coalesce(jsonb_agg(x order by x.strength desc nulls last, x.kind, x.ref), '[]'::jsonb)
     from (
-      select k.kind, 'out' as direction, o.type, o.ref, o.title, k.strength, k.basis, k.note
+      select k.kind, 'out' as direction, o.type, o.id, o.ref, o.title, k.strength, k.basis, k.note
         from public.knowledge_links k
         join public.brain_entities o on o.id = k.to_id and o.type = k.to_type
        where k.household_id = p_household_id and k.valid_to is null
          and k.from_type = p_type and k.from_id = p_id
       union all
-      select k.kind, 'in', o.type, o.ref, o.title, k.strength, k.basis, k.note
+      select k.kind, 'in', o.type, o.id, o.ref, o.title, k.strength, k.basis, k.note
         from public.knowledge_links k
         join public.brain_entities o on o.id = k.from_id and o.type = k.from_type
        where k.household_id = p_household_id and k.valid_to is null
@@ -706,6 +729,87 @@ begin
   return v_out;
 end;
 $$;
+
+-- ---------------------------------------------------------------
+-- The "What we know" screen. brain_shelves: how many of each kind there
+-- are. brain_open: one thing in full, by type and id because a ref can be
+-- shared (three facts about one house's drains), with everything it is
+-- joined to: the links that were made, what its own row points at, and
+-- what points back at it.
+-- ---------------------------------------------------------------
+create or replace function public.brain_shelves(p_household_id uuid)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  select coalesce(jsonb_object_agg(x.type, x.n), '{}'::jsonb)
+    from (select e.type, count(*) n from public.brain_entities e where e.household_id = p_household_id group by e.type) x;
+$$;
+
+create or replace function public.brain_open(p_household_id uuid, p_type text, p_id uuid)
+returns jsonb
+language plpgsql
+stable
+security invoker
+set search_path = public
+as $$
+declare
+  v_ent record; v_tbl text; v_row jsonb; v_extra jsonb := '{}'::jsonb; v_points jsonb; v_holds jsonb;
+begin
+  select e.* into v_ent from public.brain_entities e where e.household_id = p_household_id and e.type = p_type and e.id = p_id;
+  if not found then return null; end if;
+  v_tbl := case p_type when 'listing' then 'ra_listings' when 'listing_fact' then 'listing_facts' when 'property' then 'properties'
+    when 'evidence' then 'ra_evidence' when 'signal' then 'ra_signals' when 'decision' then 'decisions' when 'contradiction' then 'contradictions'
+    when 'variable' then 'ra_variables' when 'comparable' then 'ra_comparables' when 'place' then 'places' when 'market_stat' then 'market_stats'
+    when 'lending_product' then 'lending_products' when 'forecast' then 'forecasts' when 'source' then 'sources' when 'event' then 'scheduled_events'
+    when 'house_fact' then 'house_facts' when 'document' then 'source_documents' when 'document_section' then 'document_sections'
+    when 'criterion' then 'criteria' when 'contractor' then 'contractors' end;
+  execute format('select to_jsonb(t) - ''household_id'' from public.%I t where t.id = $1', v_tbl) into v_row using p_id;
+
+  -- What its own row points at.
+  select coalesce(jsonb_agg(jsonb_build_object('type', e.type, 'id', e.id, 'ref', e.ref, 'title', e.title)), '[]'::jsonb) into v_points
+    from (values ('source_id','source'), ('listing_id','listing'), ('place_id','place'), ('parent_id','place'), ('document_id','document'),
+                 ('source_document_id','document'), ('property_id','property')) p(col, type)
+    join public.brain_entities e on e.type = p.type and e.id = (v_row ->> p.col)::uuid
+   where e.household_id = p_household_id;
+
+  -- What points back at it, in the order it was written where there is one.
+  select coalesce(jsonb_agg(jsonb_build_object('type', e.type, 'id', e.id, 'ref', e.ref, 'title', e.title,
+                            'note', nullif(left(e.body, 160), '')) order by k.sort, e.type, e.title), '[]'::jsonb) into v_holds
+    from (
+      select id, 0 sort from public.listing_facts    where p_type = 'source' and source_id = p_id or p_type = 'listing' and listing_id = p_id
+      union all select id, 0 from public.ra_comparables where p_type = 'source' and source_id = p_id or p_type = 'listing' and listing_id = p_id
+      union all select id, 0 from public.ra_evidence    where p_type = 'source' and source_id = p_id
+      union all select id, 0 from public.market_stats   where p_type = 'source' and source_id = p_id or p_type = 'place' and place_id = p_id
+      union all select id, 0 from public.places         where p_type = 'source' and source_id = p_id or p_type = 'place' and parent_id = p_id
+      union all select id, 0 from public.forecasts      where p_type = 'source' and source_id = p_id
+      union all select id, 0 from public.lending_products where p_type = 'source' and source_id = p_id
+      union all select id, 0 from public.sources        where p_type = 'document' and source_document_id = p_id
+      union all select id, sort_order from public.document_sections where p_type = 'document' and document_id = p_id
+      union all select id, 0 from public.source_documents where p_type = 'property' and property_id = p_id
+      union all select id, 0 from public.house_facts    where p_type = 'property' and property_id = p_id
+      union all select id, 0 from public.scheduled_events where p_type = 'property' and property_id = p_id
+    ) k join public.brain_entities e on e.id = k.id
+   where e.household_id = p_household_id;
+
+  if p_type = 'criterion' then
+    v_extra := jsonb_build_object('history', (select coalesce(jsonb_agg(jsonb_build_object('on', h.at::date, 'what', h.action, 'why', h.why) order by h.at), '[]'::jsonb)
+      from public.criterion_history h where h.criterion_id = p_id));
+  elsif p_type in ('document','document_section') then
+    v_extra := jsonb_build_object(
+      'figures', (select coalesce(jsonb_agg(jsonb_build_object('what', c.label, 'value', coalesce(c.value_text, c.value_numeric::text), 'unit', c.unit, 'page', c.page) order by c.page, c.label), '[]'::jsonb)
+        from public.document_claims c where case p_type when 'document' then c.document_id = p_id else c.section_id = p_id end),
+      'pictures', (select coalesce(jsonb_agg(jsonb_build_object('what', f.caption, 'page', f.page) order by f.page), '[]'::jsonb)
+        from public.document_figures f where case p_type when 'document' then f.document_id = p_id else f.section_id = p_id end));
+  end if;
+  return jsonb_build_object('type', v_ent.type, 'id', v_ent.id, 'ref', v_ent.ref, 'title', v_ent.title, 'status', v_ent.status,
+    'row', v_row, 'links', public.brain_links(p_household_id, p_type, p_id), 'points', v_points, 'holds', v_holds) || v_extra;
+end;
+$$;
+grant execute on function public.brain_hits(uuid, text, integer), public.brain_search(uuid, text, integer), public.brain_links(uuid, text, uuid),
+  public.brain_shelves(uuid), public.brain_open(uuid, text, uuid) to authenticated;
 
 -- ---------------------------------------------------------------
 -- brain_context: the lean start of a session.

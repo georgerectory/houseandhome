@@ -32,6 +32,7 @@ export const MODULES = [
   M('plans', 'materials', 'Materials', 'materials', 'theme colours paint finishes spec'),
   M('plans', 'drawings', 'Drawings', 'drawings', 'floor plan survey measurements walls rooms stages'),
   M('plans', 'handbook', 'Handbook', 'handbook', 'how to guides reference'),
+  M('plans', 'known', 'What we know', 'search', 'research sources evidence findings documents decisions places mortgages facts brain library'),
 ];
 export const SYSTEM = { place: null, id: 'system', title: 'This system', icon: 'system', about: 'settings version backup export sign out panel theme', view: () => import('../modules/system/view.js') };
 export const moduleFor = (id) => MODULES.find((m) => m.id === id) ?? (id === 'system' ? SYSTEM : null);

@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SURE, SYSTEM, contents, find, here, inOrder, leadsTo, marked, parse, sentence, tableOf } from '../../app/modules/handbook/read.js';
+import { SURE, SYSTEM, contents, find, here, inOrder, leadsTo } from '../../app/modules/handbook/read.js';
+import { marked, parse, sentence, tableOf } from '../../app/ui/reading.js';
 import { TRUSTED } from '../../app/engine/format.js';
 import { isOpen, jobsOf } from '../../app/home/plans/plan.js';
 
@@ -32,4 +33,11 @@ test('parts keep the written order and every section is reached once', () => {
 test('a search needs every word, puts titles first and marks what it found', () => {
   const s = [{ id: 'a', title: 'Damp', body: 'a cold wall' }, { id: 'b', title: 'Wall ties', body: 'x' }]; assert.deepEqual(find(s, 'wall').map((x) => x.s.id), ['b', 'a']); assert.deepEqual(find(s, 'cold damp').map((x) => x.s.id), ['a']); assert.deepEqual(find(s, ' '), []);
   assert.deepEqual(marked('A cold Wall', 'wall'), [{ t: 'A cold ', on: false }, { t: 'Wall', on: true }]); assert.equal(marked('a (b)', '(b)').at(-1).on, true);
+});
+
+test('notes kept beside the code are set too: headings, bars, steps and marks', () => {
+  const b = parse('## The order\n\n| Area | What it is |\n|---|---|\n| Roof | **First**, before `gutters` |\n| Walls | Lime | not cement |\n\n1. Strip\n2. Mend\n\n---\n- [x] Slates\n- [ ] Lead\n> Said by the owner');
+  assert.deepEqual(b.map((x) => x.kind), ['head', 'table', 'steps', 'list', 'text']); assert.deepEqual(b[1].head, ['Area', 'What it is']);
+  assert.deepEqual(b[1].rows, [['Roof', 'First, before gutters'], ['Walls', 'Lime | not cement']]); assert.deepEqual(b[2].items, ['Strip', 'Mend']); assert.deepEqual(b[3].items, ['Done: Slates', 'To do: Lead']); assert.equal(b[4].text, 'Said by the owner');
+  assert.equal(parse('2027. A year')[0].kind, 'text');
 });

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DEPENDS, LIMIT_RESTS, bestFit, cashOf, cashRange, certainty, chased, checkpointOf, coverage, dryFrom, evidenceOf, fits, found, howFar, joinedTo, leader, lanes, limitOf, loanAt, misses, moves, nextStep, noWhatIfs, ownFigures, parted, priceOf, queryFor, restingOn, restsOn, routesOf, ruleWords, runIn, saleLanes, scaleFor, sketchOf, spread, stops, thisWeek, verdict, whatIfs, workOut } from '../../app/modules/road/help.js';
+import { DEPENDS, LIMIT_RESTS, lacks, bestFit, cashOf, cashRange, certainty, chased, checkpointOf, coverage, dryFrom, evidenceOf, fits, found, howFar, joinedTo, leader, lanes, limitOf, loanAt, misses, moves, nextStep, noWhatIfs, ownFigures, parted, priceOf, queryFor, restingOn, restsOn, routesOf, ruleWords, runIn, saleLanes, scaleFor, sketchOf, spread, stops, thisWeek, verdict, whatIfs, workOut } from '../../app/modules/road/help.js';
 import { BEHIND, changedBy, feeds, homeOf, joined, waitsOn } from '../../app/modules/road/links.js';
 import { control } from '../../app/engine/road-ahead/page/state.js';
 
@@ -111,4 +111,8 @@ test('a decision leads to what it changed, and never by half a code', () => {
 test('everything named has a home on this screen, or none is offered', () => {
   for (const s of data.signals) for (const l of joined(s, data)) assert.ok(l.path || l.more, `${s.code} ${l.type}`); assert.equal(joinedTo(data.signals.find((s) => s.code === 'S-02'), data)[0].name, 'House 1 is within this many minutes of home (75 minutes)');
   assert.deepEqual(homeOf('listing', 'L03'), { path: 'L03' }); assert.equal(homeOf('evidence', 'E01', data).path, 'L01'); assert.equal(homeOf('evidence', 'gone', data), null); assert.equal(homeOf('something else', 'X'), null); for (const c of data.changes) assert.ok(homeOf(c.entity_type, c.code));
+});
+test('a figure only the roads need stops the roads, not the houses', () => {
+  const w = workOut({ ...data, variables: data.variables.filter((v) => v.key !== 'cash.start_cash') }, {});
+  assert.deepEqual(w.missing, []); assert.ok(w.rows.some((x) => x.L)); assert.deepEqual(lacks(w.roadsMissing), ['Cash at the model start']); assert.deepEqual(w.runs(), []); assert.deepEqual(w.heads(), []);
 });

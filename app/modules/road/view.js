@@ -8,8 +8,8 @@ import { setQuery } from '../../shell/router.js';
 import { usePlans, loadPlans } from '../../data/plans.js';
 import { mode } from '../../data/session.js';
 import { today as todayIs } from '../../data/store.js';
-import { viewer } from '../../data/mine.js';
-import { workOut, whatIfs, day } from './help.js';
+import { shared } from '../../data/mine.js';
+import { workOut, whatIfs, day, lacks, plural } from './help.js';
 import { Asked, ByHand, WhatIf, WhatIfButton, to } from './parts.js';
 import { Next } from './next.js';
 import { Houses } from './houses.js';
@@ -32,12 +32,12 @@ function Loaded({ data, route }) {
   if (nothing) return html`<${Page} title=${TITLE}><${Empty}>No house has been looked at yet. Send Claude a listing and it is worked out and kept here.<//><//>`;
   const tab = TABS.find((t) => t.id === q.tab) ?? TABS[0];
   return html`<${Page} title=${TITLE} acts=${w.missing.length ? null : html`<${WhatIfButton} />`}><div class="scroll-x road-tabs"><${Segmented} label="What to look at" options=${TABS} value=${tab.id} onChange=${(v) => setQuery({ tab: v === 'next' ? null : v, view: null, with: null, see: null, q: null, f: null, sort: null })} /></div><${Asked} w=${w} />
-    ${w.missing.length > 0 && html`<div class="road-wait"><${Note} title="Not worked out yet">${w.missing.length} figures the sums need are not written down${w.missing.length < 4 ? `: ${w.missing.join('; ')}` : ''}. The houses are here; what they come to is not.<//></div>`}<${tab.View} w=${w} q=${q} today=${today} />${about}<//>`;
+    ${w.missing.length > 0 && html`<div class="road-wait"><${Note} title="Not worked out yet">${plural(w.missing.length, 'figure')} the sums need ${w.missing.length === 1 ? 'is' : 'are'} not written down${w.missing.length < 4 ? `: ${lacks(w.missing).join('; ')}` : ''}. The houses are here; what they come to is not.<//></div>`}<${tab.View} w=${w} q=${q} today=${today} />${about}<//>`;
 }
 
 export default function Road({ route }) {
   const { data, error, busy } = usePlans('road');
-  if (!viewer()) return html`<${Page} title=${TITLE}><${Empty}>This is not shown on a shared screen.<//><//>`;
+  if (shared()) return html`<${Page} title=${TITLE}><${Empty}>This is not shown on a shared screen.<//><//>`;
   if (error) return html`<${Page} title=${TITLE}><${Note} kind="alarm" title="Could not read the houses" act=${html`<${Button} onClick=${() => loadPlans('road', { again: true })}>Try again<//>`}>${error}<//><//>`;
   if (!data) return html`<${Page} title=${TITLE}><div class="wait" role="status">${busy ? 'Reading the houses' : ''}</div><//>`;
   return html`<${Loaded} data=${data} route=${route} />`;

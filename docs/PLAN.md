@@ -50,7 +50,7 @@ laptop:
 | **Today** | The house, drawn and slowly turning, with what is on lit up. What needs one of us. Who is in, the weather, dinner, today's jobs, scenes |
 | **House** | The same drawing full size: layers, floors, any room, any device, a day replayed. Then warmth and air, lights and blinds, energy and water, appliances, network, security, sound, automations |
 | **Household** | Shopping, recipes, jobs, calendar, birthdays and cards, people, goals, records |
-| **Plans** | Projects, buying for the work, money, bills, finding a house, second-hand, materials, the drawings, the handbook |
+| **Plans** | Projects, buying for the work, money, bills, finding a house, second-hand, materials, the drawings, the handbook, what we know |
 | **Find or add** | Finds anything, switches what it finds, and takes down whatever is typed |
 
 Every module answers one question in one line before it is opened, and

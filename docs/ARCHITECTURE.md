@@ -53,6 +53,7 @@ that can be worked out is stored a second time.
 | House looked at | Its drawings and map pin, its sale, what was said and decided about it |
 | Planned job | What it waits for, what it needs bought, its room, its materials, its share of the pot |
 | Bill | The meter it pays for, the date it leaves, the diary entry it belongs to |
+| Anything found out | Where it came from, what it is evidence for, what it replaced, all in What we know |
 | Anything | Find or add |
 
 What belongs with what is worked out in `app/domain/joined.js` and, for

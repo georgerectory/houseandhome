@@ -33,6 +33,9 @@ revoke all on all sequences in schema public from anon, authenticated;
 alter default privileges in schema public revoke all on tables from anon, authenticated;
 alter default privileges in schema public revoke all on sequences from anon, authenticated;
 alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
+-- Everybody's right to run a new function is a default of the whole
+-- database: taking it away for one schema, as above, does nothing alone.
+alter default privileges revoke execute on functions from public;
 
 -- Your own display name is yours to change; your household is not.
 grant update (display_name) on public.user_profiles to authenticated;
@@ -188,3 +191,20 @@ begin
 end $$;
 grant select on public.home_devices, public.home_rules, public.home_log, public.home_bills, public.home_events to authenticated;
 revoke all on public.home_log from anon;
+
+-- ---------------------------------------------------------------
+-- 3. Nothing to call when signed out either.
+--
+-- Postgres lets everybody run a new function until told otherwise. The
+-- tables refused already, so these answered nothing; now they do not
+-- answer. Whoever could call one by name keeps it.
+-- ---------------------------------------------------------------
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig, has_function_privilege('authenticated', p.oid, 'execute') as kept
+             from pg_proc p where p.pronamespace = 'public'::regnamespace loop
+    execute format('revoke execute on function %s from public, anon', f.sig);
+    if f.kept then execute format('grant execute on function %s to authenticated', f.sig); end if;
+  end loop;
+end $$;

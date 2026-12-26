@@ -47,6 +47,7 @@ begin
                 captured_at = excluded.captured_at,
                 batch_id    = excluded.batch_id;
 end $fn$;
+grant execute on function pass(text), fail(text, text), load_batch(uuid, numeric) to authenticated;
 
 do $$
 declare n int;

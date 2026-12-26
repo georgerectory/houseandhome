@@ -1,0 +1,9 @@
+/* known - what has been found out, to search and read. */
+.known-facts { display: grid; margin: 0; border-block-start: 1px solid var(--rule-strong); }
+.known-facts > div { display: grid; grid-template-columns: minmax(7rem, 2fr) 3fr; gap: var(--s3); align-items: baseline; padding-block: var(--s3); border-block-end: 1px solid var(--rule); }
+.known-facts dt { color: var(--ink-2); font-size: var(--size-s); } .known-facts dd { margin: 0; overflow-wrap: anywhere; }
+.known-facts a, .known-own { display: inline-flex; align-items: center; min-height: var(--target); margin-block: calc(-1 * var(--s3)); }
+.known-own { margin-block: 0; font-weight: 580; }
+.known-one { display: grid; gap: var(--s6); } .known-one > div:last-child > .sec:first-child { margin-block-start: 0; }
+@media (min-width: 900px) { .known-shelves { columns: 2; column-gap: 3rem; } .known-shelves > .sec { break-inside: avoid; margin-block: 0 var(--s6); } }
+@media (min-width: 1040px) { .known-one { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 4rem; } }

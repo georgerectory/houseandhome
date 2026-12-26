@@ -6,6 +6,7 @@ create or replace function pass(t text) returns void language plpgsql as $$
 begin raise notice 'PASS %', t; end $$;
 create or replace function fail(t text, d text) returns void language plpgsql as $$
 begin raise exception 'FAIL % : %', t, d; end $$;
+grant execute on function pass(text), fail(text, text) to authenticated;
 
 -- Scoring (93_scoring.sql) on invented data, every expected figure
 -- worked out by hand in the comments, so the engine can be trusted.

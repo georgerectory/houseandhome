@@ -38,7 +38,7 @@ export function ItsDrawings({ test }) {
 /** Some answers are worked out for the chosen house and no other. For a
  *  candidate they are not empty, they are not worked out: said, not
  *  shown as nothing. */
-export const NotWorkedOut = ({ what, data }) => html`<p class="empty">${what} for the house being worked on, not for ${data.property?.name ?? 'a house that is not chosen'}.</p>`;
+export const NotWorkedOut = ({ what, data }) => html`<p class="empty">${data.property ? `${what} for the house being worked on, not for ${data.property.name}.` : 'There is no house to work on yet, so this waits until there is.'}</p>`;
 export const workedOut = (data) => !!data.property && data.propertyIsDefault !== false;
 
 /** A line that opens where it stands to show what is behind it. */

@@ -6,6 +6,7 @@ create or replace function pass(t text) returns void language plpgsql as $$
 begin raise notice 'PASS %', t; end $$;
 create or replace function fail(t text, d text) returns void language plpgsql as $$
 begin raise exception 'FAIL % : %', t, d; end $$;
+grant execute on function pass(text), fail(text, text) to authenticated;
 
 -- The brain's knowledge layer (92_brain.sql), on invented data: one call
 -- returns everything about a house, links carry a strength the engine can
@@ -99,6 +100,35 @@ begin
   perform pass('brain: search finds a thing by its words, and the context says search mode with the lead house');
 end $$;
 
+-- WHAT WE KNOW: every kind opens by its id, and leads both ways.
+insert into source_documents (id, household_id, title, kind, as_of, status) values
+  ('b4000000-0000-0000-0000-000000000001','b0000000-0000-0000-0000-000000000001','The plan','plan', date '2026-11-01','current');
+insert into document_sections (id, household_id, document_id, title, body, page_from, sort_order) values
+  ('b5000000-0000-0000-0000-000000000002','b0000000-0000-0000-0000-000000000001','b4000000-0000-0000-0000-000000000001','Afterwards','Then the garden.',2,2),
+  ('b5000000-0000-0000-0000-000000000001','b0000000-0000-0000-0000-000000000001','b4000000-0000-0000-0000-000000000001','Beginning','First the limewash.',1,1);
+insert into contractors (household_id, name) values ('b0000000-0000-0000-0000-000000000001','Rowan Ash');
+do $$
+declare e record; r jsonb; n jsonb;
+begin
+  n := brain_shelves('b0000000-0000-0000-0000-000000000001');
+  if (n->>'document_section')::int <> 2 or (n->>'contractor')::int <> 1 or (n->>'listing')::int <> 1 then perform fail('brain: shelves', n::text); end if;
+  for e in select type, id, ref from brain_entities where household_id = 'b0000000-0000-0000-0000-000000000001' loop
+    r := brain_open('b0000000-0000-0000-0000-000000000001', e.type, e.id);
+    if r->>'ref' is distinct from e.ref or jsonb_typeof(r->'row') is distinct from 'object' then perform fail('brain: open', format('%s %s gave %s', e.type, e.ref, r)); end if;
+  end loop;
+  r := brain_open('b0000000-0000-0000-0000-000000000001','listing','b1000000-0000-0000-0000-000000000001');
+  if (select count(*) from jsonb_array_elements(r->'holds') h where h->>'type' in ('listing_fact','comparable')) <> 3 then perform fail('brain: open', 'the house does not hold its fact and two sales: ' || (r->'holds')::text); end if;
+  r := brain_open('b0000000-0000-0000-0000-000000000001','source','b2000000-0000-0000-0000-000000000001');
+  if r->'holds'->0->>'type' is distinct from 'listing_fact' then perform fail('brain: open', 'the source does not say what rests on it: ' || (r->'holds')::text); end if;
+  r := brain_open('b0000000-0000-0000-0000-000000000001','document','b4000000-0000-0000-0000-000000000001');
+  if r->'holds'->0->>'title' is distinct from 'Beginning' then perform fail('brain: open', 'sections out of order: ' || (r->'holds')::text); end if;
+  r := brain_open('b0000000-0000-0000-0000-000000000001','document_section','b5000000-0000-0000-0000-000000000001');
+  if r->'points'->0->>'title' is distinct from 'The plan' then perform fail('brain: open', 'a section does not lead to its document: ' || (r->'points')::text); end if;
+  if not exists (select 1 from brain_hits('b0000000-0000-0000-0000-000000000001','limewash') where id = 'b5000000-0000-0000-0000-000000000001') then perform fail('brain: search', 'words inside a document are not found'); end if;
+  if brain_open('b0000000-0000-0000-0000-000000000002','listing','b1000000-0000-0000-0000-000000000001') is not null then perform fail('brain: open', 'opened for the wrong household'); end if;
+  perform pass('brain: every kind opens in full by its id, a source and its facts lead to each other, and documents read in order');
+end $$;
+
 -- THE PREFERENCE MATRIX: it moves, and it always says why.
 insert into criteria (household_id, code, scope, grp, label, attribute, scale, ideal_low, ok_low, weight, flexibility)
 values ('b0000000-0000-0000-0000-000000000001','C-01','house1','size','Bedrooms','beds','numeric',4,3,7,'low');
@@ -157,6 +187,11 @@ begin
   end if;
   if (brain_about('b0000000-0000-0000-0000-000000000001', 'L01')->>'found')::boolean then
     perform fail('brain: isolation', 'brain_about leaked a house across households');
+  end if;
+  if brain_open('b0000000-0000-0000-0000-000000000001','listing','b1000000-0000-0000-0000-000000000001') is not null
+     or brain_shelves('b0000000-0000-0000-0000-000000000001') <> '{}'::jsonb
+     or exists (select 1 from brain_hits('b0000000-0000-0000-0000-000000000001', 'septic')) then
+    perform fail('brain: isolation', 'the shelves, a search or an opened thing leaked across households');
   end if;
   begin
     insert into listing_facts (household_id, listing_id, attribute, value_text)

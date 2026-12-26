@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 import { composeBuilding } from '../app/engine/building.js';
+import { KEPT } from '../app/kernel/house.js';
 import { checkRule } from '../app/kernel/rules.js';
 import { MIN, dateKey, addDays } from '../app/kernel/time.js';
 import { openKeep } from './keep.js';
@@ -34,18 +35,22 @@ export const VERSION = json(join(root, 'package.json')).version;
  *  no house yet. */
 export function readConfig(folder) {
   const f = join(folder, 'house.json'); const c = existsSync(f) ? json(f) : { example: true };
-  if (c.example) { const k = join(root, 'data/buildings/48-ameysford-road'); return { port: 8080, people: [], ...c, building: composeBuilding(json(join(k, 'building.json')), json(join(k, 'stages/post-extension.json')), json(join(k, 'variants/post-extension--lived-in.json'))) }; }
+  if (c.example) { const k = join(root, 'data/buildings/larch-house'); return { port: 8080, people: [], ...c, building: composeBuilding(json(join(k, 'building.json')), json(join(k, 'stages/post-extension.json')), json(join(k, 'variants/post-extension--lived-in.json'))) }; }
   if (c.drawing) c.building = composeBuilding(c.drawing.property, c.drawing.stage, c.drawing.variant); return { port: 8080, people: [], ...c };
 }
 
-export async function startHub({ folder, config = readConfig(folder), now = () => Date.now(), page = existsSync(join(root, 'app.html')) ? 'app.html' : 'index.html', every = 1000 }) {
+export async function startHub({ folder, config = readConfig(folder), now = () => Date.now(), page = 'index.html', every = 1000 }) {
   if (!config.example) { const wrong = checkConfig(config); if (wrong.length) throw new Error(`house.json will not do:\n- ${wrong.join('\n- ')}`); }
   const keep = openKeep(folder); const door = createDoor(keep, now); const live = config.example ? exampleHouse(config.building, { now }) : realHouse(config, { now, keep, onError: (e) => say('house:', e.message) }); const { house } = live;
-  if (!live.example) { const series = new Map(); for (const r of keep.readings(now() - 15 * 864e5)) { if (!series.has(r.key)) series.set(r.key, true); house.history.add(r.key, r.at, r.value); } for (const d of keep.days()) house.history.setDaily(d.key, d.day, d.value); }
+  if (!live.example) { const series = new Map(); for (const r of keep.readings(now() - 15 * 864e5)) { if (!series.has(r.key)) series.set(r.key, true); house.history.add(r.key, r.at, r.value); } for (const d of keep.days()) house.history.setDaily(d.key, d.day, d.value);
+    // Without last week's events a restart would read as a quiet week.
+    house.events.push(...keep.notes(now() - 8 * 864e5, 4 * KEPT).filter((e) => e.type === e.kind).slice(0, KEPT).map(({ kind, ...e }, i) => ({ ...e, id: -1 - i })).reverse()); }
 
   let offered = keep.get('offers', []);
+  // One offered again under the same key is a new wording of the old one.
+  const put = (list, x) => { const i = list.findIndex((y) => y.id === x.id); if (i < 0) list.push(x); else list[i] = x; };
   const takeOffer = (o, accept, who) => {
-    if (accept) { const body = { ...o.body, id: o.key, name: o.name }; if (o.kind === 'rule') { const bad = checkRule(body, house); if (bad.length) return { ok: false, reason: bad[0] }; house.rules.push({ ...body, enabled: true }); } else house.scenes.push(body); if (!live.example) keep.set('accepted', [...keep.get('accepted', []), { kind: o.kind, body }]); }
+    if (accept) { const body = { ...o.body, id: o.key, name: o.name }; if (o.kind === 'rule') { const bad = checkRule(body, house); if (bad.length) return { ok: false, reason: bad[0] }; put(house.rules, { ...body, enabled: true }); keep.set('rules', { ...keep.get('rules', {}), [body.id]: true }); } else put(house.scenes, body); if (!live.example) keep.set('accepted', [...keep.get('accepted', []).filter((a) => a.kind !== o.kind || a.body.id !== body.id), { kind: o.kind, body }]); }
     keep.set('dealt', [...keep.get('dealt', []), o.id].slice(-500)); offered = offered.filter((x) => x.id !== o.id); keep.set('offers', offered); keep.note(now(), 'offer', { name: o.name, accepted: accept, who }); return { ok: true };
   };
   const tls = config.tls ? { key: readFileSync(config.tls.key), cert: readFileSync(config.tls.cert) } : null;
@@ -62,10 +67,10 @@ export async function startHub({ folder, config = readConfig(folder), now = () =
   const cloud = config.cloud ? createCloud(config.cloud) : null;
 
   let minute = Math.floor(now() / MIN); let day = dateKey(now()); let asked = 0;
-  const flush = (t) => { if (dirty.size) { keep.saveStates([...dirty]); dirty.clear(); } const from = (minute - 1) * MIN; const h = house.history; const rows = h.keys().flatMap((k) => { const v = h.range(k, from, from + MIN)[0]?.[1]; return v === null || v === undefined ? [] : [[k, from, v]]; }); const k = dateKey(t); if (!live.example) keep.saveReadings(rows, h.dailyKeys().flatMap((x) => { const v = h.daily(x).get(k); return v === undefined ? [] : [[x, k, v]]; })); desk.tell({ topic: 'minute', at: from, people: house.people(), weather: live.weather(), rows: rows.map(([a, , v]) => [a, v]), days: Object.fromEntries(h.dailyKeys().map((x) => [x, h.daily(x).get(k) ?? 0])), day: k }); };
+  const flush = (t) => { if (dirty.size) { keep.saveStates([...dirty]); dirty.clear(); } const from = (minute - 1) * MIN; const h = house.history; const rows = h.keys().flatMap((k) => { const v = h.range(k, from, from + MIN)[0]?.[1]; return v === null || v === undefined ? [] : [[k, from, v]]; }); const k = dateKey(t); if (!live.example) keep.saveReadings(rows, h.dailyKeys().flatMap((x) => { const v = h.daily(x).get(k); return v === undefined ? [] : [[x, k, v]]; })); desk.tell({ topic: 'minute', at: from, people: house.people(), weather: live.weather(), rows: rows.map(([a, , v]) => [a, v]), days: Object.fromEntries(h.dailyKeys().filter((x) => h.daily(x).has(k)).map((x) => [x, h.daily(x).get(k)])), day: k }); };
   const errands = async (t) => {
     if (!cloud || t - asked < 60 * MIN) return; asked = t; const dealt = new Set(keep.get('dealt', []));
-    try { offered = (await cloud.offers()).filter((o) => !dealt.has(o.id)); keep.set('offers', offered); const y = addDays(dateKey(t), -1); if (!live.example && keep.get('left') !== y) { const d = (k) => house.history.daily(k).get(y); await cloud.leave(y, { electricity_kwh: d('kwh'), gas_kwh: d('gas'), water_l: d('litres') }); keep.set('left', y); } } catch (e) { say('cloud:', e.message); }
+    try { offered = (await cloud.offers()).filter((o) => !dealt.has(o.id)); keep.set('offers', offered); desk.tell({ topic: 'rules', rules: house.rules, scenes: house.scenes, offers: offered }); const y = addDays(dateKey(t), -1); if (!live.example && keep.get('left') !== y) { const d = (k) => house.history.daily(k).get(y); await cloud.leave(y, { electricity_kwh: d('kwh'), gas_kwh: d('gas'), water_l: d('litres') }); keep.set('left', y); } } catch (e) { say('cloud:', e.message); }
   };
   const step = () => { const t = now(); try { live.tick(); const m = Math.floor(t / MIN); if (m !== minute) { minute = m; flush(t); errands(t); } const d = dateKey(t); if (d !== day) { day = d; keep.tidy(t); keep.backup(d); } } catch (e) { say('tick:', e.message); } };
   const timer = setInterval(step, every); await new Promise((ok, no) => { desk.server.once('error', no); desk.server.listen(config.port, config.host ?? '0.0.0.0', ok); });

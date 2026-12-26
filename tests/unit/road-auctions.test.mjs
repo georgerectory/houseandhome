@@ -5,9 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  londonToday, addDays, daysBetween, dayMonth, agenda, monthGrid, sales, resultRows, playbookByKind,
+  londonToday, addDays, daysBetween, dayMonth, agenda, sales, resultRows, playbookByKind,
 } from '../../app/engine/road-ahead/page/auctions.js';
-import { auctionsHtml } from '../../assets/js/pages/road/auctions.js';
 
 const D = JSON.parse(readFileSync(new URL('../../data/fixtures/road-ahead.json', import.meta.url), 'utf8'));
 const TODAY = D.meta.generated;
@@ -37,18 +36,6 @@ test('the agenda runs from today: the houses\' dates and every open step, a day\
   assert.ok(items.filter((i) => i.kind !== 'step').every((i) => i.checked), 'every house date says when it was checked');
 });
 
-test('a month is weeks from Monday, every day once, each with what falls on it', () => {
-  const items = agenda(D, TODAY);
-  const weeks = monthGrid(2026, 10, items);
-  assert.ok(weeks.every((w) => w.length === 7));
-  const days = weeks.flat().filter((c) => c.date);
-  assert.equal(days.length, 31);
-  assert.equal(weeks[0].findIndex((c) => c.date === '2026-10-01'), 3, '1 October 2026 is a Thursday');
-  const auctionDay = days.find((c) => c.date === '2026-10-21');
-  assert.ok(auctionDay.items.some((i) => i.kind === 'auction'));
-  assert.equal(monthGrid(2027, 2, []).flat().filter((c) => c.date).length, 28);
-});
-
 test('each sale to come lists its lots on the first step not done, with what is overdue', () => {
   const list = sales(D.pipeline, TODAY);
   assert.deepEqual(list.map((s) => s.on), [...list.map((s) => s.on)].sort());
@@ -69,18 +56,4 @@ test('results are newest first with the sold price against the guide; the playbo
   assert.equal(Math.round(rows.find((r) => r.lot === '4').ratio * 100), 121);
   assert.equal(rows.find((r) => r.outcome === 'unsold').ratio, null);
   assert.deepEqual(playbookByKind(D.playbook).map((g) => g.kind), ['setup', 'daily', 'weekly', 'rule', 'did_not_work']);
-});
-
-test('the Auctions section draws without gaps, the grid hidden from assistive technology', () => {
-  const html = auctionsHtml(D, TODAY);
-  assert.ok(!/NaN|undefined|Infinity|\[object Object\]/.test(html));
-  assert.equal((html.match(/class="rd-cal__grid" aria-hidden="true"/g) ?? []).length, 2, 'this month and next');
-  assert.match(html, /Checked Mon 28 Sep/);
-  assert.match(html, /<span class="chip">moved<\/span>/);
-  assert.match(html, /data-listing="L03"/);
-  assert.match(html, /121%/);
-  const empty = auctionsHtml({ ...D, calendar: [], pipeline: [], results: [], playbook: [] }, TODAY);
-  assert.match(empty, /Nothing dated in the next four months/);
-  assert.match(empty, /No lot is being tracked/);
-  assert.match(empty, /No results recorded yet/);
 });

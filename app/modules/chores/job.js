@@ -16,7 +16,7 @@ export function undone(chore) { const l = doneToday(chore); if (l) { const d = c
 export function anotherDay(chore) { const d = add('chore_logs', { chore_id: chore.id, done_on: today(), done_by: me.value?.id ?? null, skipped: true }); toast(`${chore.title}: another day`, { undo: d.undo }); }
 
 /** The last time, and by whom. A job never seen done says so. */
-export function lastTime(c) { const l = lastDone(c, rows('chore_logs')); const on = l?.done_on ?? c.last_done_on; const p = l?.done_by && person(l.done_by); return on ? { on, text: `${say.near(on)}${p ? `, ${p.name}` : ''}` } : null; }
+export function lastTime(c) { const l = lastDone(c, rows('chore_logs')); const on = l?.done_on; const p = l?.done_by && person(l.done_by); return on ? { on, text: `${say.near(on)}${p ? `, ${p.name}` : ''}` } : null; }
 /** The month it wakes, for a job that is out of season. */
 export const asleep = (c) => { const m = +today().slice(5, 7); if (!c.months?.length || c.months.includes(m)) return null; const next = [...c.months].sort((a, b) => a - b).find((x) => x > m) ?? Math.min(...c.months); return MONTHS[next - 1]; };
 

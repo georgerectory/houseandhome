@@ -2,9 +2,9 @@
 import { html } from '../../vendor/ui.js';
 import { Section, Row } from '../../ui/kit.js';
 import { link } from '../../shell/router.js';
-import { narrow, jobsOf, isOpen, whyHere } from './plan.js';
-import { Price } from './which-house.js';
-import { Few, Filters, TakeAway, bandOf } from './parts.js';
+import { narrow, jobsOf, isOpen, whyHere } from '../../home/plans/plan.js';
+import { Price } from '../../home/plans/which-house.js';
+import { Few, Filters, TakeAway, bandOf } from '../../home/plans/parts.js';
 
 const Ranked = ({ i, name }) => html`<${Row} lead=${html`<span class="projects-rank">${i.priority}</span>`} title=${i.title} sub=${[name ?? i.room_name, bandOf(i)].filter(Boolean).join(' \u00b7 ')} href=${link('projects', i.id)} end=${Number(i.cost_expected) > 0 ? html`<${Price} value=${i.cost_expected} confidence=${i.cost_confidence} />` : null} />`;
 export function Everything({ d, q }) {

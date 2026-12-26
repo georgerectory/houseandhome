@@ -3,7 +3,6 @@
 .network__is .icon { width: 1.9rem; height: 1.9rem; }
 .network__draw .draw { height: min(48svh, 24rem); margin-inline: calc(var(--gutter) * -1); }
 .network__draw .draw__turn { inset-inline-start: calc(var(--gutter) - var(--s3)); }
-.network__key { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--size-s); color: var(--ink-2); }
 /* Four posts, filled as far as the signal goes. */
 .network__bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 1rem; color: var(--network); }
 .network__bars i { width: 4px; height: calc(25% * var(--n)); background: var(--rule-strong); }

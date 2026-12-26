@@ -10,6 +10,7 @@ import { now } from '../../data/now.js';
 import { person } from '../../data/session.js';
 import { home, caught, beat, minute, troubles, ofKind, stateOf, activeNow } from '../../home/runtime.js';
 import { open, scene } from '../../home/control.js';
+import { says } from '../../home/ready.js';
 import { doneJob, doneToday, tickGoal } from '../../home/acts.js';
 import { nextEvent, occasions, goodDays, onDay } from '../../domain/dates.js';
 import { likely, cost } from '../../domain/shopping.js';
@@ -17,9 +18,10 @@ import { minutes as cookMinutes } from '../../domain/recipes.js';
 import { coming } from '../../domain/bills.js';
 import { wantsToday } from '../../domain/goals.js';
 import { goals } from '../../data/mine.js';
-import { days } from '../../domain/energy.js';
+import { days, whole, only } from '../../domain/energy.js';
 import { sayWeather } from '../../sim/weather.js';
 import { dateKey } from '../../kernel/time.js';
+import { known } from '../../kernel/capabilities.js';
 
 function Needs() {
   void minute.value; const t = troubles(); if (!t.length) return null; const show = t.slice(0, 3);
@@ -36,7 +38,7 @@ function Day() {
   const ev = (e) => html`<${Row} key=${e.id} icon="calendar" title=${e.title} sub=${e.location} href="#/calendar" end=${html`<span class="row__when">${e.all_day ? 'All day' : say.when(e.starts_at)}</span>`} />`;
   return html`<${Section} title="Today"><${Schedule}>${list.map(ev)}${next && ev(next)}
     <${Row} icon="recipes" title=${dish ? dish.name : 'Dinner: not decided'} sub=${dish ? `${say.minutes(cookMinutes(dish))}${meal.cook ? `, ${person(meal.cook)?.name} cooking` : ''}` : 'See what could be made'} href=${dish ? `#/recipes/${dish.id}` : '#/recipes'} end=${html`<span class="row__when">Tonight</span>`} />
-    ${running.map((d) => { const s = stateOf(d.id); return html`<${Row} key=${d.id} icon=${d.kind === 'vacuum' ? 'vacuum' : 'appliances'} title=${d.name} sub=${s.programme} onOpen=${() => open(d.id)} end=${html`<span class="row__when">${Math.ceil(s.minutesLeft)} min</span>`} />`; })}
+    ${running.map((d) => { const s = stateOf(d.id); return html`<${Row} key=${d.id} icon=${d.kind === 'vacuum' ? 'vacuum' : 'appliances'} title=${d.name} sub=${s.programme} onOpen=${() => open(d.id)} end=${known(s.minutesLeft) && html`<span class="row__when">${Math.ceil(s.minutesLeft)} min</span>`} />`; })}
     ${(basket.length > 0 || low.length > 0) && html`<${Row} icon="shopping" title=${basket.length ? `${basket.length} to buy` : 'Running low'} sub=${low.length ? `Low: ${low.slice(0, 3).map((x) => x.p.name.toLowerCase()).join(', ')}` : null} href="#/shopping" end=${basket.length > 0 && html`<span class="row__fig">${say.pounds(cost(basket, rows('products')))}</span>`} />`}
     ${goal && html`<${Row} icon="goals" title=${goal.goal.title} sub=${goal.p.line} href="#/goals" end=${html`<${Button} small icon="check" onClick=${() => tickGoal(goal.goal)}>Did it<//>`} />`}
     ${bill && html`<${Row} icon="bills" title=${bill.bill.name} sub="Leaves the account" href="#/bills" end=${html`<span class="row__when">${say.inDays(bill.days)}</span>`} />`}<//><//>`;
@@ -46,8 +48,8 @@ function Ahead() {
   return html`<${Section} title="Coming up"><${Schedule}>${o.map((x) => html`<${Row} key=${x.key} icon="occasions" title=${x.title} href="#/occasions" end=${html`<span class="row__when">${say.inDays(x.days)}</span>`} />`)}${free && html`<${Row} icon="projects" title="A clear day" sub=${free.run > 1 ? `${free.run} days running` : null} href="#/calendar" end=${html`<span class="row__when">${say.near(free.key)}</span>`} />`}<//><//>`;
 }
 function Costs() {
-  void beat.value; const h = home.value; if (!h || caught.value < 1) return null; const w = days(h.house.history, h.tariff, dateKey(h.sim.time()), 8); const now = stateOf(ofKind('elec_meter')[0]?.id)?.watts; const usual = w.slice(0, 7).reduce((a, d) => a + d.total, 0) / 7; const so = w.at(-1).total;
-  return html`<a class="costs" href="#/energy"><span><b>${say.watts(now)}</b> now</span><span><b>${say.pounds(so, true)}</b> so far today</span><span class="t-2">Usual day ${say.pounds(usual, true)}</span></a>`;
+  void beat.value; const h = home.value; if (!h || caught.value < 1) return null; const m = ofKind('elec_meter').find((d) => d.status === 'in_use'); if (!m) return null; const w = days(h.house.history, h.tariff, dateKey(h.sim.time()), 8); const full = w.slice(0, 7).filter((d) => whole(h.house.history, d.key)); const so = w.at(-1);
+  return html`<a class="costs" href="#/energy">${says(m, 'watts') ? html`<span><b>${say.watts(stateOf(m.id).watts)}</b> now</span>` : html`<span class="t-2">Power in use not known</span>`}${known(so.kwh) && html`<span><b>${say.pounds(so.total, true)}</b> so far today${only(Object.keys(so.cost))}</span>`}${full.length > 0 && html`<span class="t-2">Usual day ${say.pounds(full.reduce((a, d) => a + d.total, 0) / full.length, true)}</span>`}</a>`;
 }
 
 export default function Today() {

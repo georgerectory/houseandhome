@@ -8,8 +8,8 @@ const parts = (key) => { const [y, m, d] = key.split('-').map(Number); return { 
 const today = () => dateKey(now());
 export const say = {
   pounds(v, exact = false) { if (v === null || v === undefined || Number.isNaN(v)) return 'Not known'; const n = Math.abs(v); const s = exact || n < 10 ? n.toFixed(2) : Math.round(n).toLocaleString('en-GB'); return `${v < 0 ? '-' : ''}\u00a3${s}`; },
-  watts: (w) => (w >= 1000 ? `${(w / 1000).toFixed(1)} kW` : `${Math.round(w)} W`),
-  kwh: (k) => `${k < 10 ? k.toFixed(1) : Math.round(k)} kWh`,
+  watts: (w) => (w === null || w === undefined ? 'Not known' : w >= 1000 ? `${(w / 1000).toFixed(1)} kW` : `${Math.round(w)} W`),
+  kwh: (k) => (k === null || k === undefined ? 'Not known' : `${k < 10 ? k.toFixed(1) : Math.round(k)} kWh`),
   minutes: (m) => (m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h${Math.round(m % 60) ? ` ${Math.round(m % 60)}` : ''}`),
   /** Sat 16 Jan, with the year only when it is not this one. */
   day(key, year = false) { const p = parts(key); return `${DAY[p.dow]} ${p.d} ${MONTH[p.m - 1]}${year || p.y !== +today().slice(0, 4) ? ` ${p.y}` : ''}`; },

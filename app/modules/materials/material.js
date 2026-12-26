@@ -3,9 +3,9 @@
 import { html, useEffect, useRef, useState } from '../../vendor/ui.js';
 import { Section, Schedule, Row, Button } from '../../ui/kit.js';
 import { link } from '../../shell/router.js';
-import { HousePage, Price } from '../projects/which-house.js';
+import { HousePage, Price } from '../../home/plans/which-house.js';
 import { STATE, code, colour, notes, per, sitsWith } from './read.js';
-import { Swatch } from './view.js';
+import { Swatch } from './swatch.js';
 
 /** Nothing on the screen but the colour, and one it must sit with. */
 function Full({ r, other, onClose }) {

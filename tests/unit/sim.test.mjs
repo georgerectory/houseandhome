@@ -102,3 +102,38 @@ test('no layer reaches into one above it', () => {
     const to = new URL(spec, f).pathname.replace(app.pathname, '').split('/')[0]; assert.ok(allowed.includes(to), `${f.pathname.replace(app.pathname, 'app/')} uses ${to}/`);
   }
 });
+
+test('everything it plays has spoken before anybody looks', () => {
+  // The first moment of a page that has only just opened.
+  const s = simulate(home, { start: at, days: 7, lazy: true }); let n = 0;
+  for (const d of s.house.devices) { if (d.status !== 'in_use') continue; n += 1; for (const [k, v] of Object.entries(s.house.state(d.id))) assert.ok(v !== null || ['lastMotion', 'lastEvent'].includes(k), `${d.name} says nothing of its ${k}`); }
+  assert.ok(n > 80); assert.deepEqual(s.house.events, [], 'and none of it is told as something that happened');
+});
+
+test('a go of each machine takes what a real one does, however long the strides', () => {
+  // Sources beside MACHINES in run.js.
+  const REAL = { dishwasher: [0.8, 0.06], washer: [1.1, 0.08], oven: [0.76, 0.08], kettle: [0.11, 0.01] };
+  for (const minutes of [1, 5]) {
+    const s = simulate(home, { start: at, days: 0 }); const went = {}; const used = {}; const kind = (id) => s.house.device(id).kind; s.house.subscribe((m) => { if (m.topic === 'event' && m.event.type === 'change' && m.event.active) went[kind(m.event.device)] = (went[kind(m.event.device)] ?? 0) + 1; });
+    for (let i = 0; i < (8 * 1440) / minutes; i++) s.runTo(s.time() + minutes * MIN);
+    for (const d of s.house.devices) if (REAL[d.kind]) used[d.kind] = [...s.house.history.daily(`device:${d.id}`).values()].reduce((a, v) => a + v, 0);
+    for (const [k, [kwh, by]] of Object.entries(REAL)) assert.ok(Math.abs(used[k] / went[k] - kwh) <= by, `${k} takes ${(used[k] / went[k]).toFixed(3)} kWh in strides of ${minutes}`);
+  }
+});
+
+test('a year of it is a year of a home this size with two people in', () => {
+  // Ofgem's typical home from July 2026 uses 2,500 kWh of electricity and
+  // 9,500 of gas; low to high, as consulted on in March 2026, 1,600 to
+  // 3,800 and 6,000 to 14,000. This one is over on electricity by what it
+  // has and most have not: cameras and network kit, three towel rails
+  // and two air purifiers, about 1,400 kWh a year between them. The
+  // Environment Agency has 136.5 litres a person a day in 2024 to 2025.
+  const sum = { kwh: 0, gas: 0, litres: 0 }; let days = 0;
+  for (const m of [0, 3, 6, 9]) { const s = simulate(home, { start: Date.UTC(2026, m, 20, 12), days: 8 }); const h = s.house.history; const keys = [...h.daily('kwh').keys()].slice(1, -1); days += keys.length; for (const k in sum) sum[k] += keys.reduce((a, d) => a + h.daily(k).get(d), 0); }
+  const year = (k) => (sum[k] / days) * 365; assert.ok(year('kwh') > 2500 && year('kwh') < 4200, `electricity ${year('kwh')}`); assert.ok(year('gas') > 7000 && year('gas') < 12500, `gas ${year('gas')}`); assert.ok(Math.abs(year('litres') / (365 * 2 * 136.5) - 1) < 0.12, `water ${year('litres')}`);
+});
+
+test('a shower steams the room up, and the fan clears it', () => {
+  const showers = sim.house.events.filter((e) => e.type === 'change' && e.active && sim.house.device(e.device)?.kind === 'shower').length; const cleared = sim.house.events.filter((e) => e.type === 'rule' && e.rule === 'steam').length;
+  assert.ok(showers >= 10 && cleared >= showers * 0.7, `${cleared} of ${showers}`);
+});

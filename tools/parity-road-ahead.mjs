@@ -18,7 +18,7 @@
 // return 0. They are the same pound.
 import { appraise, appraisalSettings, buildParams } from '../app/engine/road-ahead/index.js';
 import { listingInputs } from '../app/engine/road-ahead/page/model.js';
-import { ROAD_SHAPE } from '../assets/js/core/road-shape.js';
+import { ROAD_SHAPE } from '../app/data/road-shape.js';
 
 /** A small seeded generator (mulberry32), so every run draws the same cases. */
 function seeded(seed) {

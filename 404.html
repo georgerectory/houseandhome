@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>House &amp; Home</title>
+<meta name="robots" content="noindex">
+<style>body { margin: 0; min-height: 100svh; display: grid; place-content: center; gap: 1rem; padding: 1.5rem; background: #0c2026; color: #f1ebde; font: 1.0625rem/1.5 system-ui, sans-serif; } h1 { margin: 0; font-size: 1.5rem; } p { margin: 0; } a { color: #ffd271; display: inline-block; padding-block: 0.7rem; }</style>
+</head>
+<body>
+<main><h1>Nothing at this address</h1><p><a id="home" href="./">Open House &amp; Home</a></p></main>
+<script>
+// Each page of the first site has a screen that took its place.
+(function () {
+  var now = { index: 'today', backlog: 'projects?tab=all', roadmap: 'projects?tab=roadmap', shopping: 'buying', money: 'money', handbook: 'handbook', house: 'drawings', plan: 'drawings', road: 'road', marketplace: 'market', theme: 'materials', login: 'today' };
+  var root = location.pathname.replace(/[^/]*$/, ''); var page = /([a-z]+)\.html$/.exec(location.pathname);
+  document.getElementById('home').href = root;
+  if (page && now.hasOwnProperty(page[1])) location.replace(root + '#/' + now[page[1]]);
+}());
+</script>
+</body>
+</html>

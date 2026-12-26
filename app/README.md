@@ -14,7 +14,7 @@ routes, one 10 KB library (`vendor/ui.js`: Preact, hooks, htm, signals).
 | `data/` | where rows come from and how they change | kernel, domain, vendor, data |
 | `ui/` | tokens, components, charts, icons | kernel, vendor |
 | `scene/` | the drawn house on a canvas | kernel, engine, vendor |
-| `home/` | the running house in this page, and asking it to do things | all above except modules |
+| `home/` | the running house in this page, asking it to do things, and what the planning screens share (`home/plans/`) | all above except modules, and of `shell/` only the words and the address bar |
 | `shell/` | frame, router, registry, find-or-add, words | all above |
 | `modules/<id>/` | one screen each | all above, and `modules/house/` for the drawing |
 

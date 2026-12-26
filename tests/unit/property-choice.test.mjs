@@ -2,8 +2,7 @@
 // house may appear on another's pages.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseProperty, scopeTo, switchable, ACTIVE_ONLY_VIEWS } from '../../assets/js/core/property-choice.js';
-import { isOfferHouse } from '../../assets/js/pages/forest/sections.js';
+import { chooseProperty, scopeTo, switchable, ACTIVE_ONLY_VIEWS } from '../../app/data/property-choice.js';
 
 const houses = [
   { id: 'a', ref: 'P-001', status: 'archived' },
@@ -44,13 +43,6 @@ test('the active house keeps its rows, including ones written before rows carrie
   for (const k of ACTIVE_ONLY_VIEWS) assert.equal(out[k].length, 1, k);
 });
 
-test('the offer figures show only on the house they were worked for', () => {
-  const vars = [{ key: 'offer.property_ref', value: 'P-003' }];
-  assert.equal(isOfferHouse(vars, { ref: 'P-003' }), true);
-  assert.equal(isOfferHouse(vars, { ref: 'P-004' }), false);
-  assert.equal(isOfferHouse([], { ref: 'P-004' }, false), false);
-});
-
 test('search mode: with no active house nothing is the default, and the active-only views stay empty', () => {
   const none = houses.map((p) => (p.status === 'active' ? { ...p, status: 'archived' } : p));
   assert.deepEqual(switchable(none).map((p) => p.ref), ['P-004']);
@@ -61,6 +53,4 @@ test('search mode: with no active house nothing is the default, and the active-o
   const out = scopeTo(data, c, null);
   assert.deepEqual(out.rooms.map((r) => r.key), ['k2']);
   for (const k of ACTIVE_ONLY_VIEWS) assert.deepEqual(out[k], [], k);
-  // A retired offer.property_ref is not loaded, so no house claims the offer.
-  assert.equal(isOfferHouse([], c.property, c.isDefault), false);
 });

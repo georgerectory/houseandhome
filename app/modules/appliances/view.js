@@ -5,38 +5,40 @@ import { Page, Section, Schedule, Row, Button, HoldButton, Meter, State, Note, s
 import { Strips } from '../../ui/charts.js';
 import { KIND_ICON } from '../../ui/icons.js';
 import { say } from '../../shell/words.js';
-import { home, stateOf, ofKind, minute, beat, activeNow } from '../../home/runtime.js';
+import { home, stateOf, ofKind, minute, beat } from '../../home/runtime.js';
 import { open, send } from '../../home/control.js';
-import { ready, heard, NotYet } from '../../home/ready.js';
+import { ready, heard, says, lately, NotYet } from '../../home/ready.js';
 import { rows } from '../../data/store.js';
 import { daysBetween, atClock, addDays, dateKey, MIN } from '../../kernel/time.js';
-import { KINDS } from '../../kernel/capabilities.js';
+import { KINDS, activity, known, NOT_KNOWN } from '../../kernel/capabilities.js';
 import { goes, perGo, fridgeSaid } from './sums.js';
 
 await styles(import.meta.url);
 const CYCLES = ['dishwasher', 'washer', 'vacuum']; const HOT = ['oven', 'hob', 'kettle', 'coffee']; const ALL = [...CYCLES, ...HOT, 'fridge', 'charger'];
 const fitted = (...k) => ofKind(...k).filter((d) => d.status === 'in_use');
+/** On, off, or null: it has not said, or has stopped answering. */
+const busy = (d) => (heard(d) ? activity(d, stateOf(d.id)) : null); const running = (d) => busy(d) === true;
 const pence = (v) => (v < 0.995 ? `${(v * 100).toFixed(v < 0.0995 ? 1 : 0)}p` : say.pounds(v, true));
 const start = (d) => { if (send(d.id, { phase: 'running' })) tell(`${d.name} started`, { undo: () => send(d.id, { phase: 'idle' }) }); };
 
 function Running({ h }) {
-  void beat.value; const t = h.sim.time(); const on = fitted(...CYCLES).filter(activeNow); const hot = fitted('oven', 'hob').filter(activeNow); const oven = hot.find((d) => d.kind === 'oven'); const who = h.house.people(); const away = who.length > 0 && !who.some((p) => p.home);
-  if (!on.length && !hot.length) { const last = fitted(...CYCLES).map((d) => ({ d, s: goes(h.house, d, t, stateOf).at(-1) })).filter((x) => x.s).sort((a, b) => b.s.to - a.s.to)[0]; const every = fitted(...CYCLES, ...HOT); const quiet = every.filter((d) => !heard(d)).length; if (quiet === every.length) return html`<p class="t-2">${quiet ? 'No reading from the appliances.' : 'No appliance is linked to the house yet.'}</p>`; return html`<p class="appliances__still">Nothing is running</p>${quiet > 0 && html`<p class="t-2">No reading from ${quiet} of ${every.length}.</p>`}${last && html`<p class="t-2">${last.d.name} finished ${say.past(last.s.to)}.</p>`}`; }
+  void beat.value; const t = h.sim.time(); const on = fitted(...CYCLES).filter(running); const hot = fitted('oven', 'hob').filter(running); const oven = hot.find((d) => d.kind === 'oven'); const who = h.house.people(); const away = who.length > 0 && who.every((p) => p.home === false);
+  if (!on.length && !hot.length) { const last = fitted(...CYCLES).map((d) => ({ d, s: goes(h.house, d, t, stateOf).at(-1) })).filter((x) => x.s).sort((a, b) => b.s.to - a.s.to)[0]; const every = fitted(...CYCLES, ...HOT); const quiet = every.filter((d) => busy(d) === null).length; if (quiet === every.length) return html`<p class="t-2">${quiet ? 'Not known. No appliance has said whether it is on.' : 'No appliance is linked to the house yet.'}</p>`; return html`<p class="appliances__still">Nothing${quiet ? ' known to be' : ' is'} running</p>${quiet > 0 && html`<p class="t-2">No reading from ${quiet} of ${every.length}.</p>`}${last && html`<p class="t-2">${last.d.name} finished ${say.past(last.s.to)}.</p>`}`; }
   return html`${away && hot.length > 0 && html`<${Note} kind="alarm" title=${`${hot.map((d, i) => (i ? d.name.toLowerCase() : d.name)).join(' and ')} on, nobody in`} act=${oven && html`<${Button} small kind="alarm" onClick=${() => { if (send(oven.id, { on: false })) tell(`${oven.name} off`); }}>Oven off<//>`}>${hot.some((d) => d.kind === 'hob') ? 'The hob can only be turned off by hand.' : null}<//>`}
-    ${on.map((d) => { const s = stateOf(d.id); const len = s.cycleLength ?? null; const left = Math.max(1, s.minutesLeft); return html`<div class="appliances__run" key=${d.id}><div class="appliances__line"><span class="appliances__left">${say.minutes(left)}</span><p>${d.name}<br /><span class="t-2">${s.programme ? `${s.programme}. ` : ''}Done at ${say.clock(t + left * MIN)}</span></p><${HoldButton} onDone=${() => { if (send(d.id, { phase: 'idle' })) tell(`${d.name} stopped`); }}>Stop<//></div>${len && html`<${Meter} value=${1 - left / len} tint=${KINDS[d.kind].layer} label=${`${Math.round((1 - left / len) * 100)}% done`} />`}</div>`; })}
-    ${hot.length > 0 && html`<${Schedule}>${hot.map((d) => { const from = goes(h.house, d, t, stateOf).at(-1); return html`<${Row} key=${d.id} icon="oven" tint="heat" title=${d.name} sub=${from ? `On since ${say.when(from.since ?? from.from)}` : 'On'} onOpen=${() => open(d.id)} end=${html`<span class="row__fig">${say.watts(stateOf(d.id).watts ?? 0)}</span>`} />`; })}<//>`}`;
+    ${on.map((d) => { const s = stateOf(d.id); const len = s.cycleLength ?? null; const left = known(s.minutesLeft) ? Math.max(1, s.minutesLeft) : null; return html`<div class="appliances__run" key=${d.id}><div class="appliances__line"><span class="appliances__left">${left === null ? 'On' : say.minutes(left)}</span><p>${d.name}<br /><span class="t-2">${s.programme ? `${s.programme}. ` : ''}${left === null ? 'When it will be done is not known' : `Done at ${say.clock(t + left * MIN)}`}</span></p><${HoldButton} onDone=${() => { if (send(d.id, { phase: 'idle' })) tell(`${d.name} stopped`); }}>Stop<//></div>${len && left !== null && html`<${Meter} value=${1 - left / len} tint=${KINDS[d.kind].layer} label=${`${Math.round((1 - left / len) * 100)}% done`} />`}</div>`; })}
+    ${hot.length > 0 && html`<${Schedule}>${hot.map((d) => { const from = goes(h.house, d, t, stateOf).at(-1); return html`<${Row} key=${d.id} icon="oven" tint="heat" title=${d.name} sub=${from ? `On since ${say.when(from.since ?? from.from)}` : 'On'} onOpen=${() => open(d.id)} end=${known(stateOf(d.id).watts) && html`<span class="row__fig">${say.watts(stateOf(d.id).watts)}</span>`} />`; })}<//>`}`;
 }
 
 function Machines({ h }) {
   void minute.value; const t = h.sim.time(); const list = ofKind(...CYCLES, 'oven', 'coffee', 'kettle', 'charger').sort((a, b) => (a.status === 'in_use' ? 0 : 1) - (b.status === 'in_use' ? 0 : 1) || ALL.indexOf(a.kind) - ALL.indexOf(b.kind));
   return html`<${Section} title="Machines"><${Schedule}>${list.map((d) => {
     if (d.status !== 'in_use') return html`<${Row} key=${d.id} off icon=${KIND_ICON[d.kind]} title=${d.name} onOpen=${() => open(d.id)} end=${html`<${State} is="planned" />`} />`;
-    const on = activeNow(d); const last = goes(h.house, d, t, stateOf).filter((x) => !x.now).at(-1); const act = CYCLES.includes(d.kind) ? { label: 'Start', go: () => start(d) } : { coffee: { label: 'Make', go: () => { if (send(d.id, { on: true })) tell(`${d.name} on`, { undo: () => send(d.id, { on: false }) }); } }, kettle: { label: 'Boil', go: () => { if (send(d.id, { on: true })) tell('Kettle on', { undo: () => send(d.id, { on: false }) }); } } }[d.kind];
-    return html`<${Row} key=${d.id} icon=${KIND_ICON[d.kind]} tint=${on ? (d.kind === 'oven' ? 'heat' : KINDS[d.kind].layer) : null} title=${d.name} sub=${!heard(d) ? 'No reading' : on ? 'Running now' : last ? `Last used ${say.past(last.from)}` : 'Not used this week'} onOpen=${() => open(d.id)} end=${heard(d) && !on && act && html`<${Button} small onClick=${act.go}>${act.label}<//>`} />`; })}<//><//>`;
+    const is = busy(d); const on = is === true; const last = goes(h.house, d, t, stateOf).filter((x) => !x.now).at(-1); const act = CYCLES.includes(d.kind) ? { label: 'Start', go: () => start(d) } : { coffee: { label: 'Make', go: () => { if (send(d.id, { on: true })) tell(`${d.name} on`, { undo: () => send(d.id, { on: false }) }); } }, kettle: { label: 'Boil', go: () => { if (send(d.id, { on: true })) tell('Kettle on', { undo: () => send(d.id, { on: false }) }); } } }[d.kind];
+    return html`<${Row} key=${d.id} icon=${KIND_ICON[d.kind]} tint=${on ? (d.kind === 'oven' ? 'heat' : KINDS[d.kind].layer) : null} title=${d.name} sub=${is === null ? NOT_KNOWN : on ? 'Running now' : last ? `Last used ${say.past(last.from)}` : `Not used ${lately(h)}`} onOpen=${() => open(d.id)} end=${is === false && act && html`<${Button} small onClick=${act.go}>${act.label}<//>`} />`; })}<//><//>`;
 }
 
 function Fridge() {
-  return fitted('fridge').map((d) => { const s = stateOf(d.id); const bad = s.heard && (s.open || s.temp > 5); return html`<${Section} key=${d.id} title="Fridge"><${Schedule}><${Row} icon=${KIND_ICON.fridge} lead=${heard(d) ? html`<span class=${`appliances__temp ${bad ? 't-warn' : ''}`}>${s.temp.toFixed(1)}\u00b0</span>` : null} title=${d.name} sub=${fridgeSaid(s)} onOpen=${() => open(d.id)} end=${bad && html`<${State} is="attention" />`} /><//><//>`; });
+  return fitted('fridge').map((d) => { const s = stateOf(d.id); const bad = heard(d) && (s.open || s.temp > 5); return html`<${Section} key=${d.id} title="Fridge"><${Schedule}><${Row} icon=${KIND_ICON.fridge} lead=${says(d, 'temp') ? html`<span class=${`appliances__temp ${bad ? 't-warn' : ''}`}>${s.temp.toFixed(1)}\u00b0</span>` : null} title=${d.name} sub=${s.online === false ? 'Not answering' : fridgeSaid(s)} onOpen=${() => open(d.id)} end=${bad && html`<${State} is="attention" />`} /><//><//>`; });
 }
 
 function Costs({ h }) {

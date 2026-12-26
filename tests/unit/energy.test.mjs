@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHistory } from '../../app/kernel/history.js';
 import { MIN, HOUR, atClock, addDays } from '../../app/kernel/time.js';
 import { priceAt, priced, whole, quarters, hours, running, usual, usualBy, cheapest, drawing, savings, nightWater, sum } from '../../app/modules/energy/sums.js';
-import { dayCost, days } from '../../app/domain/energy.js';
+import { dayCost, days, only } from '../../app/domain/energy.js';
 
 const TODAY = '2027-01-14'; const near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
 const T = { electricity: { unit: 0.25, standing: 0.5 }, gas: { unit: 0.05, standing: 0.3 }, water: { perLitre: 0.004, standing: 0.1 } };
@@ -23,7 +23,8 @@ test('a day of it costs its units and its standing charges, to the penny', () =>
 test('a fuel with no price or no meter is left out, never free', () => {
   const house = { devices: [{ kind: 'elec_meter', status: 'in_use' }, { kind: 'gas_meter', status: 'planned' }, { kind: 'water_meter', status: 'in_use' }] };
   assert.deepEqual(Object.keys(priced(house, { electricity: T.electricity, gas: T.gas })), ['electricity']); assert.deepEqual(dayCost({ kwh: 2, gas: 9 }, { electricity: T.electricity }), { electricity: 1 });
-  near(running(steady(1), { electricity: T.electricity }, addDays(TODAY, -1)).at(-1)[1], 6.5); near(days(steady(1), { electricity: T.electricity }, TODAY, 1)[0].total, 0.5);
+  near(running(steady(1), { electricity: T.electricity }, addDays(TODAY, -1)).at(-1)[1], 6.5); const h = steady(1); h.addDaily('kwh', atClock(TODAY, 60), 2); near(days(h, T, TODAY, 1)[0].total, 1);
+  const none = days(steady(1), T, TODAY, 1)[0]; assert.deepEqual([none.kwh, none.gas, none.litres, none.cost], [null, null, null, {}], 'a day nobody read is not a day of nothing');
 });
 
 test('the usual day is made of whole days only', () => {
@@ -50,3 +51,4 @@ test('nothing is advised from a house with no whole day behind it', () => {
 test('water that never stops at night is a leak, and no reading is neither', () => {
   const h = createHistory(); for (let t = atClock(TODAY, 0); t < atClock(TODAY, 360); t += MIN) h.add('lpm', t, t % HOUR === 0 ? 6 : 0.3); near(nightWater(h, TODAY), 0.3); assert.equal(nightWater(createHistory(), TODAY), null);
 });
+test('a cost with a fuel missing says which it has', () => { const c = dayCost({ kwh: 2, gas: null, litres: null }, T); assert.equal(only(Object.keys(c)), ', electricity only'); assert.equal(only(Object.keys(dayCost({ kwh: 2, gas: 1, litres: null }, T))), ', electricity and gas only'); assert.equal(only(Object.keys(dayCost({ kwh: 2, gas: 1, litres: 1 }, T))), ''); });

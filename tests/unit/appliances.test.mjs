@@ -13,4 +13,4 @@ test('one go costs what is left after a day of doing nothing is taken off', () =
   assert.equal(perGo(make({ phase: 'running', watts: 1200 }), d, T).each, null, 'busy, so what it draws idle cannot be read');
 });
 test('each go is found, and one still running is marked', () => { const h = make({ phase: 'running' }); h.events.push(ev(T - HOUR, true)); const l = goes(h, d, T); assert.equal(l.length, 3); assert.equal(l.at(-1).now, true); });
-test('a fridge is judged at five degrees, and not at all before it has spoken', () => { assert.equal(fridgeSaid({ heard: null, temp: 19 }), 'No reading'); assert.equal(fridgeSaid({ heard: 1, temp: 5 }), 'Cold enough'); assert.match(fridgeSaid({ heard: 1, temp: 5.1 }), /Too warm/); assert.equal(fridgeSaid({ heard: 1, temp: 4, open: true }), 'Door open'); });
+test('a fridge is judged at five degrees, and not at all before it has spoken', () => { assert.equal(fridgeSaid({ heard: null, temp: 19 }), 'Not known'); assert.equal(fridgeSaid({ heard: 1, temp: 5 }), 'Cold enough'); assert.match(fridgeSaid({ heard: 1, temp: 5.1 }), /Too warm/); assert.equal(fridgeSaid({ heard: 1, temp: 4, open: true }), 'Door open'); });

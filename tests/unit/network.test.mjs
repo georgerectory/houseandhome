@@ -18,3 +18,4 @@ test('what a device says of its own signal wins over the drawing', () => {
   const s = { tv: { heard: 1, via: 'r', rssi: -71 }, fan: { heard: 1 } }; const l = joined(house, [{ id: 'p', home: true, phone: "Pat's phone", room: null }], () => null, (id) => s[id]); const by = Object.fromEntries(l.map((x) => [x.id, x]));
   assert.deepEqual([by.tv.via, by.tv.db, by.tv.read], ['r', -71, true]); assert.deepEqual([by.fan.via, by.fan.read], ['r', false]); assert.equal(by.nas.cable, true); assert.equal(by['phone-p'].db, null, 'a phone in no known room has no signal'); assert.equal(by.lamp, undefined);
 });
+test('a line that never gave a reply time is not a line that was cut', () => { const h = createHistory(); for (let t = T - DAY; t < T; t += MIN) h.add('down', t, 4); assert.deepEqual(outages(h, T), []); assert.equal(measured(h, T), false); });

@@ -7,7 +7,7 @@ import { draw } from '../../app/scene/draw.js';
 import { composeBuilding } from '../../app/engine/building.js';
 
 const J = (b, p) => JSON.parse(readFileSync(new URL(`../../data/buildings/${b}/${p}`, import.meta.url)));
-const homes = [composeBuilding(J('48-ameysford-road', 'building.json'), J('48-ameysford-road', 'stages/post-extension.json'), J('48-ameysford-road', 'variants/post-extension--lived-in.json')), composeBuilding(J('forest-view', 'building.json'), J('forest-view', 'stages/as-bought.json'), null)];
+const homes = [composeBuilding(J('larch-house', 'building.json'), J('larch-house', 'stages/post-extension.json'), J('larch-house', 'variants/post-extension--lived-in.json')), composeBuilding(J('heather-house', 'building.json'), J('heather-house', 'stages/as-bought.json'), null)];
 
 test('one box has twelve edges and six faces', () => { const o = outline([[0, 0, 0, 1, 2, 3]]); assert.equal(o.edges.length, 12); assert.equal(o.faces.length, 6); });
 test('two boxes end to end are one box', () => { const o = outline([[0, 0, 0, 1, 1, 1], [1, 0, 0, 2, 1, 1]]); assert.equal(o.edges.length, 12); });
@@ -18,6 +18,13 @@ for (const b of homes) test(`${b.id}: drawn whole, every point a number, within 
   const d = draw(b); assert.equal(d.levels.length, b.levels.length); const q = d.bounds;
   for (const l of d.levels) { assert.ok(l.full.strong.length > 60); assert.ok(l.low.strong.every((e) => e.every((p) => p[1] <= l.z + 1.151)), 'cut walls stay cut'); for (const e of [...l.full.strong, ...l.full.fine, ...l.inside.fine]) for (const p of e) { assert.ok(p.every(Number.isFinite)); assert.ok(p[0] > q.x1 - 1.2 && p[0] < q.x2 + 1.2 && p[2] > q.y1 - 1.2 && p[2] < q.y2 + 1.2, JSON.stringify(p)); } }
   assert.ok(d.top.strong.length > 8); assert.ok(d.ground.text.some((t) => t.text === (q.x2 - q.x1).toFixed(2)));
+});
+
+test('the size printed is outside face to outside face, whatever the walls are made of', () => {
+  const wall = (id, a, b, more = {}) => ({ id, level: 'g', kind: 'external', a, b, ...more }); const at = (half) => [[half, half], [6 - half, half], [6 - half, 4 - half], [half, 4 - half]];
+  const house = (defaults, half, more) => { const c = at(half); return { id: 'invented', defaults, levels: [{ id: 'g', name: 'Ground floor', elevation: 0, ceilingHeight: 2.4 }], walls: c.map((p, i) => wall(`w${i}`, p, c[(i + 1) % 4], more)), rooms: [], openings: [], features: [], stairs: [], furniture: [], roofs: [], chimneys: [] }; };
+  const thin = house({ wallExternal: 0.3 }, 0.15); Object.assign(thin.walls[2], { thickness: 0.1, a: [5.85, 3.95], b: [0.15, 3.95] }); thin.walls[1].b = [5.85, 3.95]; thin.walls[3].a = [0.15, 3.95];
+  for (const b of [house({ wallExternal: 0.3 }, 0.15), house({ wallExternal: 0.23 }, 0.115), house({}, 0.115), house({ wallExternal: 0.23 }, 0.15, { thickness: 0.3 }), thin]) { const d = draw(b); const q = d.bounds; assert.deepEqual([q.x2 - q.x1, q.y2 - q.y1].map((v) => v.toFixed(2)), ['6.00', '4.00']); assert.deepEqual(d.ground.text.map((t) => t.text).filter((t) => /\d/.test(t)), ['6.00', '4.00']); }
 });
 
 test('markers part until each can be read, and never leave their place', () => {

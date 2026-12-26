@@ -9,12 +9,13 @@ import { partsOf } from '../engine/model3d/furniture-parts.js';
 import { rects } from '../kernel/places.js';
 
 const T = { external: 0.23, internal: 0.13, party: 0.3 };
+const thickIn = (d) => (w) => w.thickness ?? { external: d.wallExternal, internal: d.wallInternal, party: d.wallParty }[w.kind] ?? T[w.kind] ?? 0.13;
 const up = ([x, y, z]) => [x, z, y];
 const box = (r, z0, z1) => [r[0], r[1], z0, r[2], r[3], z1];
 
 /** Every storey, the roof over them, and the ground they stand on. */
 export function draw(building, { cut = 1.15 } = {}) {
-  const d = building.defaults ?? {}; const thick = (w) => w.thickness ?? { external: d.wallExternal, internal: d.wallInternal, party: d.wallParty }[w.kind] ?? T[w.kind] ?? 0.13;
+  const d = building.defaults ?? {}; const thick = thickIn(d);
   const along = (w, s, e, grow) => { const t = thick(w) / 2; const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); const u = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len]; const a = [w.a[0] + u[0] * (s - (grow?.[0] ? t : 0)), w.a[1] + u[1] * (s - (grow?.[0] ? t : 0))]; const b = [w.a[0] + u[0] * (e + (grow?.[1] ? t : 0)), w.a[1] + u[1] * (e + (grow?.[1] ? t : 0))]; const n = [Math.abs(u[1]) * t, Math.abs(u[0]) * t]; return [Math.min(a[0], b[0]) - n[0], Math.min(a[1], b[1]) - n[1], Math.max(a[0], b[0]) + n[0], Math.max(a[1], b[1]) + n[1]]; };
   const size = (o) => ({ head: o.head ?? (o.type === 'garage' ? d.garageDoorHeight ?? 2.13 : o.type === 'door' ? d.doorHeight ?? 1.98 : d.windowHead ?? 2.05), sill: o.sill ?? (o.type === 'window' ? d.windowSill ?? 0.9 : 0) });
 
@@ -99,7 +100,9 @@ function porchOf(b) {
   for (const f of b.features) if (f.kind === 'porch') { const [x1, y1, x2, y2] = f.rect; const c = f.cheekM ?? 0.2; const e = f.eavesM ?? 2.05; const h = f.height ?? 2.7; const s = outline([[x1, y1, 0, x1 + c, y2, e], [x2 - c, y1, 0, x2, y2, e], [x1, y1, -0.1, x2, y2, 0]]); strong.push(...s.edges.map((q) => q.map(up))); paper.push(...s.faces.map((q) => q.map(up))); const m = (x1 + x2) / 2; const o = f.overhang ?? 0.08; for (const [l, r] of [[x1 - o, m], [x2 + o, m]]) { const q = [[l, e, y1], [l, e, y2 + o], [r, h, y2 + o], [r, h, y1]]; q.forEach((p, i) => strong.push([p, q[(i + 1) % 4]])); paper.push(q); for (let i = 1; i < 4; i++) fine.push([lerp3(q[0], q[3], i / 4), lerp3(q[1], q[2], i / 4)]); } }
   return { strong, fine, paper };
 }
-const boundsOf = (b) => { const r = b.walls.map((w) => [Math.min(w.a[0], w.b[0]), Math.min(w.a[1], w.b[1]), Math.max(w.a[0], w.b[0]), Math.max(w.a[1], w.b[1])]); return { x1: Math.min(...r.map((q) => q[0])) - 0.115, y1: Math.min(...r.map((q) => q[1])) - 0.115, x2: Math.max(...r.map((q) => q[2])) + 0.115, y2: Math.max(...r.map((q) => q[3])) + 0.115, top: Math.max(...b.roofs.map((q) => q.ridgeHeight ?? 7), ...b.chimneys.map((c) => c.topHeight + 0.5), 3) }; };
+/** The house from outside face to outside face. A wall's line runs down
+ *  its middle, so each one adds half its own thickness, across it only. */
+const boundsOf = (b) => { const thick = thickIn(b.defaults ?? {}); const r = b.walls.map((w) => { const h = thick(w) / 2; const x = w.a[0] === w.b[0] ? h : 0; const y = w.a[1] === w.b[1] ? h : 0; return [Math.min(w.a[0], w.b[0]) - x, Math.min(w.a[1], w.b[1]) - y, Math.max(w.a[0], w.b[0]) + x, Math.max(w.a[1], w.b[1]) + y]; }); return { x1: Math.min(...r.map((q) => q[0])), y1: Math.min(...r.map((q) => q[1])), x2: Math.max(...r.map((q) => q[2])), y2: Math.max(...r.map((q) => q[3])), top: Math.max(...b.roofs.map((q) => q.ridgeHeight ?? 7), ...b.chimneys.map((c) => c.topHeight + 0.5), 3) }; };
 
 /** The ground: the size of the house, measured, and which way is north. */
 function groundOf(b) {

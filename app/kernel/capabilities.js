@@ -5,42 +5,47 @@
 // to these names; the rules, the screens and the 3D house read nothing
 // else. Adding a make of device never touches a screen.
 
-/** Safety classes decide what a command needs before it runs.
- *  benign    lights, music: run it
- *  comfort   heating, blinds: run it, clamp to safe limits
- *  cost      ovens, chargers: run it, say what it costs
- *  security  locks, gates, alarm, cameras: a deliberate hold, logged
- *  safety    smoke, leak, boiler: this system may read, never disable */
-export const CLASSES = ['benign', 'comfort', 'cost', 'security', 'safety'];
+// A kind's safety class decides what a command needs before it runs.
+//   benign    lights, music: run it
+//   comfort   heating, blinds: run it, clamp to safe limits
+//   cost      ovens, chargers: run it, say what it costs
+//   security  locks, gates, alarm, cameras: a deliberate hold, logged
+//   safety    smoke, leak, boiler: this system may read, never disable
 
 /** Each capability: the state it holds, and the settings a command may
- *  carry. `clamp` runs on every command, whoever sent it. */
+ *  carry. `clamp` runs on every command, whoever sent it.
+ *
+ *  Every reading starts null: not known, because no device has said. A
+ *  made-up 19 degrees looks exactly like a real one. Only words that are
+ *  allowed to be empty start as something else. */
 export const CAPABILITIES = {
-  onoff: { state: { on: false }, set: { on: 'boolean' } },
-  level: { state: { level: 100 }, set: { level: [0, 100] } },
-  warmth: { state: { kelvin: 2700 }, set: { kelvin: [1800, 6500] } },
-  thermostat: { state: { target: 19, heating: false }, set: { target: [5, 28] } },
-  climate: { state: { temp: 19, humidity: 50 } },
-  mode: { state: { mode: 'auto' }, set: { mode: 'string' } },
-  air: { state: { pm25: 4, co2: 550 } },
-  power: { state: { watts: 0 } },
-  energy: { state: { kwhToday: 0 } },
-  gas: { state: { kw: 0, kwhToday: 0 } },
-  flow: { state: { lpm: 0, litresToday: 0 } },
-  valve: { state: { open: true }, set: { open: 'boolean' } },
-  contact: { state: { open: false } },
-  motion: { state: { motion: false, lastMotion: null } },
-  lock: { state: { locked: true }, set: { locked: 'boolean' } },
-  cover: { state: { position: 100 }, set: { position: [0, 100] } },
-  alarm: { state: { armed: 'off', triggered: false }, set: { armed: ['off', 'home', 'away'] } },
-  detector: { state: { alert: false } },
-  media: { state: { playing: false, title: '', artist: '', volume: 25 }, set: { playing: 'boolean', volume: [0, 100], title: 'string', artist: 'string' } },
-  stream: { state: { live: true, recording: false, lastEvent: null }, set: { recording: 'boolean' } },
-  cycle: { state: { phase: 'idle', minutesLeft: 0, programme: '' }, set: { programme: 'string', phase: ['idle', 'running'] } },
-  battery: { state: { battery: 100 } },
-  link: { state: { online: true, rssi: -50, rx: 0, tx: 0, latency: 3 } },
-  wan: { state: { up: true, down: 0, upload: 0, latency: 14, capDown: 500, capUp: 70 } },
+  onoff: { state: { on: null }, set: { on: 'boolean' } },
+  level: { state: { level: null }, set: { level: [0, 100] } },
+  warmth: { state: { kelvin: null }, set: { kelvin: [1800, 6500] } },
+  thermostat: { state: { target: null, heating: null }, set: { target: [5, 28] } },
+  climate: { state: { temp: null, humidity: null } },
+  mode: { state: { mode: null }, set: { mode: 'string' } },
+  air: { state: { pm25: null, co2: null } },
+  power: { state: { watts: null } },
+  energy: { state: { kwhToday: null } },
+  gas: { state: { kw: null, kwhToday: null } },
+  flow: { state: { lpm: null, litresToday: null } },
+  valve: { state: { open: null }, set: { open: 'boolean' } },
+  contact: { state: { open: null } },
+  motion: { state: { motion: null, lastMotion: null } },
+  lock: { state: { locked: null }, set: { locked: 'boolean' } },
+  cover: { state: { position: null }, set: { position: [0, 100] } },
+  alarm: { state: { armed: null, triggered: null }, set: { armed: ['off', 'home', 'away'] } },
+  detector: { state: { alert: null } },
+  media: { state: { playing: null, title: '', artist: '', volume: null }, set: { playing: 'boolean', volume: [0, 100], title: 'string', artist: 'string' } },
+  stream: { state: { live: null, recording: null, lastEvent: null }, set: { recording: 'boolean' } },
+  cycle: { state: { phase: null, minutesLeft: null, programme: '' }, set: { programme: 'string', phase: ['idle', 'running'] } },
+  battery: { state: { battery: null } },
+  link: { state: { online: null, rssi: null, rx: null, tx: null, latency: null } },
+  wan: { state: { up: null, down: null, upload: null, latency: null, capDown: null, capUp: null } },
 };
+/** Whether a device has ever said this. Nought and false are answers. */
+export const known = (v) => v !== null && v !== undefined;
 
 /** Kinds of device: what they are called, what they can do, how a command
  *  is treated, what they draw, and the layer of the house they sit on. */
@@ -113,7 +118,7 @@ export function ruleMay(kind, settings) {
  *  never share a gesture, so anything that matters opens its own sheet. */
 export const holdable = (kind) => ['benign', 'comfort'].includes(KINDS[kind]?.cls);
 
-/** Fresh state for a kind: every capability's defaults, merged. */
+/** Fresh state for a kind: every capability's readings, none known yet. */
 export function initialState(kind) {
   const state = {};
   for (const c of KINDS[kind]?.caps ?? []) Object.assign(state, structuredClone(CAPABILITIES[c].state));
@@ -151,84 +156,94 @@ export function checkSettings(kind, settings) {
   return { settings: out };
 }
 
-/** Is this device doing something right now? The one definition of "on"
- *  that the house, the lists and the counts share. */
-export function isActive(device, state) {
-  if (!state) return false;
+/** Is this device doing something right now: yes, no, or null when it has
+ *  not said. The one definition of "on" that the house, the lists and the
+ *  counts share. */
+export function activity(device, state) {
+  const s = state ?? {}; const when = (v, test = Boolean) => (known(v) ? test(v) : null);
   switch (device.kind) {
-    case 'radiator': return !!state.heating;
-    case 'blind': return state.position < 100;
-    case 'speaker': return !!state.playing;
-    case 'dishwasher': case 'washer': case 'vacuum': return state.phase === 'running';
-    case 'fridge': return !!state.open;
-    case 'lock': return !state.locked;
-    case 'contact': return !!state.open;
-    case 'motion': case 'camera': case 'doorbell': return !!state.motion;
-    case 'smoke': case 'leak': return !!state.alert;
-    case 'tap': case 'shower': case 'water_meter': return state.lpm > 0.05;
-    case 'gas_meter': return state.kw > 0.05;
-    case 'stopcock': return !state.open;
-    case 'router': case 'access_point': case 'hub': case 'nas': return !!state.online;
-    case 'alarm': return state.armed !== 'off';
-    case 'sprinkler': return state.lpm > 0;
-    case 'gate': case 'garage': return state.position > 0;
-    case 'elec_meter': return true;
-    default: return !!state.on;
+    case 'radiator': return when(s.heating);
+    case 'blind': return when(s.position, (p) => p < 100);
+    case 'speaker': return when(s.playing);
+    case 'dishwasher': case 'washer': case 'vacuum': return when(s.phase, (p) => p === 'running');
+    case 'fridge': case 'contact': return when(s.open);
+    case 'lock': return when(s.locked, (l) => !l);
+    case 'motion': case 'camera': case 'doorbell': return when(s.motion);
+    case 'smoke': case 'leak': return when(s.alert);
+    case 'tap': case 'shower': case 'water_meter': return when(s.lpm, (l) => l > 0.05);
+    case 'gas_meter': return when(s.kw, (k) => k > 0.05);
+    case 'stopcock': return when(s.open, (o) => !o);
+    case 'router': case 'access_point': case 'hub': case 'nas': return when(s.online);
+    case 'alarm': return when(s.armed, (a) => a !== 'off');
+    case 'sprinkler': return when(s.lpm, (l) => l > 0);
+    case 'gate': case 'garage': return when(s.position, (p) => p > 0);
+    case 'elec_meter': return when(s.watts, () => true);
+    default: return when(s.on);
   }
 }
+export const isActive = (device, state) => activity(device, state) === true;
 
 /** The one thing a long press does, or null when there is nothing to
- *  switch. Returns the settings to send and the words for the button. */
+ *  switch. Returns the settings to send and the words for the button.
+ *  Where the state is not known, the safe way is the one offered. */
 export function primaryAction(device, state) {
   const s = state ?? {};
   switch (device.kind) {
     case 'lock': return s.locked ? { settings: { locked: false }, label: 'Unlock' } : { settings: { locked: true }, label: 'Lock' };
-    case 'blind': return s.position < 50 ? { settings: { position: 100 }, label: 'Open' } : { settings: { position: 0 }, label: 'Close' };
-    case 'gate': case 'garage': return s.position > 0 ? { settings: { position: 0 }, label: 'Close' } : { settings: { position: 100 }, label: 'Open' };
+    case 'blind': return known(s.position) && s.position < 50 ? { settings: { position: 100 }, label: 'Open' } : { settings: { position: 0 }, label: 'Close' };
+    case 'gate': case 'garage': return s.position === 0 ? { settings: { position: 100 }, label: 'Open' } : { settings: { position: 0 }, label: 'Close' };
     case 'speaker': return s.playing ? { settings: { playing: false }, label: 'Pause' } : { settings: { playing: true }, label: 'Play' };
-    case 'stopcock': return s.open ? { settings: { open: false }, label: 'Shut off water' } : { settings: { open: true }, label: 'Turn water on' };
-    case 'alarm': return s.armed === 'off' ? { settings: { armed: 'home' }, label: 'Arm at home' } : { settings: { armed: 'off' }, label: 'Disarm' };
+    case 'stopcock': return s.open === false ? { settings: { open: true }, label: 'Turn water on' } : { settings: { open: false }, label: 'Shut off water' };
+    case 'alarm': return s.armed === 'home' || s.armed === 'away' ? { settings: { armed: 'off' }, label: 'Disarm' } : { settings: { armed: 'home' }, label: 'Arm at home' };
     case 'dishwasher': case 'washer': case 'vacuum':
-      return s.phase === 'running' ? { settings: { phase: 'idle' }, label: 'Stop' } : { settings: { phase: 'running' }, label: 'Start' };
+      return known(s.phase) && s.phase !== 'running' ? { settings: { phase: 'running' }, label: 'Start' } : { settings: { phase: 'idle' }, label: 'Stop' };
     default:
       if (!KINDS[device.kind]?.caps.includes('onoff')) return null;
       if (device.kind === 'boiler' || device.kind === 'hob') return null;
-      return s.on ? { settings: { on: false }, label: 'Turn off' } : { settings: { on: true }, label: 'Turn on' };
+      return s.on ?? KINDS[device.kind].cls === 'cost' ? { settings: { on: false }, label: 'Turn off' } : { settings: { on: true }, label: 'Turn on' };
   }
 }
 
-/** One short line saying what a device is doing, for lists and labels. */
+/** What stands wherever a reading would, until there is one. */
+export const NOT_KNOWN = 'Not known';
+
+/** One short line saying what a device is doing, for lists and labels.
+ *  Whatever it has not said is left out; if that is everything, it says so. */
 export function describe(device, state) {
   const s = state ?? {};
-  // A device that has never been heard from is not "locked" or "clear".
-  if (s.heard === null) return 'Not heard from';
-  const w = s.watts >= 1000 ? `${(s.watts / 1000).toFixed(1)} kW` : `${Math.round(s.watts ?? 0)} W`;
+  // A device never heard from is not "locked" or "clear", and what one
+  // that has gone quiet last said is not what it is now.
+  if (s.heard === null) return NOT_KNOWN; if (s.online === false) return 'Not answering';
+  const as = (v, say) => (known(v) ? say(v) : null); const all = (...parts) => parts.filter(Boolean).join(', ') || NOT_KNOWN;
+  const yes = (v, on, off) => (known(v) ? (v ? on : off) : null); const one = (v, on, off) => yes(v, on, off) ?? NOT_KNOWN;
+  const w = as(s.watts, (x) => (x >= 1000 ? `${(x / 1000).toFixed(1)} kW` : `${Math.round(x)} W`)); const ms = as(s.latency, (x) => `${Math.round(x)} ms`);
+  const level = as(s.level, (x) => `${Math.round(x)}%`); const temp = as(s.temp, (x) => `${x.toFixed(1)}\u00b0`);
+  const running = (...more) => (known(s.on) ? (s.on ? all('On', ...more) : 'Off') : NOT_KNOWN);
   switch (device.kind) {
-    case 'ceiling_light': case 'lamp': case 'strip_light': case 'outdoor_light': return s.on ? `On, ${Math.round(s.level)}%` : 'Off';
-    case 'radiator': return `${s.temp?.toFixed(1)}\u00b0, set to ${s.target}\u00b0`;
-    case 'aircon': return s.on ? `${s.mode}, ${s.target}\u00b0, ${w}` : 'Off';
-    case 'boiler': return s.kw > 0.05 ? `Firing, ${s.kw.toFixed(1)} kW` : 'Standing by';
-    case 'fan': case 'purifier': return s.on ? `On, ${Math.round(s.level)}%` : 'Off';
-    case 'speaker': return s.playing ? `${s.title || 'Playing'}, volume ${Math.round(s.volume)}` : 'Quiet';
+    case 'ceiling_light': case 'lamp': case 'strip_light': case 'outdoor_light': case 'fan': case 'purifier': return running(level);
+    case 'radiator': return all(temp, as(s.target, (x) => `${temp ? 'set' : 'Set'} to ${x}\u00b0`));
+    case 'aircon': return s.on ? all(s.mode, as(s.target, (x) => `${x}\u00b0`), w) : one(s.on, 'On', 'Off');
+    case 'boiler': return as(s.kw, (x) => (x > 0.05 ? `Firing, ${x.toFixed(1)} kW` : 'Standing by')) ?? NOT_KNOWN;
+    case 'speaker': return s.playing ? all(s.title || 'Playing', as(s.volume, (x) => `volume ${Math.round(x)}`)) : one(s.playing, 'Playing', 'Quiet');
     case 'dishwasher': case 'washer': case 'vacuum':
-      return s.phase === 'running' ? `${s.programme || 'Running'}, ${Math.max(1, Math.round(s.minutesLeft))} min left` : 'Idle';
-    case 'fridge': return `${s.temp?.toFixed(1)}\u00b0${s.open ? ', door open' : ''}`;
-    case 'elec_meter': return `${w}, ${s.kwhToday?.toFixed(1)} kWh today`;
-    case 'gas_meter': return `${s.kw?.toFixed(1)} kW, ${s.kwhToday?.toFixed(1)} kWh today`;
-    case 'water_meter': return `${s.lpm?.toFixed(1)} L/min, ${Math.round(s.litresToday)} L today`;
-    case 'tap': case 'shower': return s.lpm > 0.05 ? `Running, ${s.lpm.toFixed(1)} L/min` : 'Off';
-    case 'router': return s.up ? `${Math.round(s.down)} Mb/s down, ${Math.round(s.latency)} ms` : 'No internet';
-    case 'access_point': case 'hub': case 'nas': return s.online ? `Online, ${Math.round(s.latency)} ms` : 'Offline';
-    case 'camera': case 'doorbell': return s.motion ? 'Movement now' : 'Watching';
-    case 'lock': return s.locked ? 'Locked' : 'Unlocked';
-    case 'contact': return s.open ? 'Open' : 'Closed';
-    case 'motion': return `${s.motion ? 'Movement' : 'Still'}, ${s.temp?.toFixed(1)}\u00b0, ${Math.round(s.humidity)}%`;
-    case 'smoke': case 'leak': return s.alert ? 'Alarm' : `Clear, battery ${Math.round(s.battery)}%`;
-    case 'alarm': return s.triggered ? 'Triggered' : { off: 'Off', home: 'Armed, home', away: 'Armed, away' }[s.armed];
-    case 'blind': return s.position >= 100 ? 'Open' : s.position <= 0 ? 'Closed' : `${Math.round(s.position)}% open`;
-    case 'gate': case 'garage': return s.position > 0 ? 'Open' : 'Closed';
-    case 'stopcock': return s.open ? 'Water on' : 'Water shut off';
-    case 'sprinkler': return s.lpm > 0 ? 'Watering' : 'Off';
-    default: return s.on ? `On, ${w}` : 'Off';
+      return s.phase === 'running' ? all(s.programme || 'Running', as(s.minutesLeft, (x) => `${Math.max(1, Math.round(x))} min left`)) : one(s.phase, 'Idle', 'Idle');
+    case 'fridge': return temp ? all(temp, s.open && 'door open') : one(s.open, 'Door open', 'Door shut');
+    case 'elec_meter': return all(w, as(s.kwhToday, (x) => `${x.toFixed(1)} kWh today`));
+    case 'gas_meter': return all(as(s.kw, (x) => `${x.toFixed(1)} kW`), as(s.kwhToday, (x) => `${x.toFixed(1)} kWh today`));
+    case 'water_meter': return all(as(s.lpm, (x) => `${x.toFixed(1)} L/min`), as(s.litresToday, (x) => `${Math.round(x)} L today`));
+    case 'tap': case 'shower': return as(s.lpm, (x) => (x > 0.05 ? `Running, ${x.toFixed(1)} L/min` : 'Off')) ?? NOT_KNOWN;
+    case 'router': return s.up ? all(as(s.down, (x) => `${Math.round(x)} Mb/s down`) ?? 'Online', ms) : one(s.up, 'Online', 'No internet');
+    case 'access_point': case 'hub': case 'nas': return s.online ? all('Online', ms) : one(s.online, 'Online', NOT_KNOWN);
+    case 'camera': case 'doorbell': return yes(s.motion, 'Movement now', 'Watching') ?? one(s.online, 'Online', NOT_KNOWN);
+    case 'lock': return one(s.locked, 'Locked', 'Unlocked');
+    case 'contact': return one(s.open, 'Open', 'Closed');
+    case 'motion': return all(yes(s.motion, 'Movement', 'Still'), temp, as(s.humidity, (x) => `${Math.round(x)}%`));
+    case 'smoke': case 'leak': return s.alert === false ? all('Clear', as(s.battery, (x) => `battery ${Math.round(x)}%`)) : one(s.alert, 'Alarm', 'Clear');
+    case 'alarm': return s.triggered ? 'Triggered' : { off: 'Off', home: 'Armed, home', away: 'Armed, away' }[s.armed] ?? NOT_KNOWN;
+    case 'blind': return as(s.position, (x) => (x >= 100 ? 'Open' : x <= 0 ? 'Closed' : `${Math.round(x)}% open`)) ?? NOT_KNOWN;
+    case 'gate': case 'garage': return as(s.position, (x) => (x > 0 ? 'Open' : 'Closed')) ?? NOT_KNOWN;
+    case 'stopcock': return one(s.open, 'Water on', 'Water shut off');
+    case 'sprinkler': return as(s.lpm, (x) => (x > 0 ? 'Watering' : 'Off')) ?? NOT_KNOWN;
+    default: return running(w);
   }
 }

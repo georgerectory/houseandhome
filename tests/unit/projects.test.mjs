@@ -3,8 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { board, doable, fillDays, holdingUp, inAll, jobsOf, narrow, stuck, ties, whyHere, workPhaseName, THEMES } from '../../app/modules/projects/plan.js';
+import { board, doable, holdingUp, inAll, jobsOf, narrow, stuck, ties, whyHere, workPhaseName, THEMES } from '../../app/home/plans/plan.js';
 import { context, markRecency } from '../../app/engine/roadmap-model.js';
+import { fillDays, fitDays, notInDiary } from '../../app/domain/dates.js';
 
 const job = (id, more = {}) => ({ id, title: id, kind: 'renovation', level: 'job', status: 'planned', horizon: 'next', phase: 'strip_out', theme: 'make_safe', priority: 5, performed_by: 'self', tags: [], ...more });
 const first = (a, b) => ({ kind: 'must_precede', from_type: 'work_item', from_id: a, to_type: 'work_item', to_id: b, valid_to: null });
@@ -57,4 +58,10 @@ test('a project comes to its jobs and what they need, each once, and says what n
 test('ties read both ways, a rank says what it is made of, and no kind of work stays no kind of work', () => {
   const t = ties('b', ['a', 'b', 'c'].map((x) => job(x)), [first('a', 'b'), first('b', 'c')]); assert.equal(t.before[0].id, 'a'); assert.equal(t.after[0].id, 'c');
   assert.deepEqual(whyHere({ base: 75, room_weight: 3, theme_weight: 5, benefit_weight: 5, unblocks: 2, unblocks_bonus: 10 }).map((x) => x.value ?? x.add), [3, 5, 5, 10]); assert.deepEqual(whyHere({}), []); assert.equal(workPhaseName(null), null); assert.equal(workPhaseName('P5'), 'Strip-out');
+});
+
+test('outside work is kept off a wet day, and a job in the diary is not offered twice', () => {
+  const jobs = [job('hedge', { title: 'Hedge', setting: 'outdoor', duration_max_minutes: 120 }), job('paint', { title: 'Paint', setting: 'indoor', duration_max_minutes: 120 })]; const wet = [{ key: '2027-01-16', free: 8, run: 1, weather: { dryHours: 1 } }]; const dry = [{ key: '2027-01-17', free: 8, run: 1, weather: { dryHours: 9 } }];
+  assert.deepEqual(fitDays([...wet, ...dry], jobs).map((x) => [x.key, x.jobs.map((j) => j.id)]), [['2027-01-16', ['paint']], ['2027-01-17', ['hedge']]]);
+  const t = Date.parse('2027-01-16T10:00:00Z'); assert.deepEqual(notInDiary(jobs, [{ title: 'Paint', starts_at: t, ends_at: t + 3600000 }], '2027-01-14').map((j) => j.id), ['hedge']); assert.equal(notInDiary(jobs, [{ title: 'Paint', starts_at: t, ends_at: t + 3600000 }], '2027-01-18').length, 2, 'one that is over is work again'); assert.equal(notInDiary(jobs, [{ title: 'Paint', starts_at: t, status: 'cancelled' }], '2027-01-14').length, 2);
 });

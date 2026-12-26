@@ -4,7 +4,7 @@
 import { trips, funding, readyToBuy, benchmarks, targetCost } from '../../engine/shopping.js';
 import { secondHandCheck } from '../../engine/marketplace.js';
 import { isTrusted } from '../../engine/format.js';
-import { HOW, phaseName, themeName, nice } from '../projects/plan.js';
+import { HOW, phaseName, themeName, nice } from '../../home/plans/plan.js';
 
 const inScope = (i) => Number(i.cost_in_scope ?? 0); const byRank = (a, b) => (a.priority ?? 1e9) - (b.priority ?? 1e9);
 

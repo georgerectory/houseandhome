@@ -4,7 +4,7 @@ import { html } from '../../vendor/ui.js';
 import { Figures, Figure } from '../../ui/kit.js';
 import { now } from '../../data/now.js';
 import { link } from '../../shell/router.js';
-import { money, plural } from '../projects/which-house.js';
+import { money, plural } from '../../home/plans/which-house.js';
 import { prices, verdict } from './buy.js';
 import { Ranges } from './parts.js';
 

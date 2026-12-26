@@ -56,7 +56,7 @@ export default function Occasions({ route }) {
   const xmas = all.find((o) => o.kind === 'christmas'); const tab = one ? 'christmas' : route.query.tab ?? (xmas && (xmas.days <= 45 || xmas.days > 353) ? 'christmas' : 'year');
   const [first, ...rest] = all.filter((o) => o.kind !== 'christmas');
   return html`<${Page} title="Birthdays and cards" acts=${html`<${Segmented} label="Which" value=${tab} onChange=${(t) => setQuery({ tab: t, who: null })} options=${[{ id: 'year', label: 'All year' }, { id: 'christmas', label: 'Christmas' }]} />`}>
-    ${tab === 'christmas' ? html`<${Christmas} o=${xmas} route=${route} />` : !first ? html`<${Empty}>No birthdays are written down.<//>` : html`<div class="cols cols--main"><div>
+    ${tab === 'christmas' ? html`<${Christmas} o=${xmas} route=${route} />` : !first ? html`<${Empty}>No birthdays are written down yet.<//>` : html`<div class="cols cols--main"><div>
       <${Section} title=${mine(first) ? 'Your birthday' : first.title} side=${say.inDays(first.days)}><p class="occasions-when">${say.weekday(first.on)} ${plain(first.on).replace(/^\w+ /, '')}${turning(first)}</p>${moveFor(first)?.by && html`<p class="t-2">${sayMove(moveFor(first))}</p>`}<${Day} o=${first} /><//>
       <${Section} title="After that"><${Schedule}>${rest.map((o) => html`<${Row} key=${o.key} lead=${html`<span class="occasions-date"><b>${+o.on.slice(8)}</b>${MONTHS[+o.on.slice(5, 7) - 1].slice(0, 3)}</span>`} title=${mine(o) ? 'Your birthday' : o.title} sub=${sayMove(moveFor(o))} href=${link('occasions', o.key)} end=${html`<span class="row__when">${say.inDays(o.days)}</span>`} />`)}<//><//>
     </div><div><${Section} title="The year ahead"><${YearLine} all=${all} /><//><${Money} /></div></div>`}<//>`;

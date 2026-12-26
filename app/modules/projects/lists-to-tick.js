@@ -6,7 +6,7 @@ import { Section, Tick, Button, Segmented, say as toast } from '../../ui/kit.js'
 import { setQuery, route } from '../../shell/router.js';
 import * as prefs from '../../data/prefs.js';
 import { parseDetails, itemsOf, tierOf, TIER_LABEL } from '../../engine/checklist.js';
-import { isChecklist, nice } from './plan.js';
+import { isChecklist, nice } from '../../home/plans/plan.js';
 
 const KEY = 'hh-ticks'; const read = () => { try { return new Set(JSON.parse(prefs.get(KEY) ?? '[]')); } catch { return new Set(); } }; const write = (s) => prefs.set(KEY, s.size ? JSON.stringify([...s]) : null);
 const keyOf = (item, text) => `${item.id}:${text}`;

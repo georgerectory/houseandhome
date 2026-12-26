@@ -7,8 +7,8 @@ import { say } from '../../shell/words.js';
 import { lines } from '../../shell/lines.js';
 import { houseFunds } from '../../engine/selectors.js';
 import { isTrusted } from '../../engine/format.js';
-import { Fold, money, plural, howSure } from '../projects/which-house.js';
-import { nice } from '../projects/plan.js';
+import { Fold, money, plural, howSure } from '../../home/plans/which-house.js';
+import { nice } from '../../home/plans/plan.js';
 
 const KIND = { savings: 'Savings', current_account: 'Current account', credit_card: 'Credit card', loan: 'Loan', overdraft: 'Overdraft', investment: 'Investment', pension: 'Pension', cash: 'Cash' };
 const BECOMES = { shopping_list: ['Things to buy', 'Once checked, a line on the buying list'], one_time_costs: ['One-off costs', 'Once checked, a job with a price'], one_off_costs: ['One-off costs', 'Once checked, a job with a price'], ongoing_bills: ['Bills', 'Once checked, a bill'], subscriptions: ['Subscriptions', 'Once checked, a bill with a review date'], expenses: ['Spending', 'Once checked, spending against a job'], gift_cards: ['Gift cards', 'Held against something to buy, or dropped'], savings: ['Savings', 'Tells the pot something, never sets it'], investments_history: ['Investments', 'To look back on only'], debts: ['Debts', 'Once checked, an account'] };

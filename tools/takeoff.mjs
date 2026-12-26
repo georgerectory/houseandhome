@@ -15,11 +15,11 @@
 // only form that actually works: the derived figure is recomputed and
 // the stored one is challenged by it.
 //
-//   node tools/takeoff.mjs                 the building the site shows
+//   node tools/takeoff.mjs                 the example house
 //   node tools/takeoff.mjs --json          machine-readable
 //   node tools/takeoff.mjs --building <id>
 //   node tools/takeoff.mjs --stage <id>    one design stage only
-//   node tools/takeoff.mjs --sql           upsert into property_quantities
+//   node tools/takeoff.mjs --building <id> --sql    upsert into property_quantities
 //   node tools/takeoff.mjs --patio 24 --gravel 18   garden intent, opt-in
 //
 // The restoration section is measured off the building's base stage
@@ -40,6 +40,7 @@ import {
   internalFaceM2, ceilingAreaM2, floorAreaM2, newWallFaceM2, roomTakeoff,
 } from '../app/engine/takeoff.js';
 import { stageDiff } from '../app/engine/building.js';
+import { EXAMPLE_HOUSE } from '../app/home/example-house.js';
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -49,12 +50,14 @@ const flag = (name, fallback) => {
 const asJson = args.includes('--json');
 const asSql = args.includes('--sql');
 
-// The default is the building the site shows, read from the one place
-// that says so, so this tool never silently measures a house that has
-// been archived.
-const ACTIVE = readFileSync(new URL('../assets/js/core/building-data.js', import.meta.url), 'utf8')
-  .match(/const BUILDING = '([^']+)'/)[1];
-const id = flag('building', ACTIVE);
+// With no building named this measures the example house. Rows for the
+// database are another matter: those are only written for a house somebody
+// named.
+const id = flag('building', EXAMPLE_HOUSE.key);
+if (asSql && !args.includes('--building')) {
+  console.error('Say which house: node tools/takeoff.mjs --building <id> --sql');
+  process.exit(1);
+}
 const dir = join('data', 'buildings', id);
 if (!existsSync(dir)) {
   console.error(`No such building: ${dir}`);

@@ -417,6 +417,23 @@
    "source_date": "2026-09-30"
   },
   {
+   "key": "costs.planned_post_move",
+   "label": "What a month costs once moved in",
+   "value": {
+    "total": 2150,
+    "note": "Invented."
+   },
+   "unit": "json",
+   "low": null,
+   "high": null,
+   "evidence": "ESTIMATE",
+   "certainty": "M",
+   "confidence": "drafted",
+   "confirmed_at": null,
+   "source": "Invented for the demo",
+   "source_date": "2026-09-30"
+  },
+  {
    "key": "counterfactual.equity_return",
    "label": "Return on the investment, after fees.",
    "value": 0.055,

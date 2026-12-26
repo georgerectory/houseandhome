@@ -19,4 +19,4 @@ export function reach(start) {
   }
   return seen;
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) { const used = reach([existsSync('app.html') ? 'app.html' : 'index.html', 'hub/index.js']); const left = walk('app').filter((f) => !used.has(f) && !/LICENSE|README/.test(f)); console.log(left.length ? `Nothing uses:\n  ${left.join('\n  ')}` : `All ${used.size} files are used.`); }
+if (process.argv[1] === fileURLToPath(import.meta.url)) { const used = reach(['index.html', 'hub/index.js']); const left = walk('app').filter((f) => !used.has(f) && !/LICENSE|README/.test(f)); console.log(left.length ? `Nothing uses:\n  ${left.join('\n  ')}` : `All ${used.size} files are used.`); }

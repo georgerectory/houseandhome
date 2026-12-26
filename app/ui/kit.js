@@ -40,10 +40,11 @@ export const Button = ({ kind, small, icon, label, onClick, href, disabled, pres
 };
 export const Switch = ({ on, label, onChange, disabled }) => html`<button type="button" class="switch" role="switch" aria-checked=${on ? 'true' : 'false'} aria-label=${label} disabled=${disabled} onClick=${() => onChange(!on)}></button>`;
 export const Tick = ({ on, label, onChange }) => html`<button type="button" class="tick" role="checkbox" aria-checked=${on ? 'true' : 'false'} aria-label=${label} onClick=${() => onChange(!on)}><${Icon} name="check" /></button>`;
+/** `value` may be null: the thumb waits in the middle, unfilled, and says so. */
 export function Range({ value, min = 0, max = 100, step = 1, label, unit = '', tint, onChange, onSettle }) {
-  const [v, set] = useState(value); const held = useRef(false);
+  const [v, set] = useState(value); const held = useRef(false); const blank = v === null || v === undefined;
   useEffect(() => { if (!held.current) set(value); }, [value]);
-  return html`<input type="range" class=${cx('range', tint && `t-${tint}`)} min=${min} max=${max} step=${step} value=${v} aria-label=${label} aria-valuetext=${`${v}${unit}`} style=${{ '--v': (v - min) / (max - min) }}
+  return html`<input type="range" class=${cx('range', tint && `t-${tint}`)} min=${min} max=${max} step=${step} value=${blank ? (min + max) / 2 : v} aria-label=${label} aria-valuetext=${blank ? 'Not known' : `${v}${unit}`} style=${{ '--v': blank ? 0 : (v - min) / (max - min) }}
     onInput=${(e) => { held.current = true; set(+e.target.value); onChange?.(+e.target.value); }} onChange=${(e) => { held.current = false; onSettle?.(+e.target.value); }} />`;
 }
 export const Segmented = ({ options, value, onChange, label }) => html`<div class="seg" role="group" aria-label=${label}>${options.map((o) => html`<button type="button" class="seg__opt" key=${o.id} aria-pressed=${o.id === value ? 'true' : 'false'} onClick=${() => onChange(o.id)}>${o.icon && html`<${Icon} name=${o.icon} />`}${o.label}</button>`)}</div>`;
@@ -68,19 +69,6 @@ export function HoldButton({ children, onDone, kind, ms = 800, icon }) {
     arm(e.detail === 0 ? 'key' : 'hand'); clearTimeout(off.current); off.current = setTimeout(() => arm(null), 5000);
   };
   return html`<button type="button" class=${cx('btn', kind && `btn--${kind}`)} onPointerDown=${down} onPointerUp=${stop} onPointerCancel=${stop} onPointerLeave=${stop} onClick=${click} onContextMenu=${(e) => e.preventDefault()}><span class="btn__hold" style=${{ '--h': h }}></span>${icon && html`<${Icon} name=${icon} />`}<span aria-live="polite">${armed === 'key' ? 'Press again' : armed ? 'Keep holding' : children}</span></button>`;
-}
-
-/** Tap and long-press on one element, without either stealing the other
- *  or stopping a scroll. */
-export function usePress({ onTap, onHold, ms = 480 }) {
-  const s = useRef({});
-  return {
-    onPointerDown: (e) => { if (e.button) return; const r = s.current; r.x = e.clientX; r.y = e.clientY; r.done = false; clearTimeout(r.t); r.t = setTimeout(() => { r.done = true; navigator.vibrate?.(12); onHold?.(); }, ms); },
-    onPointerMove: (e) => { const r = s.current; if (Math.hypot(e.clientX - r.x, e.clientY - r.y) > 9) clearTimeout(r.t); },
-    onPointerUp: () => clearTimeout(s.current.t), onPointerCancel: () => clearTimeout(s.current.t), onPointerLeave: () => clearTimeout(s.current.t),
-    onContextMenu: (e) => { if (s.current.done || e.pointerType === 'touch') e.preventDefault(); },
-    onClick: (e) => { if (s.current.done) { s.current.done = false; e.preventDefault(); e.stopPropagation(); return; } onTap?.(e); },
-  };
 }
 
 /** A sheet over the page: the browser's own dialog, so focus, Escape and

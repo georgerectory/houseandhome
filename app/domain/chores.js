@@ -7,19 +7,25 @@
 import { daysBetween, addDays } from '../kernel/time.js';
 import { purpose, centre, walk, walkGraph } from '../kernel/places.js';
 
-export const lastDone = (chore, logs) => logs.filter((l) => l.chore_id === chore.id && !l.undone && !l.skipped).reduce((a, l) => (!a || l.done_on > a.done_on ? l : a), null);
+/** The last time it was done, from the log or from the job itself, the
+ *  newer of the two: a job written down as done today is not due because
+ *  the log is a week behind. `done_by` is null when nobody was named. */
+export function lastDone(chore, logs) {
+  const l = logs.filter((x) => x.chore_id === chore.id && !x.undone && !x.skipped).reduce((a, x) => (!a || x.done_on > a.done_on ? x : a), null);
+  return chore.last_done_on && !(l?.done_on >= chore.last_done_on) ? { chore_id: chore.id, done_on: chore.last_done_on, done_by: null } : l;
+}
 
 /** 0 just done, 1 due, over 1 wanting it. Seasonal jobs sleep out of season. */
 export function need(chore, logs, today) {
   if (chore.status !== 'active') return 0;
   const month = +today.slice(5, 7);
   if (chore.months?.length && !chore.months.includes(month)) return 0;
-  const last = lastDone(chore, logs)?.done_on ?? chore.last_done_on; const snooze = logs.filter((l) => l.chore_id === chore.id && l.skipped && !l.undone).reduce((a, l) => (l.done_on > a ? l.done_on : a), '');
+  const last = lastDone(chore, logs)?.done_on; const snooze = logs.filter((l) => l.chore_id === chore.id && l.skipped && !l.undone).reduce((a, l) => (l.done_on > a ? l.done_on : a), '');
   if (snooze && daysBetween(snooze, today) < Math.max(1, Math.round(chore.every_days / 3))) return 0;
   if (!last) return 1;
   return Math.max(0, daysBetween(last, today) / chore.every_days);
 }
-export const dueOn = (chore, logs, today) => { const last = lastDone(chore, logs)?.done_on ?? chore.last_done_on; return last ? addDays(last, chore.every_days) : today; };
+export const dueOn = (chore, logs, today) => { const last = lastDone(chore, logs)?.done_on; return last ? addDays(last, chore.every_days) : today; };
 
 /** Lateness helps, up to a point, so a neglected trifle cannot outrank
  *  the kitchen forever; importance and being quick help too. */

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fixture, fixtureText, FIXTURE_PATH } from '../../tools/build-road-fixture.mjs';
-import { ROAD_SHAPE } from '../../assets/js/core/road-shape.js';
+import { ROAD_SHAPE } from '../../app/data/road-shape.js';
 import { buildParams, appraisalSettings, appraise } from '../../app/engine/road-ahead/index.js';
 
 test('the committed Road Ahead demo is what the builder makes today', () => {

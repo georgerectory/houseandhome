@@ -20,7 +20,7 @@ export function joined(house, people = [], middle = () => null, state = house.st
   for (const d of house.devices) {
     if (d.status !== 'in_use' || aps.includes(d) || !(d.wifi || d.cable)) continue; const s = state(d.id);
     if (d.cable) { out.push({ id: d.id, name: d.name, device: d, cable: true, via: null, db: null, read: false }); continue; }
-    const n = nearest(aps, d.x, d.y, d.level); const own = s?.via !== undefined && Number.isFinite(s.rssi); out.push({ id: d.id, name: d.name, device: d, cable: false, via: own ? s.via : n?.box.id ?? null, db: own ? s.rssi : n?.db ?? null, read: own });
+    const n = nearest(aps, d.x, d.y, d.level); const own = Number.isFinite(s?.rssi); out.push({ id: d.id, name: d.name, device: d, cable: false, via: s?.via ?? n?.box.id ?? null, db: own ? s.rssi : n?.db ?? null, read: own });
   }
   for (const p of people) if (p.home && p.phone) { const at = p.room && middle(p.room); const n = at && nearest(aps, at.x, at.y, at.level); out.push({ id: `phone-${p.id}`, name: p.phone, device: null, room: p.room, cable: false, via: n?.box.id ?? null, db: n?.db ?? null, read: false }); }
   return out;
@@ -34,17 +34,19 @@ export function byRoom(house, building) {
 
 /** Times the internet was away: [{ from, to, now }]. A reply time that is
  *  missing while the rest was measured is a cut. The last day is read by
- *  the minute, the days before it by the quarter of an hour. */
+ *  the minute, the days before it by the quarter of an hour. A line that
+ *  has never given a reply time cannot be judged by one missing. */
 export function outages(history, t, days = 7) {
+  if (!measured(history, t, days)) return [];
   const out = []; const day = t - DAY;
   const scan = (from, to, step) => { const reply = new Map(history.range('latency', from, to)); for (const [at, v] of history.range('down', from, to)) { if (v === null || (reply.get(at) ?? null) !== null) continue; const last = out.at(-1); if (last && at - last.to < step / 2) last.to = at + step; else out.push({ from: at, to: at + step, now: false }); } };
   if (days > 1) scan(t - days * DAY, day, 15 * MIN); scan(day, t, MIN);
   const last = out.at(-1); if (last && t - last.to < 2 * MIN) { last.now = true; last.to = t; } return out;
 }
 /** When the record of the line begins, within the last week, or null. */
-export const since = (history, t, days = 7) => history.range('down', t - days * DAY, t).find((p) => p[1] !== null)?.[0] ?? null;
+export const since = (history, t, days = 7) => history.range('latency', t - days * DAY, t).find((p) => p[1] !== null)?.[0] ?? null;
 /** Whether any traffic was counted: a router that is only asked if it is
  *  there says nothing about speed, and a nought would be made up. */
 export const counted = (history, t) => history.range('down', t - DAY, t).some((p) => p[1] > 0);
-/** Whether anything has been measured at all. */
-export const measured = (history, t) => history.range('down', t - DAY, t).some((p) => p[1] !== null);
+/** Whether the line has been watched at all in the last week. */
+export const measured = (history, t, days = 7) => since(history, t, days) !== null;

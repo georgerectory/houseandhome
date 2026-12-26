@@ -172,6 +172,10 @@ input::placeholder { color: var(--ink-3); }
 /* A wall panel is looked at from across a room and never leaves home. */
 :root[data-panel] { font-size: 112.5%; }
 :root[data-panel] .places__subs { display: none; }
+/* Its larger type gives way in the title block of a very narrow screen. */
+:root[data-panel] .block__cell { font-size: min(var(--size-s), 3.9vw); }
+:root[data-panel] .block__cell--name { font-size: min(var(--size-m), 4.3vw); }
+:root[data-panel] .block__cell:not(.block__cell--name, .block__cell--act) { padding-inline: clamp(0.25rem, 1.6vw, var(--s3)); }
 
 /* --- A page of the set ---------------------------------------------- */
 
@@ -208,3 +212,6 @@ input::placeholder { color: var(--ink-3); }
   .app { display: block; } .app__main { padding: 0; }
   .sec, .row { break-inside: avoid; } h2 { break-after: avoid; }
 }
+
+/* Shown by boot.js, when nothing else could be. */
+.stuck { display: grid; justify-items: start; gap: var(--s4); padding: var(--s6) var(--gutter); }

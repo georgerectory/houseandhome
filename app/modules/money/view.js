@@ -5,7 +5,7 @@ import { html } from '../../vendor/ui.js';
 import { Page, Segmented, Empty, styles } from '../../ui/kit.js';
 import { setQuery } from '../../shell/router.js';
 import { viewer } from '../../data/mine.js';
-import { HousePage, NotWorkedOut, workedOut } from '../projects/which-house.js';
+import { HousePage, NotWorkedOut, workedOut } from '../../home/plans/which-house.js';
 import { Pot } from './pot.js';
 import { CostsTab } from './costs.js';
 import { TimeTab } from './time.js';

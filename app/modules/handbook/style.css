@@ -34,7 +34,7 @@
 @media (min-width: 1040px) {
   .handbook-read { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 4rem; } .handbook-read > article { order: -1; }
   .handbook-side { display: block; font-size: 0.9375rem; } .handbook-side p { margin-block: var(--s4) var(--s1); font-size: var(--size-s); color: var(--ink-2); } .handbook-side div:first-child p { margin-block-start: 0; }
-  .handbook-side a { display: block; padding: var(--s1) 0 var(--s1) var(--s3); border-inline-start: 2px solid var(--rule); text-decoration: none; color: var(--ink-2); } .handbook-side a[aria-current] { border-color: var(--lamp); color: var(--ink); font-weight: 580; }
+  .handbook-side a { display: flex; align-items: center; min-height: 2.5rem; padding: 0 0 0 var(--s3); border-inline-start: 2px solid var(--rule); text-decoration: none; color: var(--ink-2); } .handbook-side a[aria-current] { border-color: var(--lamp); color: var(--ink); font-weight: 580; }
 }
 .handbook-all article { margin-block-end: var(--s6); break-inside: avoid-page; } .handbook-all h2 { font-size: var(--size-l); } .handbook-part { margin-block: var(--s6) var(--s3); color: var(--ink-2); }
 @media print { .handbook-turns, .handbook-side { display: none; } .handbook-read { display: block; } }

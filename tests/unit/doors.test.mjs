@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const read = (f) => JSON.parse(readFileSync(`data/buildings/48-ameysford-road/${f}`, 'utf8'));
+const read = (f) => JSON.parse(readFileSync(`data/buildings/larch-house/${f}`, 'utf8'));
 const stage = read('stages/post-extension.json');
 const wallOf = (id) => stage.walls.find((w) => w.id === id);
 const openingOf = (id) => stage.openings.find((o) => o.id === id);

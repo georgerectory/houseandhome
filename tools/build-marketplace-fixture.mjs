@@ -139,7 +139,7 @@ const F = (key, title, asking, o = {}) => ({
 const finds = [
   // Live, one of each verdict and band.
   F('chest', 'Mahogany chest, two over three', 75, { verdict: 'buy', style_fit: 5, checks: pass('carcass', 'joints', 'linings'),
-    verdict_reason: 'Solid and dovetailed, with oak linings, at the good price. Pay it and go today.' }),
+    verdict_reason: 'Solid and dovetailed, with oak linings, at the good price. Buy it once there is a house to put it in.' }),
   F('lamps', 'Brass column lamp', 5, { verdict: 'buy', style_fit: 4, distance_miles: 3,
     verdict_reason: 'A steal a few minutes away. Take a magnet: leave it if the magnet sticks.' }),
   F('rug', 'Red wool rug, 2 x 3 m', 250, { verdict: 'offer', style_fit: 5, checks: pass('knotted', 'wool'),

@@ -1,0 +1,71 @@
+/* drawings - the sheet and what goes round it. The ink the plan itself
+   is drawn in is plan.css. */
+.drawings-version { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin-block: calc(-1 * var(--s4)) var(--s3); min-height: var(--target); align-items: center; }
+/* The name shows; the list to choose from lies over it, unseen, so the
+   control is only as wide as what is chosen. */
+.drawings-pick { position: relative; display: inline-flex; align-items: center; gap: var(--s1); min-width: 0; max-width: 100%; min-height: var(--target); } .drawings-pick b { font-weight: 500; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drawings-pick select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; opacity: 0.001; cursor: pointer; } .drawings-pick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.drawings-pick select option { background: var(--sheet); color: var(--ink); }
+.drawings-pick .icon { flex: none; width: 1.05rem; height: 1.05rem; transform: rotate(90deg); pointer-events: none; color: var(--ink-2); }
+.drawings-tabs { margin-block-end: var(--s4); }
+.drawings-how { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); margin-block-end: var(--s3); }
+.drawings-under { margin-block-start: var(--s3); }
+.drawings-lead { font-size: var(--size-l); font-weight: 560; margin-block-end: var(--s1); }
+.drawings-layer { cursor: pointer; }
+
+/* --- The plan on its sheet ------------------------------------------- */
+.drawings-paper { position: relative; margin-inline: calc(var(--gutter) * -1); }
+.drawings-paper__sheet { width: 100%; aspect-ratio: var(--ratio); max-height: 82svh; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scrollbar-width: none; background: var(--sheet); border-block: 1px solid var(--rule-strong); }
+.drawings-paper__sheet > svg { width: calc(var(--z, 1) * 100%); height: calc(var(--z, 1) * 100%); max-width: none; display: block; }
+.drawings-paper__foot { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--gutter); } .drawings-paper__foot p { flex: 1; }
+.drawings-n { display: grid; place-items: center; min-width: 1.7rem; height: 1.7rem; border-radius: 1rem; background: var(--ink); color: var(--ground); font-size: var(--size-s); font-weight: 640; }
+.drawings-n[data-loose] { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+.drawings-n[data-on] { background: var(--lamp); color: var(--lamp-ink); box-shadow: none; }
+.drawings-plan__right { margin-block-start: var(--s5); }
+.drawings-print { margin-block-start: var(--s4); }
+
+/* --- Words and figures ----------------------------------------------- */
+.drawings-facts { border-block-start: 1px solid var(--rule); }
+.drawings-facts > div { display: grid; grid-template-columns: minmax(7rem, 2fr) 3fr; gap: var(--s3); padding-block: var(--s2); border-block-end: 1px solid var(--rule); }
+.drawings-facts dt { color: var(--ink-2); } .drawings-facts dd { margin: 0; }
+.drawings-list { display: grid; gap: var(--s3); padding-inline-start: 1.1rem; list-style: square; } .drawings-list li { max-width: 62ch; } .drawings-list li::marker { color: var(--ink-2); }
+.drawings-why { display: block; margin-block-start: var(--s1); max-width: 62ch; }
+.drawings-basis { max-width: 62ch; }
+.drawings-warn { margin-block: var(--s3) var(--s5); } .drawings-after { margin-block-end: var(--s5); }
+.drawings-rooms :is(td, thead th:not(:first-child)) { text-align: end; padding-inline-end: 0; padding-inline-start: var(--s3); font-variant-numeric: tabular-nums; }
+.drawings-rooms tbody th { font-size: inherit; font-weight: 500; color: var(--ink); } .drawings-rooms tfoot :is(th, td) { font-weight: 640; font-size: inherit; color: var(--ink); border-block-end: 0; }
+.drawings-sides { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s3); align-items: end; } .drawings-sides figure { margin: 0; } .drawings-sides figcaption { margin-block-start: var(--s2); font-weight: 560; } .drawings-sides small { font-weight: 400; font-size: var(--size-s); }
+.drawings-map { height: 18rem; border: 1px solid var(--rule-strong); }
+
+/* --- The house stood up ---------------------------------------------- */
+.drawings-ink .draw { height: min(54svh, 34rem); margin-inline: calc(var(--gutter) * -1); }
+.drawings-ink .draw__turn { inset-inline-start: calc(var(--gutter) - var(--s3)); }
+.drawings-said { min-height: 3rem; margin-block-start: var(--s2); }
+.drawings-from { margin-block-start: var(--s3); }
+.drawings-model { position: relative; height: min(54svh, 34rem); margin-inline: calc(var(--gutter) * -1); overflow: hidden; border-block: 1px solid var(--rule-strong); }
+.drawings-model.wait { display: grid; place-content: center; }
+.drawings-model canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -3px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.drawings-model__foot { position: absolute; inset-inline: var(--s3); inset-block-end: calc(var(--s3) + var(--foot, 0px)); display: flex; justify-content: space-between; gap: var(--s3); pointer-events: none; }
+.drawings-model__foot > * { pointer-events: auto; } .drawings-model__foot .btn, .drawings-goto select { background: var(--ground); }
+.drawings-goto { flex: 0 1 11rem; min-width: 0; } .drawings-goto select { width: 100%; } .drawings-model__foot .btn { flex: none; }
+.drawings-model[data-full] { position: fixed; inset: 0; z-index: 55; height: 100dvh; margin: 0; border: 0; --foot: env(safe-area-inset-bottom); }
+.drawings-compass { position: absolute; inset-block-start: calc(var(--s3) + env(safe-area-inset-top) * 0); inset-inline-start: var(--s3); display: flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s2) var(--s1) var(--s1); background: var(--ground); border-radius: 2rem; font-size: var(--size-s); pointer-events: none; }
+.drawings-model[data-full] .drawings-compass { inset-block-start: calc(var(--s3) + env(safe-area-inset-top)); }
+.drawings-compass svg { width: 1.75rem; height: 1.75rem; } .drawings-compass circle { fill: none; stroke: var(--rule-strong); } .drawings-compass path { fill: var(--line-faint); } .drawings-compass .drawings-compass__n { fill: var(--alarm); }
+.drawings-compass span:empty { display: none; }
+.drawings-hint { position: absolute; inset-inline: var(--s3); inset-block-end: 4.75rem; margin-inline: auto; width: fit-content; padding: var(--s1) var(--s3); background: var(--ground); border-radius: var(--radius); font-size: var(--size-s); text-align: center; pointer-events: none; }
+.drawings-stick { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 7rem; height: 7rem; margin: -3.5rem; border: 2px solid var(--ink); border-radius: 50%; opacity: 0; transform: translate(var(--x, 0), var(--y, 0)); pointer-events: none; transition: opacity var(--quick) var(--ease); }
+.drawings-stick[data-on] { opacity: 0.75; } .drawings-stick i { position: absolute; inset: 1.9rem; border-radius: 50%; background: var(--ink); transform: translate(var(--dx, 0), var(--dy, 0)); }
+
+@media (min-width: 900px) {
+  .drawings-paper__foot { padding-inline: 0; }
+  .drawings-paper, .drawings-ink .draw, .drawings-model:not([data-full]) { margin-inline: 0; } .drawings-ink .draw__turn { inset-inline-start: 0; }
+  .drawings-paper__sheet { border-inline: 1px solid var(--rule-strong); } .drawings-model:not([data-full]) { border-inline: 1px solid var(--rule-strong); }
+  .drawings-ink .draw, .drawings-model:not([data-full]) { height: calc(100dvh - 22rem); min-height: 24rem; }
+}
+@media (min-width: 1040px) {
+  .drawings-plan { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(19rem, 1fr); gap: 3rem; align-items: start; } .drawings-plan__left { position: sticky; top: calc(var(--target) + var(--s4)); } .drawings-plan__right { margin-block-start: 0; }
+}
+@media print {
+  .drawings-tabs, .drawings-how, .drawings-paper__foot .btn, .drawings-print { display: none; } .drawings-paper { margin: 0; } .drawings-paper__sheet { max-height: 17cm; overflow: hidden; --z: 1 !important; } .drawings-plan { display: block; } .drawings-plan__left { position: static; }
+}

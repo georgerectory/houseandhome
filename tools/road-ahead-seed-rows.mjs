@@ -17,8 +17,8 @@ export const REGISTER_ON = '2026-09-30';
 const CALENDAR_CHECKED = '2026-09-28';
 
 // ---------------------------------------------------------------
-// Matching one house described two ways ("15 Eastern Road, Havant PO9"
-// and "Eastern Road, Havant"): two distinctive words in common.
+// Matching one house described two ways ("15 Example Road, Exampleton AB1"
+// and "Example Road, Exampleton"): two distinctive words in common.
 // ---------------------------------------------------------------
 const GENERIC = new Set(['road', 'lane', 'close', 'street', 'avenue', 'drive', 'way', 'gardens', 'cottage', 'cottages',
   'house', 'the', 'and', 'what', 'bought', 'with', 'extension', 'years', 'auction', 'lot', 'pearsons', 'online',

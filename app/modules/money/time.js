@@ -10,7 +10,7 @@ import { today } from '../../data/store.js';
 import { usePlans, loadPlans } from '../../data/plans.js';
 import { cashPlan, variable } from '../../engine/cash-plan.js';
 import { addMonths } from '../../engine/cash-over-time.js';
-import { NotWorkedOut, money, workedOut } from '../projects/which-house.js';
+import { NotWorkedOut, money, workedOut } from '../../home/plans/which-house.js';
 import { leftOut, missing, spans, spareAt } from './sums.js';
 
 const named = (ym) => `${MONTHS[+ym.slice(5, 7) - 1].slice(0, 3)} ${ym.slice(0, 4)}`; const START = '2027-04'; const NEVER = 'Not in 20 years';

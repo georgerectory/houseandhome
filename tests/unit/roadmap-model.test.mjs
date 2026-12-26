@@ -4,11 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BANDS, ACTIVE_MAX, PARKED, RECENT_DAYS, LEVELS, LAYOUTS,
-  markRecency, colStart, colEnd, isParked, isActive, bandVisible,
-  topLevel, barKids, stepsOf, workList, isQuickJob, inTrade, byTrade,
-  byRoom, bySearch, byOrder, childOrder, timelineOrder, context,
-  themeLabel, bandLabel, endBandLabel, progressOf, childStats, groupBy,
+  BANDS, ACTIVE_MAX, PARKED, RECENT_DAYS, markRecency, colStart, colEnd, isParked, isActive,
+  topLevel, barKids, stepsOf, isQuickJob, inTrade, byTrade, byRoom, bySearch, byOrder,
+  childOrder, context, themeLabel, bandLabel, endBandLabel, tradeGroups,
 } from '../../app/engine/roadmap-model.js';
 
 const item = (o = {}) => ({
@@ -89,20 +87,6 @@ test('parked and active are mutually exclusive readings of the same axis', () =>
   assert.ok(isActive(item({ horizon: 'now' })));
 });
 
-// --- Band collapse ---------------------------------------------------
-
-test('an item belongs to its START band, so collapsing drops what begins there', () => {
-  const spanning = item({ horizon: 'now', end_horizon: 'later' });
-  assert.equal(bandVisible(spanning, { now: true }), false,
-    'a now-to-later span leaves with Now');
-  assert.equal(bandVisible(spanning, { later: true }), true,
-    'and stays when only its end band is collapsed');
-});
-
-test('no hidden map means everything is visible', () => {
-  assert.ok(bandVisible(item(), null));
-  assert.ok(bandVisible(item(), {}));
-});
 
 // --- Membership ------------------------------------------------------
 
@@ -139,16 +123,6 @@ test('steps are drawer-only detail, split correctly by parent level', () => {
     'a project\'s steps are its step-level children only');
   assert.deepEqual(stepsOf(job, ctx).map((i) => i.id), ['c3'],
     'a job\'s steps are every child it has');
-});
-
-test('the work list is done or active - parked work waits in the backlog', () => {
-  const rows = [
-    item({ id: 'a', horizon: 'now' }),
-    item({ id: 'b', horizon: 'someday' }),
-    item({ id: 'c', status: 'done' }),
-  ];
-  markRecency(rows, Date.now());
-  assert.deepEqual(workList(rows).map((i) => i.id).sort(), ['a', 'c']);
 });
 
 test('a quick job is standalone and maintenance-flavoured, never a project or a child', () => {
@@ -245,22 +219,6 @@ test('children stack by stage: start band, then the shorter run above', () => {
     ['short', 'long', 'later']);
 });
 
-test('board order puts the earlier band first, then the shorter span', () => {
-  const placed = (o) => ({ _s: 2, _e: 2, _quick: 0, _pri: 10, _project: false, _themeSo: 10, _so: 100, ...o });
-  const rows = [
-    placed({ id: 'spans', _e: 4 }),
-    placed({ id: 'here' }),
-    placed({ id: 'next', _s: 3, _e: 3 }),
-  ];
-  assert.deepEqual(rows.sort(timelineOrder).map((i) => i.id), ['here', 'spans', 'next']);
-});
-
-test('board order sinks quick jobs within their band, before priority is read', () => {
-  const placed = (o) => ({ _s: 2, _e: 2, _quick: 0, _pri: 10, _project: false, _themeSo: 10, _so: 100, ...o });
-  const rows = [placed({ id: 'chore', _quick: 1, _pri: 1 }), placed({ id: 'plan', _pri: 99 })];
-  assert.deepEqual(rows.sort(timelineOrder).map((i) => i.id), ['plan', 'chore']);
-});
-
 // --- Context ---------------------------------------------------------
 
 test('context indexes children under their parent, pre-sorted in board order', () => {
@@ -298,49 +256,9 @@ test('band labels name the placement the drawer has to agree with', () => {
   assert.equal(endBandLabel(i), 'Later');
 });
 
-// --- Progress --------------------------------------------------------
-
-test('progress snaps to checkpoints, because it is a signal not a metric', () => {
-  assert.deepEqual(progressOf(item({ progress: 0 })), { pct: 0, bucket: 0, label: 'Not started' });
-  assert.equal(progressOf(item({ progress: 30 })).bucket, 25);
-  assert.equal(progressOf(item({ progress: 60 })).bucket, 50);
-  assert.equal(progressOf(item({ progress: 88 })).bucket, 90);
-});
-
-test('a done item reads 100 whatever its stored progress says', () => {
-  assert.deepEqual(progressOf(item({ status: 'done', progress: 10 })),
-    { pct: 100, bucket: 100, label: 'Complete' });
-});
-
-test('progress clamps rather than trusting a bad number', () => {
-  assert.equal(progressOf(item({ progress: 500 })).pct, 100);
-  assert.equal(progressOf(item({ progress: -20 })).pct, 0);
-  assert.equal(progressOf(item({ progress: null })).pct, 0);
-  assert.equal(progressOf(item({ progress: 'nonsense' })).pct, 0);
-});
-
-test('child stats count what is done against the total', () => {
-  const rows = [
-    item({ id: 'p', level: 'project' }),
-    item({ id: 'a', parent_id: 'p', status: 'done' }),
-    item({ id: 'b', parent_id: 'p' }),
-  ];
-  assert.deepEqual(childStats(rows[0], ctxOf(rows)), { total: 2, done: 1 });
-});
-
-test('groupBy files a missing value under none rather than dropping the row', () => {
-  const out = groupBy([item({ id: 'a', trade: 'plumbing' }), item({ id: 'b', trade: null })],
-    (i) => i.trade);
-  assert.deepEqual(Object.keys(out).sort(), ['none', 'plumbing']);
-});
-
-// --- The declared surface --------------------------------------------
-
-test('every level and layout the page offers has a key and a label', () => {
-  for (const set of [LEVELS, LAYOUTS]) {
-    for (const o of set) {
-      assert.ok(o.key && o.label, `${JSON.stringify(o)} must be selectable and nameable`);
-    }
-  }
-  assert.deepEqual(LEVELS.map((l) => l.key), ['projects', 'trades', 'work', 'backlog']);
+test('by trade: a job counts once, under the trade that owns it, and one with none comes last', () => {
+  const rows = [item({ id: 'a', trade: 'electrical', associated_trades: ['decorating'], theme: 'make_safe' }), item({ id: 'b', trade: null }), item({ id: 'c', trade: 'electrical' })];
+  const groups = tradeGroups(rows, ctxOf(rows));
+  assert.deepEqual(groups.map((g) => [g.key, g.label, g.items.map((i) => i.id)]), [['electrical', 'Electrical', ['a', 'c']], ['none', 'No trade set', ['b']]]);
+  assert.deepEqual(groups[0].themes.map((t) => t.theme.key), ['make_safe', 'cosmetic']);
 });

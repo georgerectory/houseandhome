@@ -14,6 +14,9 @@ export const sayIngredient = (i, factor = 1) => [amount(i.quantity === null || i
 /** "Fry {0} until gold" becomes "Fry 400 g chicken thighs until gold". */
 export const sayStep = (step, recipe, factor = 1) => step.text.split(/(\{\d+\})/).map((part) => { const m = /^\{(\d+)\}$/.exec(part); const i = m && recipe.ingredients[+m[1]]; return m ? { mark: true, text: i ? sayIngredient(i, factor) : '' } : { text: part }; });
 export const minutes = (r) => (r.prep_minutes ?? 0) + (r.cook_minutes ?? 0);
+/** The steps end to end. One marked `alongside` goes on while the ones
+ *  after it are done, so only what it outlasts them by is added. */
+export const stepMinutes = (steps) => steps.reduceRight((after, s) => (s.alongside ? Math.max(after, s.minutes ?? 0) : after + (s.minutes ?? 0)), 0);
 
 /** What is probably in: everything not past its own run-out date, unless
  *  somebody has looked and said otherwise (`stock`: a count, 0 for none). */

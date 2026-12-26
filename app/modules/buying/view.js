@@ -5,7 +5,7 @@ import { html } from '../../vendor/ui.js';
 import { Section, Schedule, Segmented, Figures, Figure, Button, styles } from '../../ui/kit.js';
 import { setQuery } from '../../shell/router.js';
 import * as prefs from '../../data/prefs.js';
-import { HousePage, Fold, NotWorkedOut, Price, money, plural, workedOut } from '../projects/which-house.js';
+import { HousePage, Fold, NotWorkedOut, Price, money, plural, workedOut } from '../../home/plans/which-house.js';
 import { AXES, parts, parked, ready, runs, sum } from './buy.js';
 import { Thing } from './parts.js';
 import { Piles } from './piles.js';
@@ -24,7 +24,7 @@ function List({ d, q }) {
       <${Figure} label="Work ahead" value=${money(Math.round(work.total))} note=${[work.sure ? null : 'roughly', work.left > 0 ? `${money(Math.round(work.left))} to find` : 'all put aside'].filter(Boolean).join(', ')} />
       <${Figure} label="For the house" value=${money(Math.round(house.total))} note=${house.sure ? plural(house.n, 'thing') : `roughly, ${plural(house.n, 'thing')}`} />
       <${Figure} label="Not yet" value=${money(Math.round(later.total))} note=${later.sure ? 'work not started' : 'roughly, work not started'} /><//>
-    <${Section} title="Buy now" note=${now.length ? null : 'Nothing is fully paid for yet.'}>${now.length > 0 && html`<${Schedule} label="Paid for and ready to buy">${now.map((i) => html`<${Thing} key=${i.id} i=${i} />`)}<//>`}<//>
+    <${Section} title="Buy now" note=${now.length ? null : 'Nothing has all its money set aside yet.'}>${now.length > 0 && html`<${Schedule} label="Ready to buy, with the money set aside">${now.map((i) => html`<${Thing} key=${i.id} i=${i} />`)}<//>`}<//>
     <${Section} title="By trip" side=${plural(want.length, 'thing')}>
       <div class="scroll-x"><${Segmented} label="Group by" options=${AXES} value=${axis} onChange=${pick} /></div>
       <div class="sched gap-t" role="list" key=${axis}>${runs(want, axis).map((r, n) => html`<${Fold} key=${r.key} open=${n === 0 && r.n < 8} title=${r.label} sub=${plural(r.n, 'thing')} end=${html`<${Sum} s=${r} />`}><${Schedule}>${r.items.map((i) => html`<${Thing} key=${i.id} i=${i} />`)}<//><//>`)}</div>

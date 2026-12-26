@@ -8,7 +8,6 @@
 // same way quantities come from takeoff: the drawing is the authority,
 // the table is a copy keyed to it.
 //
-//   node tools/rooms-sql.mjs                     the building the site shows
 //   node tools/rooms-sql.mjs --building <id>
 //   node tools/rooms-sql.mjs --stage <id>        default: the base stage
 //
@@ -27,9 +26,11 @@ const flag = (name, fallback) => {
   return i === -1 ? fallback : args[i + 1];
 };
 
-const ACTIVE = readFileSync(new URL('../assets/js/core/building-data.js', import.meta.url), 'utf8')
-  .match(/const BUILDING = '([^']+)'/)[1];
-const id = flag('building', ACTIVE);
+const id = flag('building', null);
+if (!id) {
+  console.error('Say which house: node tools/rooms-sql.mjs --building <id>');
+  process.exit(1);
+}
 const dir = join('data', 'buildings', id);
 if (!existsSync(dir)) {
   console.error(`No such building: ${dir}`);

@@ -1,0 +1,61 @@
+/* plan.css - the ink. The drawing works in metres, so every width here
+   is a real one: 0.05 is five centimetres. --px is how many screen
+   pixels a metre is, so lettering can hold a size that can be read. */
+.drawings-paper .fp { font-family: var(--font); --least: calc(10.5px / var(--px, 40)); }
+.drawings-paper .fp-grid { stroke: var(--rule); stroke-width: 0.012; }
+.drawings-paper .fp-axis { fill: var(--ink-3); font-size: 0.28px; text-anchor: middle; dominant-baseline: middle; } .drawings-paper .fp-axis--row { text-anchor: end; }
+
+.drawings-paper .fp-room > rect { fill: var(--ground); stroke: none; }
+.drawings-paper :is(.fp-room-name, .fp-room-dim, .fp-flabel) { text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--ground); stroke-width: 0.13; stroke-linejoin: round; }
+.drawings-paper .fp-room-name { fill: var(--ink); font-size: clamp(var(--fp-fs, 0.3px), var(--least), calc(var(--fp-fs, 0.3px) * 1.2)); font-weight: 620; }
+.drawings-paper .fp-room-dim { fill: var(--ink-2); font-size: var(--fp-fs, 0.24px); }
+.drawings-paper .fp-flabel { fill: var(--ink-2); font-size: var(--fp-fs, 0.17px); pointer-events: none; }
+
+.drawings-paper .fp-wall { fill: var(--line); stroke: none; }
+.drawings-paper .fp-wall--internal { fill: color-mix(in srgb, var(--line) 78%, var(--ground)); }
+.drawings-paper .fp-wall--new { fill: var(--works); }
+.drawings-paper .fp-ghost { fill: none; stroke: var(--ink-2); stroke-width: 0.045; stroke-dasharray: 0.14 0.1; }
+.drawings-paper .fp-hole { fill: var(--ground); stroke: none; }
+.drawings-paper .fp-glazing { stroke: var(--water); stroke-width: 0.06; }
+.drawings-paper .fp-swing { fill: none; stroke: var(--line-faint); stroke-width: 0.02; stroke-dasharray: 0.1 0.07; }
+.drawings-paper .fp-leaf { stroke: var(--line); stroke-width: 0.04; } .drawings-paper .fp-fold { fill: var(--line-faint); }
+
+.drawings-paper :is(.fp-feature, .fp-stair) > rect { fill: var(--sheet); stroke: var(--line-faint); stroke-width: 0.025; }
+.drawings-paper .fp-feature--porch > rect { fill: none; stroke-dasharray: 0.1 0.08; } .drawings-paper .fp-stair--void > rect { fill: none; stroke-dasharray: 0.12 0.08; }
+.drawings-paper .fp-tread { stroke: var(--line-faint); stroke-width: 0.02; } .drawings-paper .fp-arrow { stroke: var(--ink); stroke-width: 0.035; fill: none; } .drawings-paper .fp-stair-label { fill: var(--ink-2); font-size: 0.17px; text-anchor: middle; }
+
+.drawings-paper .fp-fbox { fill: var(--sheet); stroke: var(--line-faint); stroke-width: 0.025; }
+.drawings-paper .is-fixed .fp-fbox { stroke: var(--ink-2); } .drawings-paper .fp-fdetail { fill: none; stroke: var(--line-faint); stroke-width: 0.018; } .drawings-paper .fp-fdetail--fill { fill: var(--rule); }
+
+.drawings-paper .fp-clear > rect { fill: var(--ok); opacity: 0.16; } .drawings-paper .fp-clear--tight > rect { fill: var(--warn); opacity: 0.3; } .drawings-paper .fp-clear--blocked > rect { fill: var(--alarm); opacity: 0.38; } .drawings-paper .fp-clear--no-doors > rect { fill: none; }
+.drawings-paper .fp-zone { fill: none; stroke: var(--warn); stroke-width: 0.03; stroke-dasharray: 0.08 0.06; }
+
+.drawings-paper :is(.fp-compass > line, .fp-compass > polygon) { stroke: var(--ink-2); stroke-width: 0.03; fill: var(--ink-2); } .drawings-paper .fp-compass { transform: translateX(0.75px); }
+.drawings-paper :is(.fp-compass-label, .fp-scale-label) { fill: var(--ink-2); font-size: 0.24px; text-anchor: middle; }
+.drawings-paper .fp-scale-bar { fill: var(--ink-2); } .drawings-paper .fp-scale-tick { stroke: var(--ink-2); stroke-width: 0.02; }
+.drawings-paper :is(.fp-dim, .fp-dim-tick) { stroke: var(--ink-3); stroke-width: 0.02; } .drawings-paper .fp-dim-text { fill: var(--ink-2); font-size: 0.26px; text-anchor: middle; }
+/* The engine sets the measurements 0.42 in from the edge of the sheet,
+   which lands them on an outside wall. Here they stand clear of it, and
+   the one down the side reads up the page. */
+.drawings-paper .fp-dims > :nth-child(-n + 4) { transform: translateY(-0.5px); } .drawings-paper .fp-dims > :nth-child(n + 5) { transform: translateX(-0.5px); } .drawings-paper .fp-dims > .fp-dim-text--side { transform-box: fill-box; transform-origin: 100% 50%; transform: translate(-0.56px, -0.1px) rotate(-90deg) translateX(50%); text-anchor: end; dominant-baseline: middle; }
+.drawings-paper .fp-axis { transform: translateY(-0.4px); } .drawings-paper .fp-axis--row { transform: translateX(-0.45px); }
+
+.drawings-paper .fp-plot-area { fill: var(--clean); opacity: 0.07; }
+.drawings-paper .fp-plot-line { fill: none; stroke: var(--clean); stroke-width: 0.12; stroke-dasharray: 0.6 0.35; } .drawings-paper .fp-plot-hedge { fill: var(--clean); opacity: 0.35; }
+.drawings-paper :is(.fp-plot-dim, .fp-plot-tick, .fp-plot-wire) { fill: none; stroke: var(--clean); stroke-width: 0.06; } .drawings-paper .fp-plot-wire { stroke-dasharray: 0.4 0.2; }
+.drawings-paper :is(.fp-plot-zone, .fp-plot-parking) { fill: none; stroke: var(--clean); stroke-width: 0.05; stroke-dasharray: 0.15 0.3; }
+.drawings-paper :is(.fp-plot-figure, .fp-plot-name, .fp-plot-note) { fill: var(--clean); font-weight: 600; paint-order: stroke; stroke: var(--sheet); stroke-width: 0.14; } .drawings-paper .fp-plot-name { font-size: 0.62px; } .drawings-paper :is(.fp-plot-figure, .fp-plot-note) { text-anchor: middle; dominant-baseline: middle; }
+
+/* Pins: solid where the place is known, hollow where only the room is. */
+.drawings-paper .fp-pin { cursor: pointer; outline: none; transform-box: fill-box; transform-origin: center; transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--k, 1)); }
+.drawings-paper .fp-pin > circle { fill: var(--ink); stroke: var(--ground); stroke-width: 0.05; }
+.drawings-paper .fp-pin--inferred > circle { fill: var(--ground); stroke: var(--ink); stroke-width: 0.035; }
+.drawings-paper .fp-pin-n { fill: var(--ground); font-size: 0.21px; font-weight: 660; text-anchor: middle; pointer-events: none; } .drawings-paper .fp-pin--inferred .fp-pin-n { fill: var(--ink); }
+.drawings-paper .fp-pin[data-on] { transform: translate(var(--dx, 0), var(--dy, 0)) scale(calc(var(--k, 1) * 1.5)); } .drawings-paper .fp-pin[data-on] > circle { fill: var(--lamp); stroke: var(--ground); } .drawings-paper .fp-pin[data-on] .fp-pin-n { fill: var(--lamp-ink); }
+.drawings-paper .fp-pin:focus-visible > circle { stroke: var(--focus); stroke-width: 0.07; }
+
+/* The four sides. */
+.drawings-sides .el { display: block; width: 100%; height: auto; }
+.drawings-sides :is(.el-wall, .el-stack, .el-roof, .el-opening) { fill: var(--ground); stroke: var(--line); stroke-width: 0.045; stroke-linejoin: round; }
+.drawings-sides .el-roof { fill: color-mix(in srgb, var(--line-faint) 22%, var(--ground)); } .drawings-sides .el-opening { fill: color-mix(in srgb, var(--water) 30%, var(--ground)); stroke-width: 0.03; } .drawings-sides .el-opening--door { fill: color-mix(in srgb, var(--power) 30%, var(--ground)); }
+.drawings-sides .el-porch { fill: none; stroke: var(--line); stroke-width: 0.03; } .drawings-sides .el-ground { stroke: var(--line); stroke-width: 0.07; }

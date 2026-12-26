@@ -15,7 +15,7 @@ await styles(import.meta.url);
 /** Where somebody is now. An invented house may not speak for a real person. */
 export function whereIs(p) {
   void beat.value; const h = home.value; if (!h || caught.value < 1 || (h.feed === 'simulated' && mode.value === 'live')) return null; const all = h.house.people(); const at = all.find((x) => x.id === p.id) ?? all[members.value.indexOf(p)]; if (!at) return null;
-  return at.home ? (at.room ? `In the ${roomName(at.room).toLowerCase()}` : 'In') : 'Out';
+  return at.home === null || at.home === undefined ? null : at.home ? (at.room ? `In the ${roomName(at.room).toLowerCase()}` : 'In') : 'Out';
 }
 const birthdayOf = (p) => occasions({ people: [p], today: today() })[0] ?? null;
 const Reach = ({ p }) => html`<span class="people-reach">${ways(p).filter((w) => ['call', 'text'].includes(w.id)).reverse().map((w) => html`<${Button} key=${w.id} kind="quiet" icon=${w.icon} label=${`${w.label} ${p.name}`} href=${w.href} />`)}</span>`;
@@ -37,6 +37,6 @@ export default function People({ route }) {
     ${q && g.members && html`<${Section} title="Us" class="gap-t"><${Schedule}>${g.members.map((p) => html`<${One} key=${p.id} p=${p} />`)}<//><//>`}
     <div class="cols cols--2">${g.friends && html`<${Section} title="Family and friends" side=${g.friends.length}><${Schedule}>${g.friends.map((p) => html`<${One} key=${p.id} p=${p} />`)}<//><//>`}
       ${g.trades && html`<${Section} title="Trades" side=${g.trades.length}><${Schedule}>${g.trades.map((p) => html`<${One} key=${p.id} p=${p} />`)}<//><//>`}</div>
-    ${!hits.length && html`<${Empty}>Nobody here matches that.<//>`}
+    ${!hits.length && html`<${Empty}>${q.trim() ? 'Nobody here matches that.' : 'Nobody is written down yet.'}<//>`}
     ${route.query.share && html`<${ShareOut} all=${all} tab=${route.query.share} />`}<//>`;
 }

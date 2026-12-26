@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  escape, money, preciseMoney, titleCase, isTrusted, TRUSTED,
+  escape, money, titleCase, isTrusted, TRUSTED,
 } from '../../app/engine/format.js';
 
 test('escape neutralises every character that can break out of markup', () => {
@@ -80,24 +80,7 @@ test('escape leaves ordinary text completely alone', () => {
     'Reclaimed 9 x 4 3/8 x 2 5/8in imperial red');
 });
 
-test('every page that renders database text imports escape', () => {
-  // The boundary only holds where it is actually reached. A structural
-  // check, not a behavioural one: it catches a NEW page that builds a
-  // template literal out of row data and forgets.
-  //
-  // Not shell.js - it interpolates only its own hard-coded nav and two
-  // integers, and puts the username through setAttribute, which does
-  // not parse markup. The risk is in pages/, which render titles,
-  // summaries and room names straight from the database.
-  const pages = ['index', 'roadmap', 'backlog', 'money', 'shopping', 'handbook'];
-  for (const p of pages) {
-    const src = readFileSync(`assets/js/pages/${p}.js`, 'utf8');
-    assert.match(src, /import \{[^}]*\bescape\b[^}]*\} from ['"]\.\.\/core\/format\.js['"]/s,
-      `pages/${p}.js renders row data and must import escape from core/format.js`);
-  }
-});
-
-test('money and preciseMoney round the way the ledger does', () => {
+test('money rounds the way the ledger does', () => {
   assert.equal(money(0), '£0');
   assert.equal(money(1234.56), '£1,235');
   assert.equal(money(null), '—');
@@ -107,25 +90,14 @@ test('money and preciseMoney round the way the ledger does', () => {
   // gets a non-zero share, so a share smaller than a penny is a real
   // number that must not render as "£0.00" - it would read as "this
   // item got nothing", which is the opposite of the guarantee.
-  assert.equal(preciseMoney(0), '£0.00');
-  assert.equal(preciseMoney(0.004), '0.40p');
-  assert.match(preciseMoney(0.0001), /p$/, 'a sub-penny share renders in pence, not pounds');
-  assert.equal(preciseMoney(1234.56), '£1,234.56');
-  assert.notEqual(preciseMoney(1234.56), money(1234.56),
-    'the precise form must keep the pence the rounded form drops');
 });
 
-test('the trusted set is confirmed and actual, and nothing else', () => {
-  // The whole confidence model rests on this one membership test.
-  for (const yes of ['confirmed', 'actual']) {
-    assert.ok(TRUSTED.has(yes), `${yes} must be trusted`);
-    assert.ok(isTrusted(yes));
-  }
-  for (const no of ['drafted', 'researched', 'carried_over', 'quoted', '', null]) {
-    assert.ok(!TRUSTED.has(no), `${no} must NOT be trusted`);
-    assert.ok(!isTrusted(no));
-  }
-  assert.equal(TRUSTED.size, 2, 'a third trusted state would change every total on the site');
+test('the trusted set is a written quote, the owner\'s word and a receipt, as the database has it', () => {
+  // The whole confidence model rests on this one membership test, and on
+  // confidence_levels.is_trusted agreeing with it.
+  const sql = ['00_core', '61_cashflow'].map((f) => readFileSync(`supabase/schema/${f}.sql`, 'utf8')).join('\n'); const said = new Map([...sql.matchAll(/^\s*\('(\w+)',\s*'[^']+',\s*(true|false),/gm)].map((m) => [m[1], m[2] === 'true']));
+  assert.ok(said.size >= 6, 'every level is read'); for (const [key, trusted] of said) assert.equal(isTrusted(key), trusted, key);
+  for (const no of ['', null, undefined]) assert.ok(!isTrusted(no)); assert.equal(TRUSTED.size, 3);
 });
 
 test('titleCase turns a database key into a label', () => {

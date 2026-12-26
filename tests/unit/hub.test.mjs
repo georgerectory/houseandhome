@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
+import http from 'node:http';
 import { mkdtempSync, rmSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,7 +14,7 @@ import { createDoor } from '../../hub/door.js';
 import { openKeep } from '../../hub/keep.js';
 import { ourName } from '../../hub/serve.js';
 import { createCloud } from '../../hub/cloud.js';
-import { checkConfig } from '../../hub/live.js';
+import { checkConfig, realHouse } from '../../hub/live.js';
 import { createHistory } from '../../app/kernel/history.js';
 
 const until = async (fn, what, ms = 4000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) assert.fail(`never happened: ${what}`); await new Promise((f) => { setTimeout(f, 15); }); } };
@@ -94,6 +95,7 @@ test('a hub: devices answer, rules run, and only the right people get in', async
   await t.test('it all survives a restart', async () => {
     await alex.call('/api/rule', { id: 'hall-on', enabled: false }); await hub.stop(); hub = await startHub({ folder: dir, config: { ...HOUSE(b.port), port: hub.port }, every: 20 });
     assert.equal((await alex.call('/api/hello')).body.you.person, 'alex', 'still signed in'); assert.equal(hub.house.rules[0].enabled, false); assert.equal(hub.house.state('meter').watts, 427); assert.equal(hub.house.people().find((p) => p.id === 'sam').home, false); assert.ok((await alex.call('/api/log')).body.some((l) => l.device === 'front-door' && l.who === 'Alex' && l.stage === 'applied'));
+    assert.ok(hub.house.events.some((e) => e.type === 'change' && e.device === 'front-door' && e.who === 'Alex'), 'a restart is not a quiet week'); assert.equal(new Set(hub.house.events.map((e) => e.id)).size, hub.house.events.length);
     b.drop(); await until(() => b.subs.filter((s) => s === 'z/hall-lamp').length >= 3, 'back in touch after the broker dropped it');
     assert.equal(statSync(join(dir, 'hub.db')).mode & 0o077, 0, 'nobody else on the box can read it'); hub.keep.backup('2027-01-14'); assert.deepEqual(readdirSync(join(dir, 'backups')), ['hub-2027-01-14.db']);
   });
@@ -126,3 +128,31 @@ test('the errand outside: signs in, reads offers, leaves one line a day', async 
   const seen = []; const reply = (body, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status }); const get = async (url, o) => { seen.push([o.method, new URL(url).pathname, o.headers.authorization, o.body]); if (url.includes('/auth/')) return reply({ access_token: 'tok', expires_in: 3600 }); if (o.method === 'GET') return reply([{ id: '1', key: 'a', kind: 'rule', name: 'A', body: {} }]); return o.method === 'PATCH' ? reply([]) : reply(null, 201); };
   const c = createCloud({ url: 'https://db.example', key: 'pub', email: 'hub@x', password: 'p', household: 'h', property: 'p' }, { get }); assert.equal((await c.offers()).length, 1); await c.leave('2027-01-13', { electricity_kwh: 7.5, gas_kwh: undefined }); assert.deepEqual(seen.map((s) => s[0]), ['POST', 'GET', 'PATCH', 'POST']); assert.equal(seen[1][2], 'Bearer tok'); assert.deepEqual(JSON.parse(seen[3][3]), { household_id: 'h', property_id: 'p', on_date: '2027-01-13', electricity_kwh: 7.5 });
 });
+
+test('an offered rule: a person accepts or declines it, and what was answered never comes back', async (t) => {
+  const lamp = (on) => [{ type: 'set', target: { id: 'hall-lamp' }, set: { on } }]; const at7 = [{ type: 'time', at: '07:00' }]; const offer = (id, key, then) => ({ id, key, kind: 'rule', name: key, why: 'asked for', body: { when: at7, then } });
+  // The database goes on offering all of them, whatever was answered.
+  let list = [offer('o1', 'lamp-seven', lamp(true)), offer('o2', 'lamp-off', lamp(false)), offer('o3', 'door-seven', [{ type: 'set', target: { id: 'front-door' }, set: { locked: false } }])]; let asks = 0;
+  const cloud = http.createServer((q, r) => { r.setHeader('content-type', 'application/json'); if (q.url.startsWith('/auth/')) { r.end('{"access_token":"x","expires_in":3600}'); return; } const mine = q.url.startsWith('/rest/v1/home_rules'); r.end(JSON.stringify(mine ? list : [])); if (mine) asks += 1; }); await new Promise((f) => { cloud.listen(0, '127.0.0.1', f); });
+  const dir = folder(); let clock = Date.now(); const start = () => startHub({ folder: dir, now: () => clock, every: 1e6, config: { ...HOUSE(1), mqtt: undefined, cloud: { url: `http://127.0.0.1:${cloud.address().port}`, household: 'h', property: 'p' } } }); let hub = await start();
+  t.after(async () => { await hub.stop(); cloud.close(); rmSync(dir, { recursive: true, force: true }); }); hub.door.setPassphrase('alex', 'a long enough phrase');
+  const anHour = async () => { const n = asks; clock += 61 * 60_000; hub.step(); await until(() => asks > n, 'the hub asked'); await new Promise((f) => { setTimeout(f, 40); }); };
+  const sign = async (panel) => { const c = client(hub.port); await c.call('/api/sign-in', { name: 'alex', passphrase: 'a long enough phrase', panel, label: 'x' }); return c; }; let alex = await sign(false); const panel = await sign(true); const offered = async (c) => (await c.call('/api/house')).body.offers.map((o) => o.id); const rule = (id) => hub.house.rules.filter((r) => r.id === id);
+
+  await anHour(); assert.deepEqual(await offered(alex), ['o1', 'o2', 'o3']); assert.deepEqual(await offered(panel), [], 'a wall panel is offered nothing'); assert.equal((await panel.call('/api/offer', { id: 'o1', accept: true })).code, 409); assert.equal(rule('lamp-seven').length, 0);
+  assert.equal((await alex.call('/api/offer', { id: 'o1', accept: true })).code, 200); assert.equal(rule('lamp-seven')[0].enabled, true); assert.equal((await alex.call('/api/offer', { id: 'o2', accept: false })).code, 200); assert.equal(rule('lamp-off').length, 0);
+  const no = await alex.call('/api/offer', { id: 'o3', accept: true }); assert.equal(no.code, 409); assert.match(no.body.reason, /a person has to do that/); assert.equal(rule('door-seven').length, 0, 'accepting does not make an unlock safe'); await alex.call('/api/offer', { id: 'o3', accept: false });
+  await anHour(); assert.deepEqual(await offered(alex), []); assert.match((await alex.call('/api/offer', { id: 'o2', accept: true })).body.reason, /no longer/);
+  await hub.stop(); hub = await start(); alex = await sign(false); await anHour(); assert.deepEqual(await offered(alex), [], 'nor after a restart'); assert.equal(rule('lamp-seven').length, 1, 'what was accepted is still there'); assert.equal(rule('lamp-off').length, 0);
+  list = [offer('o4', 'lamp-seven', lamp(false))]; await anHour(); await alex.call('/api/offer', { id: 'o4', accept: true }); assert.equal(rule('lamp-seven').length, 1, 'a new wording takes the place of the old'); assert.equal(rule('lamp-seven')[0].then[0].set.on, false); await hub.stop(); hub = await start(); assert.deepEqual(rule('lamp-seven').map((r) => r.then[0].set.on), [false]);
+});
+
+test('a house that has said nothing puts nothing on the charts, and half a reading only its half', () => {
+  let t = Date.UTC(2027, 0, 14, 12); const kinds = { r: 'router', e: 'elec_meter', g: 'gas_meter', w: 'water_meter', s: 'motion', l: 'lamp' }; const rooms = [{ id: 'hall', name: 'Hall', level: 'g', rect: [0, 0, 2, 4] }];
+  const live = realHouse({ building: { rooms, levels: [], walls: [] }, place: { lat: 51, lon: -1 }, people: [{ id: 'alex', name: 'Alex' }], devices: Object.entries(kinds).map(([id, kind]) => ({ id, kind, name: id, room: 'hall', status: 'in_use', source: 'mqtt' })) }, { now: () => t }); const h = live.house.history; const go = () => { t += 10_000; live.tick(); };
+  go(); go(); assert.deepEqual([h.keys(), h.dailyKeys()], [[], []]); for (const id of Object.keys(kinds)) live.heard(id, {}); go(); assert.deepEqual([h.keys(), h.dailyKeys()], [[], []], 'answering is not measuring');
+  assert.equal(live.house.people()[0].home, null, 'nobody is in until a phone says so');
+  live.heard('r', { online: true, latency: 9 }); live.heard('s', { temp: 19 }); live.heard('e', { watts: 400 }); go(); assert.deepEqual(h.keys().sort(), ['temp:hall', 'watts'], 'a router that answers has not said the internet is up'); assert.deepEqual(h.dailyKeys().sort(), ['device:other', 'kwh']);
+  live.heard('r', { up: false }); go(); assert.equal(h.range('capDown', t - 60_000, t + 60_000).findLast((p) => p[1] !== null)[1], 0, 'but one that says it is down is believed'); live.arrive('alex', { home: false, miles: 4 }); assert.equal(live.house.events.filter((e) => e.type === 'presence').length, 0, 'where a phone was all along is not a journey'); live.arrive('alex', { home: true }); assert.equal(live.house.events.at(-1).text, 'Alex home');
+});
+

@@ -12,7 +12,7 @@ import { isIP } from 'node:net';
 import { KINDS, ruleMay } from '../app/kernel/capabilities.js';
 
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const OPEN = ['app/', 'data/buildings/', 'data/fixtures/', 'icons/']; const SINGLE = ['index.html', 'app.html', 'manifest.webmanifest', 'sw.js'];
+const OPEN = ['app/', 'data/buildings/', 'data/fixtures/', 'icons/']; const SINGLE = ['index.html', 'manifest.webmanifest'];
 const COOKIE = 'hh';
 const cookies = (req) => Object.fromEntries((req.headers.cookie ?? '').split(';').map((c) => c.trim().split('=')).filter((p) => p.length === 2));
 
@@ -28,7 +28,7 @@ export function createDesk({ root, live, door, keep, version, names = [], tls = 
   const json = (res, code, body, extra = {}) => { res.writeHead(code, { ...headers, 'content-type': 'application/json', 'cache-control': 'no-store', ...extra }); res.end(JSON.stringify(body)); };
   const read = (req) => new Promise((done, no) => { let n = 0; const parts = []; req.on('data', (d) => { n += d.length; if (n > 16_384) { no(Object.assign(new Error('Too long.'), { code: 413 })); req.destroy(); } else parts.push(d); }); req.on('end', () => { try { const j = JSON.parse(Buffer.concat(parts).toString('utf8') || '{}'); if (!j || typeof j !== 'object' || Array.isArray(j)) throw new Error(); done(j); } catch { no(Object.assign(new Error('Not understood.'), { code: 400 })); } }); req.on('error', no); });
 
-  const snapshot = (who) => ({ version, at: now(), example: live.example, name: live.name, tariff: live.tariff, you: who, building: live.building, place: house.place, devices: house.devices.map(({ state, ...d }) => d), states: Object.fromEntries(house.devices.map((d) => [d.id, house.state(d.id)])), rules: house.rules, scenes: house.scenes, people: house.people(), events: house.events.slice(-300), commands: house.commands.slice(-100), offers: who.kind === 'person' ? offers() : [], weather: live.weather() });
+  const snapshot = (who) => ({ version, at: now(), example: live.example, name: live.name, tariff: live.tariff, you: who, building: live.building, place: house.place, devices: house.devices.map(({ state, ...d }) => d), states: Object.fromEntries(house.devices.map((d) => [d.id, house.state(d.id)])), rules: house.rules, scenes: house.scenes, people: house.people(), events: house.events, commands: house.commands, offers: who.kind === 'person' ? offers() : [], weather: live.weather() });
 
   /** What unlocks, opens or disarms: a named person, holding, now. */
   function command(who, b) {
@@ -42,7 +42,7 @@ export function createDesk({ root, live, door, keep, version, names = [], tls = 
     '/api/house': (who, res) => json(res, 200, snapshot(who)), '/api/history': (who, res) => json(res, 200, house.history.dump()),
     '/api/log': (who, res, url) => json(res, 200, who.kind === 'person' ? keep.notes(now() - Math.min(730, +(url.searchParams.get('days') ?? 7) || 7) * 864e5) : []),
     '/api/sessions': (who, res) => json(res, 200, who.kind === 'person' ? door.sessions() : []),
-    '/api/stream'(who, res, url, req) { if (streams.size >= 24) { json(res, 503, { reason: 'Too many screens at once.' }); return; } res.writeHead(200, { ...headers, 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' }); res.write(': here\n\n'); const s = { res, token: cookies(req)[COOKIE] }; streams.add(s); req.on('close', () => streams.delete(s)); },
+    '/api/stream'(who, res, url, req) { if (streams.size >= 24) { json(res, 503, { reason: 'Too many screens at once.' }); return; } res.writeHead(200, { ...headers, 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' }); res.write(': here\n\n'); const s = { res, token: cookies(req)[COOKIE], person: who.kind === 'person' }; streams.add(s); req.on('close', () => streams.delete(s)); },
   };
   const post = {
     '/api/command': (who, b) => command(who, b),
@@ -77,7 +77,8 @@ export function createDesk({ root, live, door, keep, version, names = [], tls = 
     const h = post[path]; if (!h) { json(res, 404, {}); return; } const r = h(who, b) ?? { ok: true }; json(res, r.ok ? 200 : 409, r);
   }
 
-  const tell = (m) => { const line = `data: ${JSON.stringify(m)}\n\n`; for (const s of streams) s.res.write(line); };
+  // What is on offer is for a person to answer, so a wall panel is not told.
+  const tell = ({ offers: some, ...m }) => { const all = `data: ${JSON.stringify(m)}\n\n`; const own = some ? `data: ${JSON.stringify({ ...m, offers: some })}\n\n` : all; for (const s of streams) s.res.write(s.person ? own : all); };
   house.subscribe((m) => tell(m.topic === 'state' ? { topic: 'state', id: m.id, state: m.state } : m));
   const beat = setInterval(() => { for (const s of streams) if (door.who(s.token)) s.res.write(': still here\n\n'); else { s.res.end(); streams.delete(s); } }, 20_000); beat.unref();
   const answer = (req, res) => { handle(req, res).catch((e) => { if (!res.headersSent) json(res, e.code >= 400 && e.code < 500 ? e.code : 500, { reason: e.code ? e.message : 'Something went wrong in the hub.' }); else res.end(); }); };

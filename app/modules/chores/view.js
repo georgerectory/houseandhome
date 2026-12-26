@@ -1,5 +1,5 @@
 // Jobs: so many minutes, the shortest way round, and a tick at a time.
-import { html, useEffect, useMemo, useRef, useState } from '../../vendor/ui.js';
+import { html, useMemo, useState } from '../../vendor/ui.js';
 import { Page, Section, Schedule, Row, Button, Segmented, Tick, Who, styles, say as toast } from '../../ui/kit.js';
 import { setQuery } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
@@ -22,14 +22,6 @@ const LONG = [10, 20, 40]; const open = (id) => setQuery({ job: id });
 function Dial({ minutes, of }) {
   const a = (minutes / 60) * Math.PI * 2; const x = 40 + Math.sin(a) * 30; const y = 40 - Math.cos(a) * 30;
   return html`<svg class="chores-dial" viewBox="0 0 80 80" role="img" aria-label=${`${minutes} minutes left`}>${minutes > 0 && minutes < 60 && html`<path class="chores-dial__left" d=${`M40 40V10A30 30 0 ${a > Math.PI ? 1 : 0} 1 ${x} ${y}Z`} />`}<circle cx="40" cy="40" r="36" /><g>${Array.from({ length: 12 }, (_, i) => html`<path key=${i} d="M40 4V${i % 3 ? 8 : 11}" transform=${`rotate(${i * 30} 40 40)`} />`)}</g>${of > 0 && html`<path class="chores-dial__hand" d="M40 40V12" transform=${`rotate(${minutes * 6} 40 40)`} />`}<circle class="chores-dial__pin" cx="40" cy="40" r="2.4" /></svg>`;
-}
-
-/** The same round on the house itself. The drawing takes a moment to be
- *  made, and is told the way once it can listen. */
-function Around({ path, people, onRoom }) {
-  const control = useRef(null); const [ready, set] = useState(false);
-  useEffect(() => { if (ready) return undefined; const t = setInterval(() => { if (control.current) set(true); }, 120); return () => clearInterval(t); }, [ready]);
-  return html`<${Drawing} layer="clean" control=${control} route=${ready ? path : null} people=${people} onRoom=${onRoom} />`;
 }
 
 /** The round in hand: planned afresh until the first tick, then kept. */
@@ -66,7 +58,7 @@ export default function Jobs({ route }) {
   const seen = room && by === 'room' ? groups[0]?.list ?? [] : chores; const due = seen.filter((c) => c.kind !== 'admin' && need(c, logs, k) >= 1).length; const share = two ? shared(rows('chores'), logs, members.value, k) : []; const total = share.reduce((a, s) => a + s.minutes, 0);
   return html`<${Page} title="Jobs"><div class="chores">
     <div class="chores-map"><div class="chores-ask"><${Dial} minutes=${left} of=${leg?.minutes ?? 0} /><div class="chores-ask__how"><${Segmented} label="How long" value=${round.minutes} onChange=${(n) => setQuery({ for: n })} options=${LONG.map((n) => ({ id: n, label: `${n} min` }))} />${two && html`<${Segmented} label="Who" value=${round.who ?? 'any'} onChange=${(w) => setQuery({ who: w === 'any' ? null : w, leg: null })} options=${[{ id: 'any', label: 'Either' }, ...members.value.map((m) => ({ id: m.id, label: m.name })), { id: TOGETHER, label: members.value.length === 2 ? 'Both' : 'All' }]} />`}</div></div>
-      ${h && html`<div class="chores-draw">${solid ? html`<${Around} path=${trail.path} people=${trail.people} onRoom=${into} />` : html`<${Plan} building=${h.building} need=${wants} path=${trail.path} stops=${trail.stops} onRoom=${into} />`}<${Button} kind="quiet" icon=${solid ? 'plans' : 'house'} onClick=${() => setQuery({ view: solid ? null : 'house' })}>${solid ? 'Plan' : 'House'}<//></div>`}</div>
+      ${h && html`<div class="chores-draw">${solid ? html`<${Drawing} layer="clean" route=${trail.path} people=${trail.people} onRoom=${into} />` : html`<${Plan} building=${h.building} need=${wants} path=${trail.path} stops=${trail.stops} onRoom=${into} />`}<${Button} kind="quiet" icon=${solid ? 'plans' : 'house'} onClick=${() => setQuery({ view: solid ? null : 'house' })}>${solid ? 'Plan' : 'House'}<//></div>`}</div>
     <div class="chores-list">${!legs.length ? html`<p class="empty">${h ? 'Nothing needs doing.' : 'Drawing the house.'}</p>` : legs.map((l, i) => { const p = person(l.who); const mins = minutesLeft(l, chores, over); return html`<${Section} key=${i} title=${legs.length > 1 ? p.name : 'The round'} side=${legs.length > 1 && i !== at ? html`<${Button} small onClick=${() => setQuery({ leg: l.who })}>Show ${p.name}'s way<//>` : mins ? `${say.minutes(mins)} to do` : 'All done'}><ol class="chores-stops">${l.stops.map((s, n) => html`<li key=${`${s.room}${n}`} class="chores-stop" data-over=${s.jobs.every(over) ? '' : null} data-next=${i === at && s === todo[0] ? '' : null}><span class="chores-stop__n" aria-hidden="true">${n + 1}</span><div><h3>${s.name}</h3><${Schedule} label=${s.name}>${s.jobs.map((j) => { const c = byId.get(j.chore); if (!c) return null; const on = isDone(j); const off = !on && putOff(j.chore); const log = doneToday(c); const w = person(log ? log.done_by : c.assigned_to); return html`<${Row} key=${part(j)} done=${on} off=${off} lead=${html`<${Tick} on=${on} label=${`${c.title}, ${s.name}`} onChange=${() => flip(j, l)} />`} title=${c.title} sub=${off ? 'Another day' : null} onOpen=${() => open(c.id)} end=${html`${!on && !off && html`<small>${took(l, j, c)}</small>`}${w && html`<${Who} person=${w} />`}`} />`; })}<//></div></li>`)}</ol><//>`; })}
       ${left === 0 && leg && round.legs.length === 1 && going.value?.id === round.id && html`<div class="chores-again"><${Button} icon="chores" onClick=${() => keepRound(null)}>Another round<//></div>`}</div>
     <div class="chores-all"><${Section} id="chores-all" title=${room && by === 'room' ? room.name : 'All jobs'} side=${due ? `${due} worth doing` : 'Nothing pressing'}><div class="flow chores-by"><${Segmented} label="Sorted by" value=${by} onChange=${(v) => setQuery({ by: v === 'often' ? null : v, room: null })} options=${[{ id: 'often', label: 'How often' }, { id: 'room', label: 'Room' }]} />${room && by === 'room' && html`<${Button} kind="quiet" onClick=${() => setQuery({ room: null })}>Every room<//>`}</div>

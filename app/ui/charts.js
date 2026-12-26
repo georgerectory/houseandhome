@@ -34,8 +34,9 @@ function TimeLines({ series, unit = '', height = 190, floor = 0, digits = 0, lab
   const lo = floor === null ? Math.floor(Math.min(...vals) - 0.5) : floor; const hi = floor === null ? Math.ceil(Math.max(...vals) + 0.5) : nice(Math.max(...vals, 0));
   const X = (t) => pad.l + ((t - t0) / (t1 - t0 || 1)) * Math.max(1, w - pad.l - pad.r); const Y = (v) => pad.t + (1 - (v - lo) / (hi - lo || 1)) * (height - pad.t - pad.b);
   const ticks = [lo, lo + (hi - lo) / 2, hi]; const hours = (t1 - t0) / 3600e3; const step = hours > 60 ? 24 : hours > 13 ? (w < 420 ? 6 : 3) : hours > 5 ? 2 : 1;
-  // Past three weeks it is the months a reader wants, not the days.
-  const long = hours > 500; const xt = []; if (long) for (let k = `${dateKey(t0).slice(0, 7)}-01`; fromKey(k) <= t1; k = `${addDays(k, 32).slice(0, 7)}-01`) if (fromKey(k) >= t0) xt.push(fromKey(k));
+  // Past three weeks it is the months a reader wants, not the days; past
+  // two years, the years.
+  const long = hours > 500; const years = hours > 17600; const some = Math.ceil(hours / 8766 / Math.max(2, (w - pad.l) / 52)); const xt = []; if (long) for (let k = `${dateKey(t0).slice(0, 7)}-01`; fromKey(k) <= t1; k = `${addDays(k, 32).slice(0, 7)}-01`) if (fromKey(k) >= t0 && (!years || (k.slice(5, 7) === '01' && +k.slice(0, 4) % some === 0))) xt.push(fromKey(k));
   const grain = hours > 2 ? 3600e3 : 900e3; if (!long) for (let t = Math.ceil(t0 / grain) * grain; t <= t1; t += grain) { const m = local(t).minutes; if (step === 24 ? m === 0 : hours <= 2 || (m / 60) % step === 0) xt.push(t); }
   // More readings than dots: keep the highest of each few, so a kettle
   // still shows on a phone.
@@ -47,12 +48,12 @@ function TimeLines({ series, unit = '', height = 190, floor = 0, digits = 0, lab
   return html`<figure class="chart" ref=${box}>
     ${w > 0 && html`<svg viewBox=${`0 0 ${w} ${height}`} height=${height} role="img" aria-label=${`${label}. Latest: ${last}. Highest ${num(Math.max(...vals), digits)}${unit}.`} onPointerMove=${move} onPointerDown=${move} onPointerLeave=${() => setAt(null)}>
       ${ticks.map((v, i) => html`<line class=${i ? 'grid' : 'base'} x1=${pad.l} x2=${w - pad.r} y1=${Y(v)} y2=${Y(v)} /><text x=${pad.l - 6} y=${Y(v) + 4} text-anchor="end">${tick(v)}</text>`)}
-      ${xt.map((t) => html`<text x=${X(t)} y=${height - 5} text-anchor="middle">${long ? MONTHS[local(t).m - 1] : step === 24 ? DAYS[local(t).dow] : clock(t)}</text>`)}
+      ${xt.map((t) => html`<text x=${X(t)} y=${height - 5} text-anchor="middle">${years ? local(t).y : long ? MONTHS[local(t).m - 1] : step === 24 ? DAYS[local(t).dow] : clock(t)}</text>`)}
       ${line && html`<line class="base dash" x1=${pad.l} x2=${w - pad.r} y1=${Y(line.value)} y2=${Y(line.value)} /><text x=${w - pad.r} y=${Y(line.value) - 5} text-anchor="end">${line.label}</text>`}
       ${series.map((s, i) => { const d = path(s.points); const f = s.points.find((p) => p[1] !== null)?.[0]; const l = s.points.findLast((p) => p[1] !== null)?.[0]; return html`<g class=${s.tint ? `s-${s.tint}` : `s${i + 1}`}>${area && series.length === 1 && d && html`<path class="area" d=${`${d}L${X(l).toFixed(1)} ${Y(lo)}L${X(f).toFixed(1)} ${Y(lo)}Z`} />`}<path class="mark" d=${d} /></g>`; })}
       ${read.length > 0 && html`<line class="cursor" x1=${X(read[0].p[0])} x2=${X(read[0].p[0])} y1=${pad.t} y2=${height - pad.b} />${read.map(({ s, p }) => html`<circle class=${`dot ${s.tint ? `s-${s.tint}` : `s${series.indexOf(s) + 1}`}`} cx=${X(p[0])} cy=${Y(p[1])} r="4.5" />`)}`}
     </svg>`}
-    ${read.length > 0 && html`<div class="chart__tip" style=${{ left: `${Math.min(w - 70, Math.max(70, X(read[0].p[0])))}px` }}>${long ? `${local(read[0].p[0]).d} ${MONTHS[local(read[0].p[0]).m - 1]}` : `${hours > 30 ? `${dayName(dateKey(read[0].p[0]))} ` : ''}${clock(read[0].p[0])}`} ${read.map(({ s, p }) => html`<b> ${series.length > 1 ? `${s.name} ` : ''}${num(p[1], digits)}${unit}</b>`)}</div>`}
+    ${read.length > 0 && html`<div class="chart__tip" style=${{ left: `${Math.min(w - 70, Math.max(70, X(read[0].p[0])))}px` }}>${long ? `${years ? '' : `${local(read[0].p[0]).d} `}${MONTHS[local(read[0].p[0]).m - 1]}${years ? ` ${local(read[0].p[0]).y}` : ''}` : `${hours > 30 ? `${dayName(dateKey(read[0].p[0]))} ` : ''}${clock(read[0].p[0])}`} ${read.map(({ s, p }) => html`<b> ${series.length > 1 ? `${s.name} ` : ''}${num(p[1], digits)}${unit}</b>`)}</div>`}
     ${series.length > 1 && html`<${Legend} items=${series.map((s, i) => ({ name: s.name, tint: s.tint, i }))} />`}
   </figure>`;
 }
@@ -83,11 +84,6 @@ export function Strips({ rows, from, to, label }) {
   const pc = (t) => `${(((t - from) / (to - from)) * 100).toFixed(2)}%`; const hours = (to - from) / 3600e3; const step = hours > 60 ? 24 : 6; const marks = []; for (let t = Math.ceil(from / 3600e3) * 3600e3; t <= to; t += 3600e3) { const m = local(t).minutes; if (step === 24 ? m === 0 : (m / 60) % 6 === 0) marks.push(t); }
   return html`<div class="strips" role="list" aria-label=${label}>${rows.map((r) => html`<div class=${`strip s-${r.tint ?? 'light'}`} role="listitem" key=${r.name}><span class="strip__name">${r.name}</span><span class="sr">${r.spells.length ? r.spells.map((s) => `${clock(s.from)} to ${clock(s.to)}`).join(', ') : 'Not on'}</span><span class="strip__run" aria-hidden="true">${marks.map((t) => html`<b style=${{ '--a': pc(t) }}></b>`)}${r.spells.map((s) => html`<i style=${{ '--a': pc(s.from), '--b': pc(s.to) }}></i>`)}</span>${r.said && html`<span class="strip__said">${r.said}</span>`}</div>`)}
     <div class="strip strip--hours" aria-hidden="true"><span></span><span class="strip__run">${marks.map((t) => html`<small style=${{ '--a': pc(t) }}>${step === 24 ? html`${DAYS[local(t).dow][0]}<span>${DAYS[local(t).dow].slice(1)}</span>` : clock(t)}</small>`)}</span></div></div>`;
-}
-
-export function Spark({ points, label }) {
-  const v = points.map((p) => p[1]).filter((x) => x !== null); if (v.length < 2) return null; const lo = Math.min(...v); const hi = Math.max(...v); const n = v.length;
-  return html`<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label=${label}><path d=${v.map((x, i) => `${i ? 'L' : 'M'}${(i / (n - 1)) * 100} ${28 - ((x - lo) / (hi - lo || 1)) * 26}`).join('')} /></svg>`;
 }
 
 /** Any chart's numbers, for anyone who would rather read them. */

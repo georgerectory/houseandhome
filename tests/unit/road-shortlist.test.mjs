@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import { shortlist, reactionRank, linkLabel } from '../../app/engine/road-ahead/page/shortlist.js';
 import { resolve } from '../../app/engine/road-ahead/page/resolve.js';
 import { registerRows } from '../../app/engine/road-ahead/page/model.js';
-import { shortlistHtml } from '../../assets/js/pages/road/shortlist.js';
 
 const D = JSON.parse(readFileSync(new URL('../../data/fixtures/road-ahead.json', import.meta.url), 'utf8'));
 const TODAY = '2026-10-01';
@@ -87,20 +86,4 @@ test('a short list: the top six, and how many more the Register has', () => {
   assert.equal(s.more, 3);
   assert.equal(shortlist(rows, TODAY, { top: 3 }).rows.length, 3);
   assert.equal(shortlist([], TODAY).more, 0);
-});
-
-test('the section draws the demo: four columns, a row for each listing chased', () => {
-  const ctx = resolve(D, 'base');
-  const rows = registerRows(D.register, ctx, D.rules);
-  const html = shortlistHtml(rows, D, D.meta.generated);
-  const chased = D.register.filter((r) => ['chase', 'viewing', 'legal', 'survey', 'bid', 'offer'].includes(r.status)
-    && (r.auction_on == null || r.auction_on >= D.meta.generated));
-  assert.ok(chased.length > 0, 'the demo chases something');
-  assert.equal((html.match(/data-short="/g) ?? []).length, Math.min(6, chased.length));
-  for (const h of ['Name', 'Link', 'Description', 'Price']) assert.match(html, new RegExp(`<th scope="col" role="columnheader"[^>]*>${h}</th>`));
-  assert.match(html, /rel="noopener noreferrer" target="_blank"/);
-  assert.doesNotMatch(html, /undefined|NaN|\[object/);
-  const evil = shortlistHtml([R('X', { name: '<b>x</b>', property_type: '<i>y</i>' })], D, TODAY);
-  assert.doesNotMatch(evil, /<b>|<i>/, 'the owner\'s text is escaped');
-  assert.match(shortlistHtml([], D, TODAY), /Nothing on your list/);
 });

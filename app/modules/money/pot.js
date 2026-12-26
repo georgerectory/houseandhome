@@ -5,8 +5,8 @@ import { Section, Schedule, Row, Figures, Figure, Range, Note } from '../../ui/k
 import { link } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
 import { isTrusted } from '../../engine/format.js';
-import { Price, money, plural, howSure } from '../projects/which-house.js';
-import { Few } from '../projects/parts.js';
+import { Price, money, plural, howSure } from '../../home/plans/which-house.js';
+import { Few } from '../../home/plans/parts.js';
 import { fillsFirst, otherwise, shareOut, standing } from './sums.js';
 
 const part = (v, of) => (of ? Math.min(1, v / of) : 0); const round = (v) => money(Math.round(v));
@@ -18,7 +18,7 @@ export function Pot({ d }) {
   const split = shareOut(d, amount); const first = fillsFirst(d, amount); const loose = Math.round((1 - part(s.sure, s.left)) * 100); const other = otherwise(d);
   if (!s.cost) return html`<p class="empty">Nothing has a price yet, so there is nothing to save for.</p>`;
   return html`<${Figures} across=${3}><${Figure} label="Still to find" value=${round(s.left)} note=${s.sure === s.left ? plural(s.n, 'thing') : `roughly, ${plural(s.n, 'thing')}`} /><${Figure} label="Put aside" value=${round(s.aside)} note=${s.paid ? `${s.paid} paid for` : null} /><${Figure} label="Confirmed" value=${round(s.sure)} note="of what is to find" /><//>
-    <div class="cols cols--main money-body"><div><${Section} title=${`Where the next ${money(amount)} goes`} note="Most to the top of the list, and something to everything on it. It follows the order of the work, not the price.">
+    <div class="cols cols--main money-body"><div><${Section} title=${`Where the next ${money(amount)} goes`} note="Most to the top of the list, never more than a thing costs, and something to everything on it. It follows the order of the work, not the price.">
       ${monthly > 0 && !sure && html`<${Note} title=${`${money(monthly)} a month is ${howSure(d.pot.contribution_confidence)}`}>No real money is shared out until that is confirmed.<//>`}
       <div class="money-try"><span>Try another amount</span><${Range} value=${amount} min=${50} max=${Math.max(2000, monthly * 2)} step=${50} label="Amount to share out" unit=" pounds" onChange=${set} /><b>${money(amount)}</b></div>
       <${Few} label="Where it goes" list=${split} show=${8} row=${(r) => html`<${Row} key=${r.id} title=${r.title} href=${link('projects', r.id)} sub=${html`<${Fund} r=${r} />${r.fundedAfter ? `Paid for${r.balanceAfter - r.targetCost >= 0.01 ? `, with ${say.pounds(r.balanceAfter - r.targetCost, true)} over` : ''}` : `${say.pounds(r.balanceAfter, true)} of ${r.sure ? '' : 'about '}${round(r.targetCost)}`}`} end=${html`<span class="row__fig">+${say.pounds(r.amount, true)}</span>`} />`} /><//></div>

@@ -6,11 +6,11 @@ import { link } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
 import { funding } from '../../engine/shopping.js';
 import { isTrusted, titleCase } from '../../engine/format.js';
-import { itemExport } from '../../engine/roadmap-detail.js';
+import { itemExport } from '../../engine/roadmap-export.js';
 import { barKids, stepsOf, childOrder } from '../../engine/roadmap-model.js';
-import { HousePage, Price, howSure, howSureLong, money, plural, workedOut } from './which-house.js';
-import { HOW, ties, inAll, isOpen, readyWord, whyHere, phaseName, themeName, workPhaseName, nice, isChecklist } from './plan.js';
-import { Job, Few, bandOf, copy, howLong, whose } from './parts.js';
+import { HousePage, Price, howSure, howSureLong, money, plural, workedOut } from '../../home/plans/which-house.js';
+import { HOW, ties, inAll, isOpen, readyWord, whyHere, phaseName, themeName, workPhaseName, nice, isChecklist } from '../../home/plans/plan.js';
+import { Job, Few, bandOf, copy, howLong, whose } from '../../home/plans/parts.js';
 import { Details } from './lists-to-tick.js';
 
 const BENEFIT = { safety: 'Safety', habitability: 'Somewhere to live', preservation: 'Stops it getting worse', running_cost: 'Lower bills', defect_cost: 'Something broken', property_value: 'What the house is worth', time_saved: 'Time saved', comfort: 'Comfort', enjoyment: 'Enjoyment' };

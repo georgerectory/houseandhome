@@ -1,0 +1,71 @@
+{
+ "id": "larch-house",
+ "schemaVersion": 2,
+ "name": "Larch House",
+ "generatedBy": "tools/build-building.mjs",
+ "defaultStage": "as-bought",
+ "stages": [
+  {
+   "id": "as-bought",
+   "name": "Day one - as bought",
+   "sequence": 10,
+   "status": "existing",
+   "derivedFrom": null,
+   "summary": "The house as the agent's plan draws it: three rooms down, three up, a rear kitchen wing under its own roof, and a gabled main roof with a chimney on each gable.",
+   "file": "stages/as-bought.json",
+   "variants": [
+    {
+     "id": "as-bought--empty",
+     "name": "Empty shell",
+     "derivedFrom": null,
+     "summary": "The house on the day the keys arrive: nothing in it.",
+     "furnitureCount": 0,
+     "file": "variants/as-bought--empty.json"
+    },
+    {
+     "id": "as-bought--as-drawn",
+     "name": "The fittings on the plan",
+     "derivedFrom": "as-bought--empty",
+     "summary": "The agent's plan is an unfurnished drawing. The only things on it are the kitchen's sink run and the bathroom's sanitaryware, and those are the only things here.",
+     "furnitureCount": 5,
+     "file": "variants/as-bought--as-drawn.json"
+    }
+   ]
+  },
+  {
+   "id": "post-extension",
+   "name": "After the extension",
+   "sequence": 20,
+   "status": "planned",
+   "derivedFrom": "as-bought",
+   "summary": "The design study's layout: the rear wing kept and filled in both sides to a square 8.2 x 7.72m footprint, one hipped roof over the lot, three bedrooms plus an office, and a kitchen-diner across the whole garden side.",
+   "file": "stages/post-extension.json",
+   "variants": [
+    {
+     "id": "post-extension--empty",
+     "name": "Empty shell",
+     "derivedFrom": null,
+     "summary": "The extension finished and nothing moved back in.",
+     "furnitureCount": 0,
+     "file": "variants/post-extension--empty.json"
+    },
+    {
+     "id": "post-extension--as-drawn",
+     "name": "Furnished, as the study draws it",
+     "derivedFrom": "post-extension--empty",
+     "summary": "Every piece of furniture the design study draws, in the room and the position it draws it, and nothing else. The living room is empty but for its stove, because that is how the study leaves it.",
+     "furnitureCount": 44,
+     "file": "variants/post-extension--as-drawn.json"
+    },
+    {
+     "id": "post-extension--lived-in",
+     "name": "Furnished, and lived in",
+     "derivedFrom": "post-extension--as-drawn",
+     "summary": "Everything the study draws, plus a furnished living room. The study leaves that room empty but for its stove, so the seating here is INFERRED from the room rather than read off a drawing, and it is kept in its own variant for that reason.",
+     "furnitureCount": 48,
+     "file": "variants/post-extension--lived-in.json"
+    }
+   ]
+  }
+ ]
+}

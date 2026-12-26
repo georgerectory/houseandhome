@@ -92,7 +92,7 @@ test('you can get from the front door to the kitchen of the real house', () => {
   // The one route the drawings make awkward, walked as a straight line
   // of 5cm steps: in the front door, through the living room, into the
   // kitchen-diner. If the colliders are wrong this walks into a wall.
-  const read = (f) => JSON.parse(readFileSync(`data/buildings/48-ameysford-road/${f}`, 'utf8'));
+  const read = (f) => JSON.parse(readFileSync(`data/buildings/larch-house/${f}`, 'utf8'));
   const stage = read('stages/post-extension.json');
   const colliders = [];
   for (const w of stage.walls.filter((q) => q.level === 'ground')) {

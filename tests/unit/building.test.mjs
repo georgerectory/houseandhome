@@ -5,11 +5,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  composeBuilding, stageDiff, variantDiff, grossInternalArea,
+  composeBuilding, stageDiff, grossInternalArea,
   newExternalWallPlanLength, newExternalWallLength, wallLength, roofArea, stageArea,
 } from '../../app/engine/building.js';
 
-const read = (f) => JSON.parse(readFileSync(`data/buildings/48-ameysford-road/${f}`, 'utf8'));
+const read = (f) => JSON.parse(readFileSync(`data/buildings/larch-house/${f}`, 'utf8'));
 const property = read('building.json');
 const asBought = read('stages/as-bought.json');
 const postExt = read('stages/post-extension.json');
@@ -109,34 +109,7 @@ test('the extension is measured, not described', () => {
   assert.equal(d.roomsCreated, 5);
 });
 
-test('diffing against nothing is null rather than a diff against an empty house', () => {
-  assert.equal(stageDiff(asBought, null), null);
-  assert.equal(variantDiff(null, null), null);
-});
-
 // --- Variants --------------------------------------------------------
-
-test('a fork records what moved, what arrived and what went', () => {
-  const base = { furniture: [
-    { id: 'sofa', rect: [0, 0, 2, 0.9] },
-    { id: 'table', rect: [3, 0, 4.5, 0.9] },
-  ] };
-  const fork = { furniture: [
-    { id: 'sofa', rect: [0, 2, 2, 2.9] },
-    { id: 'lamp', rect: [5, 0, 5.4, 0.4] },
-  ] };
-  const d = variantDiff(base, fork);
-  assert.deepEqual(d.added.map((f) => f.id), ['lamp']);
-  assert.deepEqual(d.removed.map((f) => f.id), ['table']);
-  assert.deepEqual(d.moved.map((m) => m.item.id), ['sofa']);
-  assert.equal(d.unchanged, 0);
-});
-
-test('a rotation counts as a move, because it is one', () => {
-  const a = { furniture: [{ id: 'bed', rect: [0, 0, 2, 1.5], rotationDeg: 0 }] };
-  const b = { furniture: [{ id: 'bed', rect: [0, 0, 2, 1.5], rotationDeg: 90 }] };
-  assert.equal(variantDiff(a, b).moved.length, 1);
-});
 
 // --- The manifest ----------------------------------------------------
 

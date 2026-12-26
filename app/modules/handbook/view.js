@@ -4,7 +4,7 @@ import { html, useEffect, useState } from '../../vendor/ui.js';
 import { Section, Schedule, Row, Button, Seek, styles } from '../../ui/kit.js';
 import { go, link, setQuery } from '../../shell/router.js';
 import * as prefs from '../../data/prefs.js';
-import { HousePage, howSureLong, plural } from '../projects/which-house.js';
+import { HousePage, howSureLong, plural } from '../../home/plans/which-house.js';
 import { isTrusted } from '../../engine/format.js';
 import { SYSTEM, contents, find, inOrder, marked, parse } from './read.js';
 

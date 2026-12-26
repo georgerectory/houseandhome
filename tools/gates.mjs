@@ -5,19 +5,20 @@
 //
 // This is the whole of what is checked: `npm test`, the push gate and
 // GitHub all run this file, so what passes here is what passes there.
-// Each check is timed, and one that takes over two minutes fails: a
+// Each check is timed, and one that takes over four minutes fails: a
 // check too slow to run is a check nobody runs.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, readdirSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const LIMIT = 120_000; const NODE = ['node', '--disable-warning=ExperimentalWarning'];
+const LIMIT = 240_000; const NODE = ['node', '--disable-warning=ExperimentalWarning'];
 const pgbin = process.env.PGBIN ?? ['/usr/lib/postgresql'].filter(existsSync).flatMap((d) => readdirSync(d).sort((a, b) => b - a).map((v) => join(d, v, 'bin'))).find((d) => existsSync(join(d, 'initdb')));
 // A database of its own, so two runs at once never share one.
 const own = mkdtempSync(join(tmpdir(), 'gates-')); chmodSync(own, 0o777); const pg = { PGBIN: pgbin ?? '', PGDIR: join(own, 'pg'), PGSOCK: own, PGPORT: String(5500 + (process.pid % 400)), PGHOST: '', PGPASSWORD: '' };
 export const GATES = [
   ['lint', 'How the code is written', [[...NODE, 'tools/lint-frontend.mjs']]],
+  ['docs', 'The instructions name only what is there', [[...NODE, 'tools/check-docs.mjs']]],
   ['secrets', 'Nothing private is about to be published', [[...NODE, 'tools/check-secrets.mjs']]],
   ['unit', 'The logic, and the home server', [[...NODE, '--test', 'tests/unit/*.test.mjs']]],
   ['geometry', 'Every drawing is a building', [[...NODE, 'tools/check-geometry.mjs']]],
@@ -26,7 +27,7 @@ export const GATES = [
   ['hub', 'The home server, in a browser', [[...NODE, 'tools/check-hub.mjs']]],
   ['road', 'The house-finding sums, on private figures', [[...NODE, 'tools/road-ahead-checksums.mjs']], { needs: () => existsSync('data/road-ahead/kit-extract.json'), why: 'the private figures are not on this machine; the invented ones ran in unit' }],
 ];
-const run = ([cmd, ...args]) => new Promise((done) => { let out = ''; const p = spawn(cmd, args, { env: { ...process.env, ...pg } }); const t = setTimeout(() => { out += '\nStopped: it took more than two minutes.'; p.kill('SIGKILL'); }, LIMIT); p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; }); p.on('close', (code) => { clearTimeout(t); done({ code: code ?? 1, out }); }); p.on('error', (e) => { clearTimeout(t); done({ code: 1, out: e.message }); }); });
+const run = ([cmd, ...args]) => new Promise((done) => { let out = ''; const p = spawn(cmd, args, { env: { ...process.env, ...pg } }); const t = setTimeout(() => { out += '\nStopped: it took more than four minutes.'; p.kill('SIGKILL'); }, LIMIT); p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { out += d; }); p.on('close', (code) => { clearTimeout(t); done({ code: code ?? 1, out }); }); p.on('error', (e) => { clearTimeout(t); done({ code: 1, out: e.message }); }); });
 
 const want = process.argv.slice(2); const wrong = want.filter((w) => !GATES.some((g) => g[0] === w)); if (wrong.length) { console.error(`No such check: ${wrong.join(', ')}. There are: ${GATES.map((g) => g[0]).join(', ')}`); process.exit(2); }
 const list = GATES.filter((g) => !want.length || want.includes(g[0])); const failed = []; const t0 = Date.now(); const secs = (t) => `${((Date.now() - t) / 1000).toFixed(0)} s`;

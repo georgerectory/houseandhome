@@ -1,9 +1,9 @@
 // sums.js - the days ahead: what is on them, which are clear, and where a
 // job would fit. No browser in here.
 import { addDays, atClock, clockLabel, dateKey, daysBetween, dowOf, local, HOUR, MIN } from '../../kernel/time.js';
-import { busyHours, onDay, readWhen } from '../../domain/dates.js';
-import { fillDays } from '../projects/plan.js';
+import { busyHours, onDay, readWhen, wet } from '../../domain/dates.js';
 
+export { fitDays } from '../../domain/dates.js';
 const MON = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec'; const HALF = 0.75;
 const minuteOf = (h, m, ap) => { let x = +h; if (ap === 'pm' && x < 12) x += 12; if (ap === 'am' && x === 12) x = 0; return x * 60 + +(m ?? 0); };
 
@@ -39,17 +39,6 @@ export function moved(e, r) {
 /** Clear days gathered into the runs they come in. */
 export function runsOf(days) { const out = []; for (const d of days) { const r = out.at(-1); if (r && addDays(r.to, 1) === d.key) { r.to = d.key; r.days.push(d); } else out.push({ key: d.key, to: d.key, days: [d] }); } return out; }
 
-const wet = (d) => d.weather && d.weather.dryHours < 5;
-/** What would fill the clear days: the same sum Projects does, with
- *  outside work kept off a day that is forecast wet. */
-export function fitDays(days, jobs, most = 4) {
-  const out = []; let left = jobs; let from = 0;
-  while (from < days.length && out.length < most) {
-    let to = from + 1; while (to < days.length && !!wet(days[to]) === !!wet(days[from])) to++;
-    const got = fillDays(days.slice(from, to), wet(days[from]) ? left.filter((j) => j.setting !== 'outdoor') : left, { most: most - out.length }); const taken = new Set(got.flatMap((x) => x.jobs)); left = left.filter((j) => !taken.has(j)); out.push(...got); from = to;
-  }
-  return out;
-}
 const lasts = (j) => j.duration_max_minutes ?? j.duration_min_minutes;
 /** Every job a run of days could take, the way fillDays measures room. */
 export const fits = (run, jobs) => jobs.filter((j) => lasts(j) != null && run.days.some((d) => (j.setting !== 'outdoor' || !wet(d)) && lasts(j) <= Math.max(d.free * 60 * HALF, run.days.length > 1 ? run.days.length * d.free * 60 * HALF : 0)));

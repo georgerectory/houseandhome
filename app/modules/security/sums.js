@@ -1,6 +1,7 @@
 // sums.js - the doors as pairs, and the day told once: a door opening,
 // a lock turning and a person leaving are one thing that happened.
 import { MIN } from '../../kernel/time.js';
+import { known, NOT_KNOWN } from '../../kernel/capabilities.js';
 
 const used = (d) => d.status === 'in_use';
 /** Each way in: its sensor and its lock, matched by the room they are on. */
@@ -9,27 +10,29 @@ export function doors(house) {
   const out = house.devices.filter((d) => d.kind === 'contact' && used(d)).map((contact) => { const lock = locks.find((l) => spare.has(l) && l.room === contact.room) ?? null; spare.delete(lock); return { id: contact.id, name: contact.name, contact, lock }; });
   return [...out, ...[...spare].map((lock) => ({ id: lock.id, name: lock.name.replace(/ lock$/, ''), contact: null, lock }))];
 }
-/** What a door is, or null for a part that has never answered or has
- *  stopped: what it last said is not what the door is now. */
-export function doorIs({ contact, lock }, state) { const c = contact && state(contact.id); const l = lock && state(lock.id); const ok = (s) => !!s?.heard && s.online !== false; return { open: ok(c) ? !!c.open : null, locked: ok(l) ? !!l.locked : null, battery: Math.min(...[c, l].filter((s) => ok(s) && Number.isFinite(s.battery)).map((s) => s.battery)) }; }
+/** What a door is, or null for a part that has not said, or has stopped
+ *  answering: what it last said is not what the door is now. */
+export function doorIs({ contact, lock }, state) { const c = contact && state(contact.id); const l = lock && state(lock.id); const ok = (s) => !!s?.heard && s.online !== false; return { open: ok(c) && known(c.open) ? c.open : null, locked: ok(l) && known(l.locked) ? l.locked : null, battery: Math.min(...[c, l].filter((s) => ok(s) && Number.isFinite(s.battery)).map((s) => s.battery)) }; }
 const names = (list) => (list.length < 2 ? list[0]?.name ?? '' : `${list.slice(0, -1).map((d) => d.name).join(', ')} and ${list.at(-1).name}`);
 /** Every door in one line: { title, bad, quiet }. All is well only when
  *  every part of every door has answered; `quiet` are the ones that have not. */
 export function sayDoors(list) {
   const wide = list.filter((d) => d.is.open); const loose = list.filter((d) => d.is.locked === false); const quiet = list.filter((d) => (d.contact && d.is.open === null) || (d.lock && d.is.locked === null)); const sure = list.filter((d) => !quiet.includes(d));
   const word = (l) => (l.every((d) => d.lock && d.contact) ? 'shut and locked' : l.every((d) => d.lock) ? 'locked' : 'shut');
-  const title = wide.length ? `${names(wide)} open` : loose.length ? `${names(loose)} unlocked` : !list.length ? 'No door is linked to the house yet' : !quiet.length ? word(list).replace(/^./, (c) => c.toUpperCase()) : sure.length ? `${names(sure)} ${word(sure)}` : 'No full reading from the doors';
+  const title = wide.length ? `${names(wide)} open` : loose.length ? `${names(loose)} unlocked` : !list.length ? 'No door is linked to the house yet' : !quiet.length ? word(list).replace(/^./, (c) => c.toUpperCase()) : sure.length ? `${names(sure)} ${word(sure)}` : NOT_KNOWN;
   return { title, bad: wide.length + loose.length > 0, wide, loose, quiet };
 }
 
 /** Who was in at a time gone by, read back from who came and went. */
-export function homeAt(events, people, t) {
+const whereAt = (events, people, t) => {
   const now = new Map(people.map((p) => [p.id, p.home])); for (let i = events.length - 1; i >= 0 && events[i].at > t; i--) if (events[i].type === 'presence') now.set(events[i].person, !events[i].home);
-  return people.filter((p) => now.get(p.id));
-}
-export const sayIn = (list) => (list.length ? `${list.map((p) => p.name).join(' and ')} in` : 'Nobody in');
-/** Each ring of the bell: [{ at, home }]. */
-export function rings(house, from, to) { const bell = new Set(house.devices.filter((d) => d.kind === 'doorbell').map((d) => d.id)); return house.events.filter((e) => e.type === 'change' && e.active && bell.has(e.device) && e.at >= from && e.at <= to).map((e) => ({ at: e.at, home: homeAt(house.events, house.people(), e.at) })); }
+  return people.map((p) => ({ ...p, home: now.get(p.id) }));
+};
+/** Empty only when each of them is known to be out. */
+export const allOut = (people) => people.length > 0 && people.every((p) => p.home === false);
+export const sayIn = (people) => { const list = people.filter((p) => p.home); return list.length ? `${list.map((p) => p.name).join(' and ')} in` : allOut(people) ? 'Nobody in' : 'Who is in is not known'; };
+/** Each ring of the bell: [{ at, home, missed }], missed when nobody was. */
+export function rings(house, from, to) { const bell = new Set(house.devices.filter((d) => d.kind === 'doorbell').map((d) => d.id)); return house.events.filter((e) => e.type === 'change' && e.active && bell.has(e.device) && e.at >= from && e.at <= to).map((e) => { const all = whereAt(house.events, house.people(), e.at); return { at: e.at, home: all.filter((p) => p.home), missed: allOut(all) }; }); }
 
 /** What happened, newest first: [{ id, at, icon, tint, title, sub }], with
  *  `sub` a function of the clock so times are said the page's way. */
@@ -43,7 +46,7 @@ export function timeline(house, from, to, clock) {
   }
   for (const e of ev) {
     if (e.type !== 'change' || told.has(e.id)) continue; const k = kind(e); const d = house.device(e.device); const add = (x) => out.push({ id: e.id, at: e.at, ...x });
-    if (k === 'doorbell' && e.active) add({ icon: 'bell', title: 'Doorbell', sub: sayIn(homeAt(house.events, house.people(), e.at)) });
+    if (k === 'doorbell' && e.active) add({ icon: 'bell', title: 'Doorbell', sub: sayIn(whereAt(house.events, house.people(), e.at)) });
     else if (k === 'camera' && e.active) add({ icon: 'camera', title: `Movement, ${d.name.replace(/^Camera, /, '')}` });
     else if (k === 'contact' && e.active) { const end = later(e, false); add({ icon: 'door', title: `${d.name} opened`, sub: [by(e), end ? `shut ${clock(end.at)}` : 'still open'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) }); }
     else if (k === 'lock' && e.active) { const end = later(e, false); add({ icon: 'unlock', title: `${pairOf(d.id)?.name ?? d.name} unlocked`, sub: [by(e), end ? `locked ${clock(end.at)}` : 'still unlocked'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) }); }

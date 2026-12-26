@@ -62,7 +62,7 @@ test('standing on the road, west is on your left and east on your right', () => 
 });
 
 test('the real house puts the boot room on the left from the road', () => {
-  const read = (f) => JSON.parse(readFileSync(`data/buildings/48-ameysford-road/${f}`, 'utf8'));
+  const read = (f) => JSON.parse(readFileSync(`data/buildings/larch-house/${f}`, 'utf8'));
   const stage = read('stages/post-extension.json');
   const ground = stage.rooms.filter((r) => r.level === 'ground');
   const at = (id) => {

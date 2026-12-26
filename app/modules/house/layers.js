@@ -1,6 +1,6 @@
 // layers.js - what each layer of the drawing shows, worked out from the
 // running house. Returns plain lists; the drawing knows no devices.
-import { KINDS, isActive } from '../../kernel/capabilities.js';
+import { KINDS, isActive, known } from '../../kernel/capabilities.js';
 import { KIND_ICON } from '../../ui/icons.js';
 import { rects } from '../../kernel/places.js';
 import { roomNeed } from '../../domain/chores.js';
@@ -13,20 +13,21 @@ export const LAYERS = [
 const QUIET = new Set(['motion', 'contact', 'smoke', 'leak', 'tap', 'shower', 'elec_meter', 'gas_meter', 'water_meter', 'router', 'access_point', 'hub', 'nas', 'camera', 'lock', 'alarm', 'stopcock', 'radiator', 'fridge', 'blind', 'boiler', 'doorbell']);
 const SPIN = { fan: 7, extractor: 5, purifier: 1.6, vacuum: 1.2 };
 const LIGHTS = new Set(['ceiling_light', 'lamp', 'strip_light', 'outdoor_light']);
-/** A lamp's own colour, from its warmth in kelvin. */
-export const glowOf = (k) => (k < 2500 ? '#ffb347' : k < 3300 ? '#ffcf7d' : k < 4500 ? '#ffeccb' : '#dbe9ff');
+/** A lamp's own colour, from its warmth in kelvin: an ordinary lamp's
+ *  when it has not said. */
+export const glowOf = (k) => (!known(k) ? '#ffcf7d' : k < 2500 ? '#ffb347' : k < 3300 ? '#ffcf7d' : k < 4500 ? '#ffeccb' : '#dbe9ff');
 const mix = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const [x, y] = [p(a), p(b)]; return `#${x.map((v, i) => Math.round(v + (y[i] - v) * Math.min(1, Math.max(0, k))).toString(16).padStart(2, '0')).join('')}`; };
 export const warmthColour = (t, C) => (t < 18 ? mix(C.water, C.lamp, (t - 14) / 4) : mix(C.lamp, C.heat, (t - 18) / 4));
 
 export function thingsOn(layer, house, state, C, { tidy = false, room = null } = {}) {
   return house.devices.map((d) => {
-    const s = state(d.id); const k = KINDS[d.kind]; const fitted = d.status === 'in_use'; const on = fitted && isActive(d, s); const alert = !!s?.alert || !!s?.triggered || (d.kind === 'router' && s && !s.up);
+    const s = state(d.id); const k = KINDS[d.kind]; const fitted = d.status === 'in_use'; const on = fitted && isActive(d, s); const alert = !!s?.alert || !!s?.triggered || (d.kind === 'router' && s?.up === false);
     const lit = LIGHTS.has(d.kind); const mine = layer === 'all' ? alert || (on && !QUIET.has(d.kind)) : k.layer === layer;
     const show = mine || (room && d.room === room) ? 'full' : layer === 'all' && !(tidy && QUIET.has(d.kind)) && fitted ? 'dot' : 'none';
     // On its own layer a router that is working is not news: only what
     // has changed from the usual is filled in.
     const steady = ['router', 'access_point', 'hub', 'nas', 'elec_meter'].includes(d.kind);
-    return { id: d.id, room: d.room, level: d.level, x: d.x, y: d.y, h: d.h, icon: KIND_ICON[d.kind] ?? 'info', show, on: alert || (on && !steady) || (layer === 'network' && steady && on), off: !fitted, lit, spin: SPIN[d.kind] ?? 0, colour: alert ? C.alarm : lit ? glowOf(s?.kelvin ?? 2700) : C[k.layer] ?? C.lamp, glow: lit && on && ['all', 'light'].includes(layer) ? 0.35 + 0.65 * ((s.level ?? 100) / 100) : 0, glowColour: glowOf(s?.kelvin ?? 2700) };
+    return { id: d.id, room: d.room, level: d.level, x: d.x, y: d.y, h: d.h, icon: KIND_ICON[d.kind] ?? 'info', show, on: alert || (on && !steady) || (layer === 'network' && steady && on), off: !fitted, lit, spin: SPIN[d.kind] ?? 0, colour: alert ? C.alarm : lit ? glowOf(s?.kelvin) : C[k.layer] ?? C.lamp, glow: lit && on && ['all', 'light'].includes(layer) ? 0.35 + 0.65 * ((s.level ?? 100) / 100) : 0, glowColour: glowOf(s?.kelvin) };
   });
 }
 
@@ -34,11 +35,11 @@ export function roomsOn(layer, house, building, state, C) {
   const out = {};
   if (layer === 'clean') { const need = roomNeed(rows('chores'), rows('chore_logs'), today(), building); for (const r of building.rooms) out[r.id] = { colour: C.clean, a: 0.08 + 0.5 * (need[r.id] ?? 0) }; return out; }
   for (const r of building.rooms) {
-    if (layer === 'heat') { const c = house.roomClimate(r.id); if (c) out[r.id] = { colour: warmthColour(c.temp, C), a: 0.42, text: `${c.temp.toFixed(1)}\u00b0` }; continue; }
-    if (layer === 'power') { const w = house.devices.filter((d) => d.room === r.id && d.status === 'in_use').reduce((a, d) => a + (state(d.id)?.watts ?? 0), 0); out[r.id] = { colour: C.power, a: Math.min(0.5, Math.sqrt(w) / 90), text: w >= 1000 ? `${(w / 1000).toFixed(1)} kW` : `${Math.round(w)} W` }; continue; }
+    if (layer === 'heat') { const c = house.roomClimate(r.id); if (c) out[r.id] = known(c.temp) ? { colour: warmthColour(c.temp, C), a: 0.42, text: `${c.temp.toFixed(1)}\u00b0` } : { colour: C.line, a: 0, text: 'Not known' }; continue; }
+    if (layer === 'power') { const said = house.devices.filter((d) => d.room === r.id && d.status === 'in_use' && KINDS[d.kind].caps.includes('power')).map((d) => state(d.id)?.watts); const read = said.filter(known); if (said.length && !read.length) { out[r.id] = { colour: C.line, a: 0, text: 'Not known' }; continue; } const w = read.reduce((a, x) => a + x, 0); out[r.id] = { colour: C.power, a: Math.min(0.5, Math.sqrt(w) / 90), text: w >= 1000 ? `${(w / 1000).toFixed(1)} kW` : `${Math.round(w)} W` }; continue; }
     if (layer === 'security') { const m = house.devices.find((d) => d.room === r.id && d.kind === 'motion'); out[r.id] = { colour: C.security, a: m && state(m.id)?.motion ? 0.34 : 0 }; continue; }
     if (layer === 'sound') { const p = house.devices.some((d) => d.room === r.id && KINDS[d.kind].layer === 'sound' && d.status === 'in_use' && isActive(d, state(d.id))); out[r.id] = { colour: C.sound, a: p ? 0.32 : 0 }; continue; }
-    if (layer === 'all' || layer === 'light') { const l = house.devices.filter((d) => d.room === r.id && LIGHTS.has(d.kind) && isActive(d, state(d.id))); const k = Math.min(1, l.reduce((a, d) => a + (state(d.id).level / 100) * (d.kind === 'ceiling_light' ? 0.75 : 0.4), 0)); out[r.id] = { colour: l.length ? glowOf(state(l[0].id).kelvin) : C.lamp, a: k * (C.dark ? 0.3 : 0.55) }; }
+    if (layer === 'all' || layer === 'light') { const l = house.devices.filter((d) => d.room === r.id && LIGHTS.has(d.kind) && isActive(d, state(d.id))); const k = Math.min(1, l.reduce((a, d) => a + ((state(d.id).level ?? 100) / 100) * (d.kind === 'ceiling_light' ? 0.75 : 0.4), 0)); out[r.id] = { colour: l.length ? glowOf(state(l[0].id).kelvin) : C.lamp, a: k * (C.dark ? 0.3 : 0.55) }; }
   }
   return out;
 }
@@ -48,7 +49,7 @@ export function runsOn(layer, house, state, C) {
   if (layer === 'power') { const m = one('elec_meter'); return m ? using((d, s) => d !== m && (s?.watts ?? 0) > 12).map((d) => ({ from: m, to: d, on: true, colour: C.power, speed: 0.8 + Math.min(3, state(d.id).watts / 700) })) : []; }
   if (layer === 'heat') { const b = one('boiler'); return b ? using((d, s) => d.kind === 'radiator' && s.heating).map((d) => ({ from: b, to: d, on: true, colour: C.heat, speed: 1.1 })) : []; }
   if (layer === 'water') { const m = one('water_meter'); return m ? using((d, s) => ['tap', 'shower', 'washer', 'dishwasher'].includes(d.kind) && ((s.lpm ?? 0) > 0.05)).map((d) => ({ from: m, to: d, on: true, colour: C.water, speed: 1.6 })) : []; }
-  if (layer === 'network') { const r = one('router'); if (!r) return []; return [...using((d) => d.kind === 'access_point').map((d) => ({ from: r, to: d, on: true, colour: C.network, speed: 2.4 })), ...using((d, s) => d.wifi && s?.via && (s.rx > 0.05 || s.tx > 0.4)).map((d) => ({ from: house.device(state(d.id).via), to: d, on: true, colour: C.network, speed: 1 + Math.min(3, (state(d.id).rx ?? 0) / 6) }))]; }
+  if (layer === 'network') { const r = one('router'); if (!r) return []; return [...using((d) => d.kind === 'access_point').map((d) => ({ from: r, to: d, on: true, colour: C.network, speed: 2.4 })), ...using((d, s) => d.wifi && s?.via && house.device(s.via) && (s.rx > 0.05 || s.tx > 0.4)).map((d) => ({ from: house.device(state(d.id).via), to: d, on: true, colour: C.network, speed: 1 + Math.min(3, (state(d.id).rx ?? 0) / 6) }))]; }
   return [];
 }
 

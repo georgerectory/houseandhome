@@ -274,7 +274,7 @@ const bills = [
 }));
 
 // The fixed equipment register. Coordinates are metres in the plan's own
-// space (data/buildings/48-ameysford-road/, the AS-BOUGHT stage), so each
+// space (data/buildings/larch-house/, the AS-BOUGHT stage), so each
 // of these resolves to a grid reference on the floor plan and to a marker
 // at the same spot in the 3D model. A null pair means "in that room,
 // position not recorded" - shown at the room's centre and labelled
@@ -308,9 +308,7 @@ const assets = [
   id: uid('asset', i), name, category, room_key: roomKey,
   room_name: roomBy[roomKey]?.name ?? null,
   plan_x_m: planX, plan_y_m: planY,
-  // Measured on the earlier house's plan, so on this house these pins
-  // fall back to their rooms rather than claiming a position.
-  plan_building_key: planX == null ? null : '48-ameysford-road',
+  plan_building_key: planX == null ? null : 'larch-house',
   make: null, model: null, status: 'wanted', warranty_expires_on: null, confidence: 'drafted',
 }));
 
@@ -337,12 +335,12 @@ const data = {
   household: { id: 'demo', name: 'House & Home' },
   // The one active property: an invented name and address. Only the
   // drawing under data/buildings/ is borrowed, through building_key.
-  property: { id: 'demo-p003', ref: 'P-003', name: 'Larch House', status: 'active', offer_status: 'none', building_key: 'forest-view', address_line: '1 Example Street, Exampleton', postcode: 'ZZ99 1AA' },
+  property: { id: 'demo-p003', ref: 'P-003', name: 'Larch House', status: 'active', offer_status: 'none', building_key: 'larch-house', address_line: '1 Example Street, Exampleton', postcode: 'ZZ99 1AA' },
   // Two houses in play, so the header's switcher has something to switch.
   // Every room, job and cost below belongs to the active one; the
   // candidate has none yet, which is exactly what it shows.
   properties: [
-    { id: 'demo-p003', ref: 'P-003', name: 'Larch House', status: 'active', offer_status: 'none', building_key: 'forest-view', address_line: '1 Example Street, Exampleton', postcode: 'ZZ99 1AA' },
+    { id: 'demo-p003', ref: 'P-003', name: 'Larch House', status: 'active', offer_status: 'none', building_key: 'larch-house', address_line: '1 Example Street, Exampleton', postcode: 'ZZ99 1AA' },
     { id: 'demo-p004', ref: 'P-004', name: 'Second house', status: 'candidate', offer_status: 'none', building_key: null },
   ],
   pot: { name: 'House pot', monthly_contribution: 400, contribution_confidence: 'drafted', unallocated_balance: 0 },

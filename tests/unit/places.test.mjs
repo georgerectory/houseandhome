@@ -4,10 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { destinations, resolvePlace, spawnPlace } from '../../assets/js/core/planner/places.js';
+import { destinations, resolvePlace, spawnPlace } from '../../app/modules/drawings/viewer/places.js';
 import { composeBuilding } from '../../app/engine/building.js';
 
-const read = (f) => JSON.parse(readFileSync(`data/buildings/48-ameysford-road/${f}`, 'utf8'));
+const read = (f) => JSON.parse(readFileSync(`data/buildings/larch-house/${f}`, 'utf8'));
 const property = read('building.json');
 const stage = (id) => composeBuilding(property, read(`stages/${id}.json`), read(`variants/${id}--empty.json`));
 const STAGES = [['as-bought', stage('as-bought')], ['post-extension', stage('post-extension')]];

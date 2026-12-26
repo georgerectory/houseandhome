@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseDetails, itemsOf, checklistFor, totalItems, tierOf, TIER_LABEL,
+  parseDetails, itemsOf, tierOf, TIER_LABEL,
 } from '../../app/engine/checklist.js';
 
 const row = (o = {}) => ({
@@ -60,31 +60,6 @@ test('blank input and blank lines produce nothing rather than empty blocks', () 
   assert.deepEqual(parseDetails(null), []);
   assert.deepEqual(parseDetails('\n\n   \n'), []);
   assert.equal(itemsOf(null).length, 0);
-});
-
-test('a checklist reads in authored order, not priority order', () => {
-  // A house is walked top to bottom. That has nothing to do with what
-  // the priority engine thinks is most valuable, so sort_order wins.
-  const items = [
-    row({ id: 'c', title: 'Third', sort_order: 30, priority: 1 }),
-    row({ id: 'a', title: 'First', sort_order: 10, priority: 99 }),
-    row({ id: 'b', title: 'Second', sort_order: 20, priority: 50 }),
-    row({ id: 'x', title: 'Other list', sort_order: 5, tags: ['shopping'] }),
-    row({ id: 'd', title: 'Dropped', sort_order: 1, status: 'dropped' }),
-  ];
-  const sections = checklistFor(items, 'viewing');
-  assert.deepEqual(sections.map((s) => s.title), ['First', 'Second', 'Third']);
-});
-
-test('sections carry their own item count and the total adds up', () => {
-  const items = [
-    row({ id: 'a', sort_order: 10, details: '- [ ] One\n- [ ] Two' }),
-    row({ id: 'b', sort_order: 20, details: 'HEADING\n- [ ] Three' }),
-  ];
-  const sections = checklistFor(items, 'viewing');
-  assert.deepEqual(sections.map((s) => s.count), [2, 1]);
-  assert.equal(totalItems(sections), 3);
-  assert.equal(totalItems([]), 0);
 });
 
 test('a tier tag says whether a line stops the purchase or just prices it', () => {

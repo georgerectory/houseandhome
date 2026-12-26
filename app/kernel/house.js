@@ -13,17 +13,20 @@
 // with who or what asked, so "who turned this on, and why" has an
 // answer.
 
-import { KINDS, initialState, checkSettings, isActive, ruleMay } from './capabilities.js';
+import { KINDS, initialState, checkSettings, activity, known, ruleMay } from './capabilities.js';
 import { createHistory } from './history.js';
 import { createRules, matches, checkRule } from './rules.js';
 import { PLACE } from './time.js';
 
 // A little over a week of an ordinary house, so a week can be looked back on.
-const KEPT = 1600;
+// A page that mirrors the hub keeps as many.
+export const KEPT = 1600;
 const COMMAND_LIFE = 30_000;
 const ANSWER_WITHIN = 5_000;
 
-export function createHouse({ rooms = [], devices = [], rules = [], scenes = [], people = () => [], place = PLACE, now = () => Date.now(), onError = () => {} }) {
+/** `now` is asked every time and has no default: whoever makes the house
+ *  says what time it is. */
+export function createHouse({ now, rooms = [], devices = [], rules = [], scenes = [], people = () => [], place = PLACE, onError = () => {} }) {
   const states = new Map();
   const byId = new Map();
   const listeners = new Set();
@@ -39,10 +42,13 @@ export function createHouse({ rooms = [], devices = [], rules = [], scenes = [],
     rooms, devices, rules, scenes, place, people, now, history, events, commands,
     device: (id) => byId.get(id),
     state: (id) => states.get(id),
-    /** The room's own reading: its sensor, else its radiator. */
+    /** The room's own { temp, humidity, heard }: its sensor's, or its
+     *  radiator's for whatever the sensor does not say. Each may be null;
+     *  the whole is, when neither is fitted there. */
     roomClimate(room) {
-      const d = devices.find((x) => x.room === room && x.kind === 'motion') ?? devices.find((x) => x.room === room && x.kind === 'radiator');
-      return d ? states.get(d.id) : null;
+      const all = ['motion', 'radiator'].flatMap((kind) => devices.filter((d) => d.room === room && d.kind === kind && d.status === 'in_use')).map((d) => states.get(d.id));
+      const said = (key) => all.find((s) => s.online !== false && known(s[key])); const from = [said('temp'), said('humidity')]; const heard = from.filter(Boolean).map((s) => s.heard);
+      return all.length ? { temp: from[0]?.temp ?? null, humidity: from[1]?.humidity ?? null, heard: heard.length ? Math.min(...heard) : null } : null;
     },
     find: (target) => devices.filter((d) => matches(d, target)),
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -72,7 +78,12 @@ export function createHouse({ rooms = [], devices = [], rules = [], scenes = [],
     if (!changed) return;
     const next = { ...old, ...patch, heard: now() };
     states.set(id, next);
-    if (!quiet && isActive(device, old) !== isActive(device, next)) house.emit({ type: 'change', device: id, active: isActive(device, next), by: (answered ? pending : cause)?.by ?? null, who: (answered ? pending : cause)?.who ?? null, rule: (answered ? pending : cause)?.rule ?? null });
+    // Finding out what it was all along is not a change, unless it is the
+    // answer to something that was asked. It is written down as `first`,
+    // so nothing is said to have been on since before anybody knew.
+    const was = activity(device, old); const is = activity(device, next);
+    if (!quiet && was !== is && is !== null && (was !== null || answered)) house.emit({ type: 'change', device: id, active: is, by: (answered ? pending : cause)?.by ?? null, who: (answered ? pending : cause)?.who ?? null, rule: (answered ? pending : cause)?.rule ?? null });
+    else if (!quiet && was === null && is !== null) house.emit({ type: 'first', device: id, active: is });
     publish({ topic: 'state', id, state: next, old });
   };
 

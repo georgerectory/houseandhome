@@ -4,11 +4,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  band, grade, unseenChecks, doorstepOk, travelBand, verdictRefusal, verdictAllowed,
+  band, grade, unseenChecks, doorstepOk, travelBand, verdictRefusal,
   tripWorth, offerRange, questionsFor, sellerMessage, ledger,
   board, houseState, canBuyNow, huntQueue, alertsToSet, sweepsDue, tierTotals, ledgerTotals,
-  priceEvidence, thresholdReview, evidenceSummary, lessons, lineBenchmark, secondHandCheck, isStale,
-  budgetPosition, versusBenchmarks, budgetVerdict,
+  priceEvidence, thresholdReview, lessons, lineBenchmark, secondHandCheck, isStale,
+  budgetPosition, versusBenchmarks,
 } from '../../app/engine/marketplace.js';
 
 const P = { id: 'p1', key: 'chest', name: 'Chest', category: 'storage', tier: 'day_one', wanted_qty: 2,
@@ -88,9 +88,6 @@ test('the one exception: steal, band A, every open check a doorstep check', () =
   assert.equal(r('buy', 'C', 5, 'good', 'A', true), 'unproven');
   assert.equal(r('buy', 'C', 5, 'steal', 'A', false), 'unproven');
   assert.equal(r('buy', 'C', 3, 'steal', 'A', true), 'fit');
-  const v = verdictAllowed('buy', 'C', 'good', 'A', { fit: 5, doorstep: true });
-  assert.equal(v.allowed, false);
-  assert.ok(v.why.includes('unseen'));
 });
 
 test('a trip is a margin, not a yes or no', () => {
@@ -263,13 +260,11 @@ test('only typical sold prices in the window drive the evidence', () => {
   let [e] = priceEvidence([P], rows, '2026-02-10');
   assert.deepEqual([e.sold_n, e.asking_n, e.estimate_n, e.dealer_n, e.has_enough], [7, 1, 1, 1, false]);
   assert.deepEqual(thresholdReview([e]), [], 'seven sold prices suggest nothing');
-  assert.ok(evidenceSummary(e).includes('1 more sold'));
   [e] = priceEvidence([P], [...rows, obs('auction_hammer', 180, 225)], '2026-02-10');
   // all in: 125 125 150 150 160 175 175 225 - q1 143.75, median 155, q3 175.
   assert.deepEqual([e.median_hammer, e.median_all_in, e.implied_steal, e.implied_good, e.implied_fair, e.implied_max, e.implied_new],
     [130, 155, 72, 144, 155, 175, 900]);
   assert.deepEqual(thresholdReview([e]).map((r) => [r.threshold, r.pct_out]), [['steal', 80], ['good', 80]]);
-  assert.equal(evidenceSummary(null), 'No dated prices yet: the ladder is an estimate.');
   assert.equal(isStale('2025-01-01', '2026-02-10'), true);
   assert.equal(isStale('2025-06-01', '2026-02-10'), false);
 });
@@ -341,10 +336,5 @@ test('a benchmark is met by the figure that covers the same ground, and placed a
     ['all_in', 1000, 'below', 0.2],
   ]);
   assert.equal(rows[2].includes_decorating, true);
-  assert.equal(budgetVerdict(rows), 'within');
-  assert.equal(budgetVerdict(rows.filter((r) => r.position === 'below')), 'below');
-  assert.equal(budgetVerdict([{ ratio: 2, position: 'above' }, { ratio: 0.5, position: 'below' }]), 'mixed');
-  assert.equal(budgetVerdict([{ ratio: 2, position: 'above' }]), 'above');
-  assert.equal(budgetVerdict([]), null);
   assert.deepEqual(versusBenchmarks(null, [{ key: 'a' }]), []);
 });

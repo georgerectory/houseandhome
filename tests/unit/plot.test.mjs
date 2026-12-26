@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const read = (f) => JSON.parse(readFileSync(`data/buildings/48-ameysford-road/${f}`, 'utf8'));
+const read = (f) => JSON.parse(readFileSync(`data/buildings/larch-house/${f}`, 'utf8'));
 const property = read('building.json');
 const plot = property.plot;
 
@@ -44,7 +44,7 @@ test('the setbacks and the footprint sum to the stated plot', () => {
 });
 
 test('the setbacks match what the handbook states', () => {
-  // Page 8: about 2m to the Pine Close hedge, 5-6m of garden east, 27m
+  // Page 8: about 2m to the Mill Close hedge, 5-6m of garden east, 27m
   // of rear garden, 5m front. The boundary sits outside each hedge, so
   // the figures here are the hedge figure plus the hedge, which is why
   // the west one is 2.7 and not 2.0.

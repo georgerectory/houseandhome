@@ -12,12 +12,15 @@
 // `target` picks devices by { id }, or by { kind, room, level, layer }.
 
 import { clockMinutes, clockLabel, local, sunTimes, sunPosition, MIN } from './time.js';
-import { KINDS, checkSettings, ruleMay } from './capabilities.js';
+import { KINDS, checkSettings, ruleMay, known } from './capabilities.js';
 
 const OPS = {
   is: (a, b) => a === b, not: (a, b) => a !== b,
   above: (a, b) => a > b, below: (a, b) => a < b,
 };
+/** Whether a device's own word meets a test. What it has not said meets
+ *  none, "is not" and "below" included: nothing acts on a guess. */
+const meets = (state, c) => state?.heard !== null && known(state?.[c.key]) && OPS[c.op ?? 'is'](state[c.key], c.value);
 const OP_WORDS = { is: 'is', not: 'is not', above: 'goes above', below: 'drops below' };
 /** What a reading is called in a sentence: "humidity goes above 68%". */
 const KEY_WORDS = { temp: 'temperature', humidity: 'humidity', co2: 'carbon dioxide', pm25: 'dust', watts: 'power', battery: 'battery', lpm: 'flow', level: 'level' };
@@ -40,6 +43,9 @@ export function matches(device, target = {}) {
     && (target.kinds === undefined || target.kinds.includes(device.kind));
 }
 
+/** Nobody is in only when each of them is known to be out: a phone never
+ *  heard from might be upstairs with its owner. */
+const allOut = (people) => people.length > 0 && people.every((p) => p.home === false);
 const onDays = (days, dow) => !days?.length || days.includes(dow);
 
 /** Does this condition hold now? */
@@ -52,9 +58,9 @@ export function holds(cond, house, t) {
     }
     case 'days': return onDays(cond.days, now.dow);
     case 'dark': return sunPosition(t, house.place).altitude < (cond.below ?? 0);
-    case 'home': return cond.nobody ? !house.people().some((p) => p.home) : house.people().some((p) => p.home && (!cond.person || p.id === cond.person));
+    case 'home': return cond.nobody ? allOut(house.people()) : house.people().some((p) => p.home && (!cond.person || p.id === cond.person));
     case 'state': return house.devices.filter((d) => d.status === 'in_use' && matches(d, cond.target))
-      .some((d) => OPS[cond.op ?? 'is'](house.state(d.id)?.[cond.key], cond.value));
+      .some((d) => meets(house.state(d.id), cond));
     default: return false;
   }
 }
@@ -66,10 +72,12 @@ export function createRules(house, onError = () => {}) {
   const heldSince = new Map();   // rule | trigger | device -> since when
   const wasTrue = new Map();
 
-  function fire(rule, t, because, scope = {}) {
-    const blocked = (rule.if ?? []).find((c) => !holds(c, house, t));
+  /** `asked` is a person pressing Run: neither its conditions nor its
+   *  rest stand in the way, and it counts as a run like any other. */
+  function fire(rule, t, because, scope = {}, asked = false) {
+    const blocked = !asked && (rule.if ?? []).find((c) => !holds(c, house, t));
     if (blocked) { rule.lastSkip = { at: t, because, blocked: sayCondition(blocked, house) }; return; }
-    if (rule.lastRun && t - rule.lastRun < (rule.restMinutes ?? 0) * MIN) return;
+    if (!asked && rule.lastRun && t - rule.lastRun < (rule.restMinutes ?? 0) * MIN) return;
     rule.lastRun = t; rule.runs = (rule.runs ?? 0) + 1; rule.lastBecause = because;
     house.emit({ type: 'rule', rule: rule.id, text: rule.name, because, at: t });
     for (const action of rule.then ?? []) {
@@ -99,19 +107,20 @@ export function createRules(house, onError = () => {}) {
       // Both days the stride touches, so 23:58 is not lost to midnight.
       for (const day of new Set([from, to])) { const at = momentOn(w, day, house.place); if (at > from && at <= to && onDays(w.days, local(at).dow)) { fire(rule, to, w.type === 'time' ? `it was ${w.at}` : w.event); break; } }
     } else if (w.type === 'distance') {
-      const near = house.people().find((p) => (!w.person || p.id === w.person) && !p.home && p.approaching && p.miles <= w.miles);
+      const near = house.people().find((p) => (!w.person || p.id === w.person) && p.home === false && p.approaching && p.miles <= w.miles);
       edge(rule, key, !!near, to, () => `${near.name} was ${near.miles.toFixed(1)} miles away`);
     } else if (w.type === 'home') {
-      const any = house.people().some((p) => p.home);
-      edge(rule, key, w.event === 'first_arrives' ? any : !any, to, () => (any ? 'someone came home' : 'the last person left'));
+      const first = w.event === 'first_arrives'; const some = house.people().some((p) => p.home); const none = allOut(house.people());
+      edge(rule, key, !some && !none ? null : first ? some : none, to, () => (first ? 'someone came home' : 'the last person left'));
     } else if (w.type === 'state') {
       // Each device is timed by itself: the back door does not inherit
       // the minutes the front door has been open.
       for (const d of house.devices) {
         if (d.status !== 'in_use' || !matches(d, w.target)) continue;
         const k = `${key}|${d.id}`; const s = house.state(d.id);
-        const now = s.heard !== null && OPS[w.op ?? 'is'](s[w.key], w.value);
-        if (!now) heldSince.delete(k); else if (!heldSince.has(k)) heldSince.set(k, to);
+        // A smoke or leak alarm whose first word is an alert is news.
+        if (s.heard === null || !known(s[w.key])) { heldSince.delete(k); edge(rule, k, KINDS[d.kind].cls === 'safety' ? false : null, to); continue; }
+        const now = meets(s, w); if (!now) heldSince.delete(k); else if (!heldSince.has(k)) heldSince.set(k, to);
         edge(rule, k, now && to - heldSince.get(k) >= (w.forMinutes ?? 0) * MIN, to, () => `${d.name} ${OP_WORDS[w.op ?? 'is']} ${sayValue(w)}`, { room: d.room });
       }
     }
@@ -119,14 +128,16 @@ export function createRules(house, onError = () => {}) {
 
   // Fires when it BECOMES true, not for as long as it stays so. A rule
   // marked critical also acts on what is already true when the house
-  // starts: a leak does not wait to be noticed twice.
+  // starts: a leak does not wait to be noticed twice. `now` is null while
+  // nobody knows, and what comes after that counts as starting afresh.
   function edge(rule, key, now, t, because, scope) {
+    if (now === null) { wasTrue.delete(key); return; }
     const before = wasTrue.get(key); wasTrue.set(key, now);
     if (now && (before === false || (before === undefined && rule.critical))) fire(rule, t, because(), scope);
   }
 
   function event(name, t) { for (const rule of house.rules) if (rule.enabled && rule.when?.some((w) => w.type === 'event' && w.name === name)) fire(rule, t, `${name} rang`); }
-  return { tick, event, run: (rule, t) => fire({ ...rule, if: [] }, t, 'you ran it') };
+  return { tick, event, run: (rule, t) => fire(rule, t, 'you ran it', {}, true) };
 }
 
 /** When a time or sun trigger falls on t's day. */

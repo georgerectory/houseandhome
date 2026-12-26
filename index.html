@@ -3,34 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dashboard — House &amp; Home</title>
-<meta name="description" content="What to do next, and where things stand.">
-<meta name="color-scheme" content="light dark">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/tokens.css">
-<link rel="stylesheet" href="assets/css/base.css">
-<link rel="stylesheet" href="assets/css/components.css">
-<link rel="stylesheet" href="assets/css/roadmap.css">
-<link rel="stylesheet" href="assets/css/floorplan.css">
-<link rel="stylesheet" href="assets/css/house.css">
-<link rel="stylesheet" href="assets/css/road.css">
-<link rel="stylesheet" href="assets/css/road-register.css">
-<link rel="stylesheet" href="assets/css/road-charts.css">
-<link rel="stylesheet" href="assets/css/road-record.css">
-<link rel="stylesheet" href="assets/css/marketplace.css">
-<link rel="stylesheet" href="assets/css/print.css" media="print">
-<script>
-/* Apply the stored theme before first paint: doing it in the module
-   would flash the wrong theme while the module loads. */
-try { var t = localStorage.getItem('hh-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-</script>
+<title>House &amp; Home</title>
+<meta name="description" content="One home, drawn, run and looked after.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0c2026">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="app/boot.js"></script>
+<link rel="stylesheet" href="app/ui/tokens.css">
+<link rel="stylesheet" href="app/ui/base.css">
+<link rel="stylesheet" href="app/ui/parts.css">
+<link rel="stylesheet" href="app/ui/charts.css">
+<link rel="stylesheet" href="app/ui/modules.css">
 </head>
 <body>
-<main id="main" class="page">
-  <h1>Dashboard</h1>
-  <p class="lede">What to do next, and where things stand.</p>
-  <div data-page-root aria-live="polite"></div>
-</main>
-<script type="module" src="assets/js/pages/index.js"></script>
+<div id="app"><noscript>House &amp; Home needs JavaScript.</noscript></div>
+<script type="module" src="app/main.js"></script>
 </body>
 </html>

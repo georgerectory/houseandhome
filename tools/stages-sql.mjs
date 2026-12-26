@@ -9,7 +9,6 @@
 // stageDiff() from the stage files, exactly as building_changes'
 // comment requires, and lands drafted.
 //
-//   node tools/stages-sql.mjs                  the building the site shows
 //   node tools/stages-sql.mjs --building <id>
 //
 // Idempotent: stages upsert on (household_id, building_key, stage_key),
@@ -25,9 +24,11 @@ const flag = (name, fallback) => {
   const i = args.indexOf(`--${name}`);
   return i === -1 ? fallback : args[i + 1];
 };
-const ACTIVE = readFileSync(new URL('../assets/js/core/building-data.js', import.meta.url), 'utf8')
-  .match(/const BUILDING = '([^']+)'/)[1];
-const id = flag('building', ACTIVE);
+const id = flag('building', null);
+if (!id) {
+  console.error('Say which house: node tools/stages-sql.mjs --building <id>');
+  process.exit(1);
+}
 const dir = join('data', 'buildings', id);
 if (!existsSync(dir)) {
   console.error(`No such building: ${dir}`);

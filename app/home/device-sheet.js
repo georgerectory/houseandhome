@@ -5,7 +5,7 @@ import { Sheet, Section, Schedule, Row, Switch, Range, Segmented, HoldButton, Bu
 import { Bars, TimeChart, dayName } from '../ui/charts.js';
 import { home, stateOf, roomName, minute, caught } from './runtime.js';
 import { opened, send } from './control.js';
-import { KINDS, describe, primaryAction, holdable, checkSettings } from '../kernel/capabilities.js';
+import { KINDS, describe, primaryAction, holdable, checkSettings, known } from '../kernel/capabilities.js';
 import { say } from '../shell/words.js';
 import { addDays, dateKey, DAY } from '../kernel/time.js';
 import { rows } from '../data/store.js';
@@ -16,16 +16,19 @@ const can = (d, k) => !checkSettings(d.kind, { [k]: k === 'on' || k === 'locked'
 function Controls({ d, s }) {
   const cls = KINDS[d.kind].cls; const act = primaryAction(d, s);
   if (cls === 'safety') return html`<p class="t-2">Read here, never switched.</p>`;
-  const main = !act ? null : holdable(d.kind) ? null : cls === 'security' ? html`<${HoldButton} icon=${d.kind === 'lock' ? (s.locked ? 'unlock' : 'lock') : null} kind=${d.kind === 'stopcock' && s.open ? 'alarm' : null} onDone=${() => send(d.id, act.settings, { confirmed: true })}>${act.label}: hold<//>` : html`<${Button} kind=${act.label === 'Start' ? 'main' : null} onClick=${() => send(d.id, act.settings)}>${act.label}<//>`;
+  const main = !act ? null : holdable(d.kind) ? null : cls === 'security' ? html`<${HoldButton} icon=${d.kind === 'lock' ? (s.locked ? 'unlock' : 'lock') : null} kind=${d.kind === 'stopcock' && act.settings.open === false ? 'alarm' : null} onDone=${() => send(d.id, act.settings, { confirmed: true })}>${act.label}: hold<//>` : html`<${Button} kind=${act.label === 'Start' ? 'main' : null} onClick=${() => send(d.id, act.settings)}>${act.label}<//>`;
+  // What it has not said gets a button for each thing it could be told,
+  // and a slider that waits: neither pretends to know where it stands.
+  const both = (key, yes, no) => html`<div class="apart">${[[true, yes], [false, no]].map(([v, word]) => html`<${Button} small onClick=${() => send(d.id, { [key]: v })}>${word}<//>`)}</div>`; const round = (v) => (known(v) ? Math.round(v) : null); const said = (v, words = String) => (known(v) ? words(v) : 'not known');
   return html`<div class="stack">
-    ${can(d, 'on') && holdable(d.kind) && html`<div class="apart"><span>${s.on ? 'On' : 'Off'}</span><${Switch} on=${s.on} label=${d.name} onChange=${(on) => send(d.id, { on })} /></div>`}
+    ${can(d, 'on') && holdable(d.kind) && html`<div class="apart"><span>${!known(s.on) ? 'On or off not known' : s.on ? 'On' : 'Off'}</span>${known(s.on) ? html`<${Switch} on=${s.on} label=${d.name} onChange=${(on) => send(d.id, { on })} />` : both('on', 'Turn on', 'Turn off')}</div>`}
     ${main && html`<div>${main}</div>`}
     ${d.kind === 'alarm' && html`<p class="t-2">Arming is a hold. Turning it off asks for a person.</p>`}
-    ${can(d, 'level') && html`<label class="field"><span>${d.kind === 'fan' || d.kind === 'purifier' ? 'Speed' : 'Brightness'} ${Math.round(s.level)}%</span><${Range} value=${Math.round(s.level)} min=${1} label=${`${d.name} level`} unit="%" tint="light" onSettle=${(level) => send(d.id, { level, on: true })} /></label>`}
-    ${can(d, 'kelvin') && s.on && html`<label class="field"><span>Colour ${s.kelvin < 2600 ? 'candle' : s.kelvin < 3300 ? 'warm' : s.kelvin < 4500 ? 'neutral' : 'daylight'}</span><${Range} value=${s.kelvin} min=${1800} max=${6500} step=${100} label=${`${d.name} colour`} unit=" K" onSettle=${(kelvin) => send(d.id, { kelvin })} /></label>`}
-    ${can(d, 'target') && html`<label class="field"><span>Set to ${s.target}\u00b0</span><${Range} value=${s.target} min=${7} max=${26} step=${0.5} label=${`${d.name} target`} unit=" degrees" tint="heat" onSettle=${(target) => send(d.id, { target })} /></label>`}
-    ${can(d, 'position') && cls !== 'security' && html`<label class="field"><span>${Math.round(s.position)}% open</span><${Range} value=${s.position} step=${5} label=${`${d.name} position`} unit="% open" onSettle=${(position) => send(d.id, { position })} /></label>`}
-    ${can(d, 'playing') && html`<div class="apart"><span>${s.playing ? html`${s.title}<br /><small class="t-2">${s.artist}</small>` : 'Quiet'}</span><${Button} icon=${s.playing ? 'pause' : 'play'} label=${s.playing ? 'Pause' : 'Play'} onClick=${() => send(d.id, { playing: !s.playing })} /></div><label class="field"><span>Volume ${Math.round(s.volume)}</span><${Range} value=${s.volume} label=${`${d.name} volume`} tint="sound" onSettle=${(volume) => send(d.id, { volume })} /></label>`}
+    ${can(d, 'level') && html`<label class="field"><span>${d.kind === 'fan' || d.kind === 'purifier' ? 'Speed' : 'Brightness'} ${said(round(s.level), (x) => `${x}%`)}</span><${Range} value=${round(s.level)} min=${1} label=${`${d.name} level`} unit="%" tint="light" onSettle=${(level) => send(d.id, { level, on: true })} /></label>`}
+    ${can(d, 'kelvin') && s.on && html`<label class="field"><span>Colour ${said(s.kelvin, (k) => (k < 2600 ? 'candle' : k < 3300 ? 'warm' : k < 4500 ? 'neutral' : 'daylight'))}</span><${Range} value=${s.kelvin} min=${1800} max=${6500} step=${100} label=${`${d.name} colour`} unit=" K" onSettle=${(kelvin) => send(d.id, { kelvin })} /></label>`}
+    ${can(d, 'target') && html`<label class="field"><span>Set to ${said(s.target, (x) => `${x}\u00b0`)}</span><${Range} value=${s.target} min=${7} max=${26} step=${0.5} label=${`${d.name} target`} unit=" degrees" tint="heat" onSettle=${(target) => send(d.id, { target })} /></label>`}
+    ${can(d, 'position') && cls !== 'security' && html`<label class="field"><span>${known(s.position) ? `${round(s.position)}% open` : 'How far open is not known'}</span><${Range} value=${s.position} step=${5} label=${`${d.name} position`} unit="% open" onSettle=${(position) => send(d.id, { position })} /></label>`}
+    ${can(d, 'playing') && html`<div class="apart"><span>${s.playing ? html`${s.title || 'Playing'}<br /><small class="t-2">${s.artist}</small>` : known(s.playing) ? 'Quiet' : 'Sound not known'}</span><${Button} icon=${s.playing ? 'pause' : 'play'} label=${s.playing ? 'Pause' : 'Play'} onClick=${() => send(d.id, { playing: !s.playing })} /></div><label class="field"><span>Volume ${said(round(s.volume))}</span><${Range} value=${s.volume} label=${`${d.name} volume`} tint="sound" onSettle=${(volume) => send(d.id, { volume })} /></label>`}
     ${d.kind === 'aircon' && html`<${Segmented} label="Mode" value=${s.mode} onChange=${(m) => send(d.id, { mode: m })} options=${[{ id: 'cool', label: 'Cool' }, { id: 'heat', label: 'Heat' }, { id: 'auto', label: 'Auto' }]} />`}
   </div>`;
 }
@@ -40,8 +43,8 @@ export function DeviceSheet({ id }) {
     ${fitted ? html`<p class="sheet__now">${describe(d, s)}</p><${Controls} d=${d} s=${s} />` : html`<${Note} title="Not fitted" icon="info">${d.why ?? 'A place is kept for it on the drawing.'}<//>`}
     ${fitted && caps.includes('climate') && caught.value >= 1 && d.kind !== 'fridge' && h.house.history.keys?.().includes(`temp:${d.room}`) && html`<${Section} title="Last day"><${TimeChart} label="Temperature" floor=${null} digits=${1} height=${130} from=${t - DAY} to=${t} unit="\u00b0" series=${[{ name: roomName(d.room), tint: 'heat', points: h.house.history.range(`temp:${d.room}`, t - DAY, t) }]} /><//>`}
     ${fitted && caps.includes('power') && kwh > 0.01 && html`<${Section} title="This week" side=${`${say.kwh(kwh)}, ${say.pounds(kwh * h.tariff.electricity.unit)}`}><${Bars} label="Electricity used" bars=${week} unit=" kWh" tint="power" /><//>`}
-    ${fitted && caps.includes('battery') && html`<div class="field"><span>Battery ${Math.round(s.battery)}%</span><${Meter} value=${s.battery / 100} label=${`Battery ${Math.round(s.battery)}%`} /></div>`}
+    ${fitted && caps.includes('battery') && html`<div class="field"><span>Battery ${known(s.battery) ? `${Math.round(s.battery)}%` : 'not known'}</span>${known(s.battery) && html`<${Meter} value=${s.battery / 100} label=${`Battery ${Math.round(s.battery)}%`} />`}</div>`}
     ${papers.length > 0 && html`<${Section} title="Papers"><${Schedule}>${papers.map((r) => html`<${Row} key=${r.id} icon="records" title=${`${r.title} ${r.kind}`} sub=${r.ends_on ? `Until ${say.day(r.ends_on, true)}` : null} href=${`#/records/${r.id}`} />`)}<//><//>`}
     ${did.length > 0 && html`<${Section} title="Lately"><${Schedule}>${did.map((e) => html`<${Row} key=${e.id} title=${e.text ?? (e.active ? 'On' : 'Off')} end=${html`<small>${say.ago(e.at)}</small>`} sub=${e.who ?? (e.rule ? `Rule: ${h.house.rules.find((r) => r.id === e.rule)?.name ?? e.rule}` : null)} />`)}<//><//>`}
-    ${d.wifi && fitted && s.rssi !== undefined && html`<${Figures}><${Figure} label="Signal" value=${s.rssi} unit="dBm" /><${Figure} label="Reply" value=${Math.round(s.latency)} unit="ms" /><//>`}<//>`;
+    ${d.wifi && fitted && (known(s.rssi) || known(s.latency)) && html`<${Figures}>${known(s.rssi) && html`<${Figure} label="Signal" value=${s.rssi} unit="dBm" />`}${known(s.latency) && html`<${Figure} label="Reply" value=${Math.round(s.latency)} unit="ms" />`}<//>`}<//>`;
 }

@@ -85,12 +85,14 @@ function walk(dir, out = []) {
 }
 
 const files = [
-  ...walk('assets'),
+  ...walk('app'),
+  ...walk('hub'),
+  ...walk('.claude'),
   ...walk('tools'),
   ...walk('supabase'),
   ...globSync('*.html'),
   ...globSync('docs/**/*.md'),
-  'README.md',
+  'README.md', 'CLAUDE.md',
 ];
 
 let failures = 0;

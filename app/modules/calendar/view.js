@@ -9,12 +9,12 @@ import { mode } from '../../data/session.js';
 import { now } from '../../data/now.js';
 import { usePlans } from '../../data/plans.js';
 import { home, minute } from '../../home/runtime.js';
-import { goodDays, occasions } from '../../domain/dates.js';
+import { goodDays, notInDiary, occasions } from '../../domain/dates.js';
 import { coming } from '../../domain/bills.js';
 import { dueOn } from '../../domain/chores.js';
 import { dayWeather } from '../../sim/weather.js';
 import { daysBetween } from '../../kernel/time.js';
-import { doable } from '../projects/plan.js';
+import { doable } from '../../home/plans/plan.js';
 import { ahead, fitDays, runsOf, span, year } from './sums.js';
 import { calendar, fileName, hand } from './ics.js';
 import { Item, Quick } from './parts.js';
@@ -44,7 +44,7 @@ export default function Calendar() {
   const who = useMemo(() => occasions({ people, occasions: rows('occasions'), today: k }), [people, rows('occasions'), k]);
   // Nobody forecasts for a real house yet, so only the example has a sky.
   const clear = useMemo(() => goodDays({ events, today: k, days: 366, weather: mode.value === 'example' ? (t) => dayWeather(t, place) : null }), [rows('events'), k, mode.value, place]);
-  const jobs = useMemo(() => { const inHand = new Set(events.filter((e) => span(e).to >= k).map((e) => e.title)); return data?.work_item_readiness ? doable(data.work_item_readiness, data.items, { minutes: 2400 }).filter((j) => !inHand.has(j.title)) : []; }, [data, rows('events'), k]);
+  const jobs = useMemo(() => (data?.work_item_readiness ? notInDiary(doable(data.work_item_readiness, data.items, { minutes: 2400 }), events, k) : []), [data, rows('events'), k]);
   const plan = useMemo(() => fitDays(clear.slice(0, 30), jobs), [clear, jobs]); const months = useMemo(() => year(k, clear), [k, clear]);
   const chores = rows('chores').filter((c) => c.status === 'active' && c.every_days >= 28 && c.kind !== 'admin').map((chore) => ({ chore, on: dueOn(chore, rows('chore_logs'), k) })).filter(({ chore: c, on }) => !c.months?.length || c.months.includes(+on.slice(5, 7)));
   const diary = (t, days, from = 0) => ahead({ events, occasions: who, bills: coming(rows('bills'), k, 400), jobs: chores, clear, today: t, now: from, days });

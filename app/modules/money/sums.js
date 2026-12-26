@@ -5,7 +5,7 @@ import { fundable } from '../../engine/selectors.js';
 import { allocate, projectFunding } from '../../engine/allocate.js';
 import { monthsBetween, spareIn } from '../../engine/cash-over-time.js';
 import { isTrusted } from '../../engine/format.js';
-import { workPhaseName, nice } from '../projects/plan.js';
+import { workPhaseName, nice } from '../../home/plans/plan.js';
 
 const inPot = (i) => !i.funding_stream || i.funding_stream === 'pot'; const add = (l, f) => l.reduce((n, x) => n + f(x), 0);
 /** What the pot is saving for, in order. The same rows the database

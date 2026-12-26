@@ -1,7 +1,7 @@
 // route.js - the shortest way round. The house decides what comes before
 // what (upstairs first, floors last); inside each of those legs the rooms
 // are put in the order that wastes fewest steps, every order considered.
-import { walk, rects } from '../../kernel/places.js';
+import { rects, sides, walk } from '../../kernel/places.js';
 
 /** The jobs of a round as stops: one room, everything to do in it. */
 export function stopsOf(jobs) {
@@ -30,25 +30,32 @@ export function shortest(stops, graph, start) {
 }
 
 const near = ([x0, y0, x1, y1], p) => Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(y0 - p.y, 0, p.y - y1));
-/** Turn the corner of a room that is not a plain box, so the line drawn
- *  goes round the wall and not through it. */
+/** The walk as it would be drawn: square through each doorway, and round
+ *  the corner of a room that is not a plain box, never through a wall. */
 export function bend(path, building) {
-  const crooked = building.rooms.filter((r) => rects(r).length > 1); const out = []; const mid = (v, lo, hi) => Math.min(Math.max(v, Math.min(lo + 0.35, (lo + hi) / 2)), Math.max(hi - 0.35, (lo + hi) / 2));
-  for (const [i, q] of path.entries()) {
-    const p = path[i - 1]; const r = p && p.level === q.level && crooked.find((x) => x.level === q.level && [p, q].every((t) => (t.room ? t.room === x.id : rects(x).some((b) => near(b, t) < 0.25))));
-    if (r) {
-      const at = (t) => rects(r).reduce((a, b) => (near(b, t) < near(a, t) - 1e-6 ? b : a)); const [a, b] = [at(p), at(q)];
-      if (a !== b) {
-        const [lx, hx] = [Math.max(a[0], b[0]), Math.min(a[2], b[2])]; const [ly, hy] = [Math.max(a[1], b[1]), Math.min(a[3], b[3])];
-        if (lx < hx) { const y = (ly + hy) / 2; const t = Math.abs(q.y - p.y) > 0.01 ? (y - p.y) / (q.y - p.y) : 0.5; out.push({ x: mid(p.x + (q.x - p.x) * t, lx, hx), y, level: q.level, room: r.id }); } else if (ly < hy) { const x = (lx + hx) / 2; const t = Math.abs(q.x - p.x) > 0.01 ? (x - p.x) / (q.x - p.x) : 0.5; out.push({ x, y: mid(p.y + (q.y - p.y) * t, ly, hy), level: q.level, room: r.id }); }
-      }
-    }
-    out.push(q);
-  }
+  const door = new Map(building.openings.map((o) => [`door:${o.id}`, o])); const beside = (p) => (door.has(p.id) ? sides(building, door.get(p.id)).filter((x) => x.room) : []); const room = (id) => building.rooms.find((r) => r.id === id);
+  const ends = new Map((building.stairs ?? []).flatMap((t) => [[`foot:${t.id}`, t.from], [`head:${t.id}`, t.to]])); const of = (p) => (p.room ? [p.room] : ends.has(p.id) ? [ends.get(p.id)] : beside(p).map((x) => x.room.id));
+  const shared = (p, q) => of(p).find((x) => of(q).includes(x));
+  const out = []; const put = (p) => { const l = out.at(-1); if (!l || l.level !== p.level || Math.hypot(l.x - p.x, l.y - p.y) > 0.01) out.push({ x: p.x, y: p.y, level: p.level, room: p.room ?? null }); };
+  path.forEach((q, i) => {
+    const p = path[i - 1]; const r = p && p.level === q.level ? room(shared(p, q)) : null; if (!r) { put(q); return; }
+    const into = (d) => { const x = beside(d).find((y) => y.room.id === r.id); return x ? { x: x.x, y: x.y, level: q.level } : null; }; const from = into(p); const to = into(q); if (from) put(from); if (rects(r).length > 1) corner(from ?? p, to ?? q, r).forEach(put); if (to) put(to); put(q);
+  });
   return out;
+}
+/** A step short of where two parts of a room join, and a step past it. */
+function corner(p, q, r) {
+  const at = (t) => rects(r).reduce((a, b) => (near(b, t) < near(a, t) - 1e-6 ? b : a)); const [a, b] = [at(p), at(q)]; if (a === b) return [];
+  const P = [p.x, p.y]; const v = [q.x - p.x, q.y - p.y];
+  for (const k of [0, 1]) { // k is the way that both parts share
+    const [lo, hi] = [Math.max(a[k], b[k]), Math.min(a[k + 2], b[k + 2])]; if (lo >= hi) continue; const o = 1 - k; const line = (Math.max(a[o], b[o]) + Math.min(a[o + 2], b[o + 2])) / 2; const t = Math.abs(v[o]) > 0.01 ? (line - P[o]) / v[o] : 0.5; const half = (lo + hi) / 2;
+    const along = Math.min(Math.max(P[k] + v[k] * t, Math.min(lo + 0.35, half)), Math.max(hi - 0.35, half));
+    return [a, b].map((box) => { const mid = (box[o] + box[o + 2]) / 2; const across = line + Math.sign(mid - line) * Math.min(0.2, Math.abs(mid - line)); return { x: k ? across : along, y: k ? along : across, level: q.level }; });
+  }
+  return [];
 }
 
 /** Where the feet go: { metres, path } through every stop, in order. */
 export function footsteps(stops, graph, start) {
-  let metres = 0; const path = []; let from = start; for (const s of stops) { if (!s.room || s.room === from) continue; const w = walk(graph, from, s.room); if (!Number.isFinite(w.metres)) continue; metres += w.metres; path.push(...w.path.slice(path.length ? 1 : 0).map((id) => graph.nodes.get(id)).map((n) => ({ x: n.x, y: n.y, level: n.level, room: n.room }))); from = s.room; } return { metres, path };
+  let metres = 0; const path = []; let from = start; for (const s of stops) { if (!s.room || s.room === from) continue; const w = walk(graph, from, s.room); if (!Number.isFinite(w.metres)) continue; metres += w.metres; path.push(...w.path.slice(path.length ? 1 : 0).map((id) => graph.nodes.get(id)).map((n) => ({ id: n.id, x: n.x, y: n.y, level: n.level, room: n.room }))); from = s.room; } return { metres, path };
 }

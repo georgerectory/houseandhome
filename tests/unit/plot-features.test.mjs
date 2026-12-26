@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { featuresHtml } from '../../app/engine/floorplan-svg/plot.js';
 
-const b = JSON.parse(readFileSync('data/buildings/forest-view/building.json', 'utf8'));
+const b = JSON.parse(readFileSync('data/buildings/heather-house/building.json', 'utf8'));
 const { plot, envelope } = b;
 const area = ([x1, y1, x2, y2]) => (x2 - x1) * (y2 - y1);
 

@@ -3,7 +3,7 @@
 import { html } from '../../vendor/ui.js';
 import { Section, Meter } from '../../ui/kit.js';
 import { say } from '../../shell/words.js';
-import { Price, money, plural } from '../projects/which-house.js';
+import { Price, money, plural } from '../../home/plans/which-house.js';
 import { pile } from './buy.js';
 
 const each = (unit) => ({ 'm²': 'a square metre', kg: 'a kilo', m: 'a metre' })[unit] ?? 'each';

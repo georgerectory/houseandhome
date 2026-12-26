@@ -14,7 +14,7 @@
 // one connector call each: the extract without its raw data files (those
 // are rows now) and with the monthly cash trace kept for the base run
 // only (the build plan's A3). road_ahead_export() hands it back, and
-// `npm run test:checksums <file>` re-proves the engine on it.
+// `node tools/road-ahead-checksums.mjs <file>` re-proves the engine on it.
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';

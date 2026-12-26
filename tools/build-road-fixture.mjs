@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { REGISTRY } from '../app/engine/road-ahead/registry.js';
-import { ROAD_SHAPE } from '../assets/js/core/road-shape.js';
+import { ROAD_SHAPE } from '../app/data/road-shape.js';
 import { buildParams, appraisalSettings, appraise } from '../app/engine/road-ahead/index.js';
 import { auctionParts } from './road-fixture/auctions.mjs';
 import { recordParts } from './road-fixture/record.mjs';
@@ -81,6 +81,7 @@ const EXTRA = [
     ],
     note: 'Invented figures for the demo.',
   }, 'json', 'Routes to the next home'],
+  ['costs.planned_post_move', { total: 2150, note: 'Invented.' }, 'json', 'What a month costs once moved in'],
   ['offer.guide_price', 320000, '£', 'Guide price'],
   ['fees.conveyancing', 1500, '£', 'Conveyancing'],
   ['fees.searches', 400, '£', 'Searches and disbursements'],

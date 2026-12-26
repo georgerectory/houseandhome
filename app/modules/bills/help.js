@@ -34,7 +34,7 @@ export const DEGREE_YEAR = 2000;
 /** What a year would cost at the use in `week`, against what is paid.
  *  Gas follows the cold, so it is scaled by degree days and not by weeks. */
 export function against({ bills, week, tariff }) {
-  const full = week.filter((d) => d.kwh > 0); const n = full.length; if (n < 5) return []; const avg = (k) => full.reduce((a, d) => a + d[k], 0) / n; const paid = (c) => live(bills).filter((b) => b.category === c); const out = [];
+  const full = week.filter((d) => d.kwh > 0); const n = full.length; if (n < 5) return []; const avg = (k) => { const l = full.filter((d) => d[k] !== null); return l.length ? l.reduce((a, d) => a + d[k], 0) / l.length : 0; }; const paid = (c) => live(bills).filter((b) => b.category === c); const out = [];
   const per = perDegree(full); const e = paid('energy');
   if (e.length && per) { const kwh = avg('kwh') * 365; const gas = per * DEGREE_YEAR; const used = kwh * tariff.electricity.unit + gas * tariff.gas.unit + 365 * (tariff.electricity.standing + tariff.gas.standing); out.push({ id: 'energy', title: 'Gas and electricity', used, paid: e.reduce((a, b) => a + yearly(b), 0), sure: e.every(sure), kwh, gas, how: [`Electricity: ${avg('kwh').toFixed(1)} kWh a day, for 365 days.`, `Gas: ${per.toFixed(1)} kWh for each degree day, for the ${DEGREE_YEAR.toLocaleString('en-GB')} assumed in an ordinary year.`] }); }
   const w = paid('water'); if (w.length && avg('litres') > 0) out.push({ id: 'water', title: 'Water', used: 365 * (avg('litres') * tariff.water.perLitre + tariff.water.standing), paid: w.reduce((a, b) => a + yearly(b), 0), sure: w.every(sure), how: [`${Math.round(avg('litres'))} litres a day, for 365 days.`] });

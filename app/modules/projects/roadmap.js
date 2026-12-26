@@ -8,11 +8,10 @@ import { link, setQuery } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
 import { today } from '../../data/store.js';
 import * as prefs from '../../data/prefs.js';
-import { byOrder, colStart, colEnd, isParked } from '../../engine/roadmap-model.js';
-import { tradeGroups } from '../../engine/roadmap-summary.js';
-import { board, doable, jobsOf, narrow, isWork, isOpen, BANDS, nice } from './plan.js';
-import { plural } from './which-house.js';
-import { Job, Few, Filters, TakeAway, bandOf, where, whose } from './parts.js';
+import { byOrder, colStart, colEnd, isParked, tradeGroups } from '../../engine/roadmap-model.js';
+import { board, doable, jobsOf, narrow, isWork, isOpen, BANDS, nice } from '../../home/plans/plan.js';
+import { plural } from '../../home/plans/which-house.js';
+import { Job, Few, Filters, TakeAway, bandOf, where, whose } from '../../home/plans/parts.js';
 
 const READ = [{ id: 'line', label: 'Timeline' }, { id: 'when', label: 'When' }, { id: 'trade', label: 'Trade' }, { id: 'room', label: 'Room' }];
 const KEY = 'hh-projects-roadmap'; const kept = () => prefs.getJSON(KEY, { shut: [], open: [] });

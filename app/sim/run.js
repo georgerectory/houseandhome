@@ -9,7 +9,7 @@
 // through in a blink to fill the charts, then real time takes over.
 
 import { MIN, HOUR, DAY, local, startOfDay, dateKey } from '../kernel/time.js';
-import { KINDS } from '../kernel/capabilities.js';
+import { KINDS, initialState } from '../kernel/capabilities.js';
 import { createHouse } from '../kernel/house.js';
 import { purpose, roomArea, openingsOf, walkGraph } from '../kernel/places.js';
 import { chance, between, noise, pick } from '../kernel/rng.js';
@@ -23,10 +23,31 @@ export const TARIFF = {
   electricity: { unit: 0.264, standing: 0.57 }, gas: { unit: 0.061, standing: 0.33 }, water: { perLitre: 0.0041, standing: 0.24 },
 };
 const STANDBY = { tv: 0.6, speaker: 2.1, computer: 2.5, coffee: 0.8, oven: 1.2, dishwasher: 0.7, washer: 0.8, aircon: 1.5, purifier: 0.5, boiler: 6 };
+/** What one go of each takes, so the year adds up to a believable one:
+ *  - dishwasher, eco: 0.8 kWh, the average one sold in 2020 (European
+ *    Commission, energy-efficient-products, read December 2026);
+ *  - washing machine, cotton 40: about 1.1 kWh, Which?'s average of 64
+ *    pounds a year at 26.32p for four washes a week (2026);
+ *  - oven: 0.76 kWh, 84 kWh a year over 110 uses (European Commission);
+ *  - kettle: 0.11 kWh a boil, 167 kWh a year over 1,500 boils (Energy
+ *    Saving Trust, 412 homes);
+ *  - fridge-freezer: about 300 kWh a year, Which?'s average of 79 pounds
+ *    at 26.32p (2026).
+ *  There is no tumble dryer and no separate freezer in this house. */
+const MACHINES = { dishwasher: { hot: 1800, wet: 45, heats: [[0.08, 0.15], [0.72, 0.77]] }, washer: { hot: 1700, wet: 95, heats: [[0.08, 0.27], [0.7, 0.76]] } };
+const BOIL = 2.4; const FLUSH = 6; // minutes at 2.8 kW; litres
 const HANDS_OFF = 60 * MIN;
+/** What each simulated thing says first: the kernel itself claims nothing.
+ *  `lastMotion` and `lastEvent` stay null until something has moved. */
+const OPENING = {
+  on: false, level: 100, kelvin: 2700, target: 18.5, heating: false, temp: 18.5, humidity: 52, mode: 'auto', pm25: 4, co2: 520, watts: 0, kwhToday: 0, kw: 0, lpm: 0, litresToday: 0, open: false, motion: false, locked: true, position: 100, armed: 'off', triggered: false, alert: false,
+  playing: false, volume: 25, live: true, recording: false, phase: 'idle', minutesLeft: 0, battery: 100, online: true, rssi: -50, rx: 0, tx: 0, latency: 3, up: true, down: 0, upload: 0, capDown: 486, capUp: 68,
+};
+const opening = (kind) => ({ ...Object.fromEntries(Object.keys(initialState(kind)).filter((k) => k in OPENING).map((k) => [k, OPENING[k]])), ...({ fridge: { temp: 4.1, humidity: 60 }, stopcock: { open: true } }[kind]) });
 const TRACKS = [['Evening Radio', 'The Long Wave'], ['Rain on Slate', 'Harbour Lights'], ['Six Mile Bottom', 'Fen Choir'], ['Second Kettle', 'The Back Kitchen']];
 
-export function simulate(building, { start = Date.now(), days = 7, overrides = {}, lazy = false } = {}) {
+/** `start` is the moment to have reached: `days` are lived up to it. */
+export function simulate(building, { start, days = 7, overrides = {}, lazy = false }) {
   let t = start - days * DAY;
   const folk = createPeople(building);
   const graph = walkGraph(building);
@@ -58,7 +79,7 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
       if (settings.phase === 'idle') return { phase: 'idle', minutesLeft: 0 };
       if (settings.level !== undefined && KINDS[device.kind].caps.includes('onoff')) return { ...settings, on: settings.on ?? settings.level > 0 };
       if (settings.armed) return { ...settings, triggered: false };
-      if (device.kind === 'kettle' || device.kind === 'coffee') { if (settings.on) pulse(device.id, device.kind === 'kettle' ? 3 : 4); }
+      if (device.kind === 'kettle' || device.kind === 'coffee') { if (settings.on) pulse(device.id, device.kind === 'kettle' ? BOIL : 4); }
       if (settings.playing && !state.title) { const [title, artist] = pick(TRACKS, device.id, dateKey(t)); return { title, artist, ...settings }; }
       return settings;
     },
@@ -70,7 +91,10 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
   };
   const free = (id) => t - (touched.get(id) ?? -Infinity) > HANDS_OFF;
   const person = (id, settings, who) => { if (free(id)) { const s = house.state(id); if (Object.entries(settings).some(([k, v]) => s[k] !== v)) { house.command(id, settings, { by: 'person', who, confirmed: true }); touched.delete(id); } } };
-  const pulse = (id, minutes) => pulses.set(id, t + minutes * MIN);
+  const pulse = (id, minutes) => pulses.set(id, { end: t + minutes * MIN, left: minutes });
+  /** How much of a stride a short burst lasts. Two minutes of kettle are
+   *  two minutes, however long the strides the week is lived in. */
+  const part = (id, mins) => { const p = pulses.get(id); return p ? Math.min(1, p.left / mins) : 1; };
 
   // --- One stride ----------------------------------------------------
   function step(ms) {
@@ -97,7 +121,7 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
     }
 
     // Short bursts ending.
-    for (const [id, end] of pulses) if (t >= end) {
+    for (const [id, { end }] of pulses) if (t >= end) {
       pulses.delete(id); const d = house.device(id); if (!d) continue;
       if (d.kind === 'lock') house.report(id, { locked: true }); else if (d.kind === 'contact') house.report(id, { open: false }); else if (d.kind === 'tap' || d.kind === 'shower') house.report(id, { lpm: 0 }); else if (d.kind === 'doorbell' || d.kind === 'camera') house.report(id, { motion: false }); else house.report(id, { on: false });
     }
@@ -113,7 +137,7 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
       byHand(r, awake, gloomy, now);
 
       const rad = one('radiator', r.room.id); const rs = rad && house.state(rad.id); const ac = one('aircon', r.room.id); const acs = ac && house.state(ac.id);
-      const outside = weather.temp; const hall = r.temp; const loss = (r.glass * 0.9 + r.area * 0.3) / (r.area * 11); // per hour
+      const outside = weather.temp; const hall = r.temp; const loss = (r.glass * 0.8 + r.area * 0.22) / (r.area * 11); // per hour
       let gain = (weather.sun * r.glass * 0.17 + here.length * 85 + 40) / (r.area * 62);
       if (rs) {
         const on = flowTemp && (rs.heating ? r.temp < rs.target + 0.15 : r.temp < rs.target - 0.25);
@@ -126,9 +150,9 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
       // Doors are open more than shut: a room without heat of its own
       // borrows it from the rest of the house.
       r.temp += (outside - hall) * k + gain * hours * Math.exp(-k) + (mean - hall) * Math.min(1, hours * 0.3);
-      const wet = [...pulses.keys()].some((id) => { const d = house.device(id); return d.room === r.room.id && d.kind === 'shower'; });
+      const steam = [...pulses.keys()].filter((id) => { const d = house.device(id); return d.room === r.room.id && d.kind === 'shower'; }).reduce((a, id) => a + mins * part(id, mins), 0);
       const fan = one('extractor', r.room.id); const venting = fan && house.state(fan.id).on;
-      r.humidity += ((44 + weather.humidity * 0.12 + here.length * 2 - (r.temp - 18) * 1.6) - r.humidity) * Math.min(1, hours * (venting ? 3.2 : 0.7)) + (wet ? 5.2 * mins * Math.max(0, 1 - r.humidity / 96) : 0);
+      r.humidity += ((44 + weather.humidity * 0.12 + here.length * 2 - (r.temp - 18) * 1.6) - r.humidity) * Math.min(1, hours * (venting ? 3.2 : 0.7)) + 11 * steam * Math.max(0, 1 - r.humidity / 96); // a shower leaves a bathroom in the high seventies
       r.humidity = Math.min(96, Math.max(28, r.humidity));
       r.co2 += (here.length * 470 / Math.max(6, r.area) * 9) * hours - (r.co2 - 430) * Math.min(1, hours * 0.75);
       const hob = one('hob', r.room.id); const purifier = one('purifier', r.room.id); const ps = purifier && house.state(purifier.id);
@@ -148,8 +172,10 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
 
     // Water, then gas, then every watt.
     let lpm = faults.has('leak') ? 2.4 : 0;
-    for (const id of pulses.keys()) { const d = house.device(id); if (d.kind === 'tap' || d.kind === 'shower') lpm += house.state(id).lpm; }
+    for (const id of pulses.keys()) { const d = house.device(id); if (d.kind === 'tap' || d.kind === 'shower') lpm += house.state(id).lpm * part(id, mins); }
     for (const k of ['dishwasher', 'washer']) { const d = one(k); const s = d && house.state(d.id); if (s?.phase === 'running') { const done = 1 - s.minutesLeft / (s.cycleLength ?? 120); if (done % 0.31 < 0.035) lpm += k === 'washer' ? 4.4 : 1.1; } }
+    // Cisterns: every couple of hours for whoever is in and up.
+    for (const p of people) if (p.home && p.what !== 'asleep') { const slot = 130 * MIN; const n = Math.floor(t / slot); const at = (n + chance(p.id, n, 'flush')) * slot; if (at > from && at <= t) lpm += FLUSH / mins; }
     const valve = one('stopcock'); if (valve && !house.state(valve.id).open) lpm = 0;
     const hotTaps = [...pulses.keys()].filter((id) => ['tap', 'shower'].includes(house.device(id)?.kind)).length;
     const kw = flowTemp ? (heatDemand * 1.12) / 1000 + (hotTaps ? 9.5 * Math.min(1, lpm / 8) : 0) : 0;
@@ -158,11 +184,11 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
     let watts = 0; const cut = faults.has('power');
     for (const d of devices) {
       if (d.status !== 'in_use' || !KINDS[d.kind].caps.includes('power') || d.kind === 'elec_meter') continue;
-      const w = cut ? 0 : draw(d, house.state(d.id), now.minutes, kw); watts += w;
+      const w = cut ? 0 : draw(d, house.state(d.id), kw) * part(d.id, mins); watts += w;
       if (Math.abs((house.state(d.id).watts ?? 0) - w) > 0.4) house.report(d.id, { watts: r1(w) }, { quiet: true });
       if (w > 0) house.history.addDaily(`device:${d.id}`, t, (w * hours) / 1000);
     }
-    const unmeasured = cut ? 0 : 62 + 18 * noise('misc', t / (20 * MIN)); watts += unmeasured;
+    const unmeasured = cut ? 0 : 45 + 14 * noise('misc', t / (20 * MIN)); watts += unmeasured;
     if (!cut) house.history.addDaily('device:other', t, (unmeasured * hours) / 1000);
     meter('elec_meter', { watts: Math.round(watts) }, 'kwhToday', (watts * hours) / 1000);
     meter('gas_meter', { kw: r2(kw) }, 'kwhToday', kw * hours);
@@ -173,6 +199,7 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
 
     network(ms, now);
     batteries(ms);
+    for (const p of pulses.values()) p.left = Math.max(0, p.left - mins);
     house.expire();
     house.engine.tick(from, t);
   }
@@ -188,13 +215,13 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
     switch (p.what) {
       case 'washing': { const s = one('shower', p.room) ?? one('shower'); if (s) { house.report(s.id, { lpm: r1(between(7.5, 9.5, p.id, dateKey(t))) }); pulse(s.id, between(4.5, 7.5, dateKey(t), p.id, 's')); } break; }
       case 'washing up': tap(p.room, 4.2, 2); break;
-      case 'breakfast': burst('coffee', 4); burst('kettle', 3.2); tap(p.room, 5, 1.5); break;
-      case 'coffee': burst(chance(p.id, t) > 0.5 ? 'coffee' : 'kettle', 3.4); tap(p.room, 5, 0.6); break;
-      case 'lunch': burst('kettle', 3); tap(p.room, 5, 2); break;
-      case 'reading': case 'television': if (now.minutes > 1140) { run('dishwasher', p); for (const a of of('purifier')) person(a.id, { on: true, level: now.minutes > 1300 ? 15 : 55 }, p.name); } if (now.minutes < 700) { run('washer', p); for (const b of of('blind')) person(b.id, { position: 100 }, p.name); } break;
+      case 'breakfast': burst('coffee', 4); burst('kettle', BOIL); tap(p.room, 5, 1.5); break;
+      case 'coffee': burst(chance(p.id, t) > 0.5 ? 'coffee' : 'kettle', BOIL); tap(p.room, 5, 0.6); break;
+      case 'lunch': burst('kettle', BOIL); tap(p.room, 5, 2); break;
+      case 'reading': case 'television': if (now.minutes > 1140) { if (chance(dateKey(t), 'dishes') < 0.72) run('dishwasher', p); for (const a of of('purifier')) person(a.id, { on: true, level: now.minutes > 1300 ? 15 : 55 }, p.name); } if (now.minutes < 700) { run('washer', p); for (const b of of('blind')) person(b.id, { position: 100 }, p.name); } break;
       case 'reading in bed': for (const b of of('blind')) person(b.id, { position: 0 }, p.name); break;
       case 'working': if (now.minutes < 640 && p.id === folk.people[0].id) { for (const b of of('blind')) person(b.id, { position: 100 }, p.name); if ([1, 3, 5].includes(now.dow)) run('vacuum', p); if (now.dow === 3) run('washer', p); } break;
-      case 'dinner': if (p.id === folk.people[0].id) { burst('oven', 46); burst('hob', 26); tap(p.room, 6, 4); } break;
+      case 'dinner': if (p.id === folk.people[0].id) { if (chance(dateKey(t), 'roast') < 0.55) burst('oven', 46); burst('hob', 26); tap(p.room, 6, 4); } break;
       default:
     }
   }
@@ -216,12 +243,12 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
     const sp = one('speaker', id); if (sp) { const play = awake.some((p) => ['dinner', 'breakfast', 'reading'].includes(p.what)) && r.what !== 'bedroom'; if (house.state(sp.id).playing !== play) person(sp.id, { playing: play }, who); }
   }
 
-  function draw(d, s, minute, kw) {
+  function draw(d, s, kw) {
     const rated = d.watts; const idle = STANDBY[d.kind] ?? 0;
     switch (d.kind) {
       case 'fridge': return (t / MIN + 7) % 48 < 19 ? rated : 2;
-      case 'dishwasher': case 'washer': { if (s.phase !== 'running') return idle; const done = 1 - s.minutesLeft / (s.cycleLength ?? 120); return (done > 0.08 && done < 0.27) || (done > 0.7 && done < 0.82) ? rated * 1.55 : 95; }
-      case 'oven': return s.on ? ((t / MIN) % 9 < 4.4 ? rated : 60) : idle;
+      case 'dishwasher': case 'washer': { if (s.phase !== 'running') return idle; const m = MACHINES[d.kind]; const done = 1 - s.minutesLeft / (s.cycleLength ?? 120); return m.heats.some(([a, b]) => done > a && done < b) ? m.hot : m.wet; }
+      case 'oven': return s.on ? ((t / MIN) % 9 < 4 ? rated : 60) : idle;
       case 'hob': return s.on ? rated * 0.62 : 0;
       case 'boiler': return kw > 0.05 ? rated : idle;
       case 'computer': return s.on ? rated * (0.72 + 0.28 * noise(d.id, t / (4 * MIN))) : idle;
@@ -276,17 +303,15 @@ export function simulate(building, { start = Date.now(), days = 7, overrides = {
     boiler: { label: 'Boiler stops', fault: true, run() { house.emit({ type: 'notice', level: 'warn', device: one('boiler')?.id, text: 'Boiler not answering' }); }, clear() { house.emit({ type: 'notice', level: 'info', text: 'Boiler running again' }); } },
   };
 
-  for (const d of of('fridge')) house.report(d.id, { temp: 4.1, humidity: 60 }, { quiet: true });
-  for (const d of of('radiator')) house.report(d.id, { target: 18.5 }, { quiet: true });
-
   const sim = {
     house, building, graph, folk, rooms: () => rooms, weather: () => weather, time: () => t, scenarios: SCENARIOS, faults,
     trigger(name) { const s = SCENARIOS[name]; if (!s) return; if (s.fault && faults.has(name)) { faults.delete(name); s.clear(); } else { if (s.fault) faults.set(name, t); s.run(); } },
     /** Live up to a moment, in strides no longer than ten minutes. */
     runTo(target, stride = MIN) { let guard = 0; while (t < target - 1 && guard++ < 50000) step(Math.min(stride, target - t)); },
   };
-  // Everything simulated has just been heard from.
-  for (const d of devices) if (d.source === 'simulated' && d.status === 'in_use') house.report(d.id, { heard: t }, { quiet: true });
+  // Everything simulated has answered before the first stride. What is
+  // only planned stays silent, as it would be.
+  for (const d of devices) if (d.source === 'simulated' && d.status === 'in_use') house.report(d.id, { ...opening(d.kind), heard: t }, { quiet: true });
 
   /** Live the days before `start`: in long strides, then the last day by
    *  the minute. `budget` is how long to work before handing back, so a

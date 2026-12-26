@@ -11,5 +11,4 @@
 .energy__dial .energy__cost { font-size: 15px; }
 .energy__big { font-size: var(--size-fig); font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
 .energy__meter .legend { justify-content: center; }
-.energy__key { display: flex; align-items: center; gap: 0.4rem; }
 @media (prefers-reduced-motion: reduce) { .energy__hand { transition: none; } }

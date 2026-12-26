@@ -4,13 +4,13 @@ import { html } from '../../vendor/ui.js';
 import { Row } from '../../ui/kit.js';
 import { link } from '../../shell/router.js';
 import { funding } from '../../engine/shopping.js';
-import { Price, money } from '../projects/which-house.js';
-import { HOW } from '../projects/plan.js';
+import { Price, money } from '../../home/plans/which-house.js';
+import { HOW } from '../../home/plans/plan.js';
 
-/** Paid for, part paid for, or what is still to find. */
+/** The money set aside for it, or what is still to find. */
 export function Thing({ i, sub, cost }) {
   const f = funding(i); const bits = sub ?? [i.demanded_by?.length ? `For: ${i.demanded_by.join(', ')}` : null, i.acquisition && i.acquisition !== 'new' ? HOW[i.acquisition] : null].filter(Boolean).join(' \u00b7 ');
-  return html`<${Row} title=${i.title} sub=${bits || null} href=${link('buying', i.id)} end=${i.is_covered ? null : html`<span class="buying-cost"><${Price} value=${cost ?? i.cost_expected} confidence=${i.cost_confidence} />${f.funded ? html`<small>Paid for</small>` : f.saved > 0 ? html`<small>${money(f.shortfall)} to find</small>` : ''}</span>`} />`;
+  return html`<${Row} title=${i.title} sub=${bits || null} href=${link('buying', i.id)} end=${i.is_covered ? null : html`<span class="buying-cost"><${Price} value=${cost ?? i.cost_expected} confidence=${i.cost_confidence} />${f.funded ? html`<small>Money set aside</small>` : f.saved > 0 ? html`<small>${money(f.shortfall)} to find</small>` : ''}</span>`} />`;
 }
 
 const pct = (v, top) => (top ? v / top : 0);

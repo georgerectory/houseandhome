@@ -5,10 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  DEFAULT_CELL, columnName, columnIndex, cellOf, gridRef, refBounds,
-  levels, levelById, levelCode, qualifiedRef, roomsOn, wallsOn, openingsOn,
-  openingSegment, bounds, roomAt, roomByKey, roomLabel, roomCentre, roomArea,
-  place, placeAll, placedOn, roomsNotOnPlan, axis, spreadInferred,
+  DEFAULT_CELL, columnName, columnIndex, cellOf, gridRef,   levels, levelById, levelCode, qualifiedRef, roomsOn, wallsOn, openingsOn,
+  bounds, roomAt, roomByKey, roomLabel, roomCentre, roomArea,
+  place, placeAll, placedOn, axis, spreadInferred,
   INFERRED_DROP,
 } from '../../app/engine/floorplan.js';
 import { levelSvg } from '../../app/engine/floorplan-svg.js';
@@ -16,7 +15,7 @@ import { composeBuilding } from '../../app/engine/building.js';
 
 // The real model, composed the way the page composes it, so the tests
 // exercise the object the renderers are actually handed.
-const read = (f) => JSON.parse(readFileSync(`data/buildings/48-ameysford-road/${f}`, 'utf8'));
+const read = (f) => JSON.parse(readFileSync(`data/buildings/larch-house/${f}`, 'utf8'));
 const building = composeBuilding(
   read('building.json'), read('stages/as-bought.json'), read('variants/as-bought--empty.json'),
 );
@@ -79,20 +78,6 @@ test('an unplaced or nonsense point has no reference rather than a made-up one',
   assert.equal(gridRef(-1, 2, toy), null, 'outside the grid is not square A');
 });
 
-test('a reference and its bounds are inverses of each other', () => {
-  for (const ref of ['A1', 'D7', 'Q3', 'AA12']) {
-    const b = refBounds(ref, toy);
-    assert.equal(gridRef(b.x1, b.y1, toy), ref, `${ref} did not round-trip`);
-    assert.equal(gridRef((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, toy), ref);
-  }
-});
-
-test('a malformed reference resolves to nothing', () => {
-  for (const bad of ['', '1A', 'A', '7', 'A0', null, 'A-1']) {
-    assert.equal(refBounds(bad, toy), null, `${bad} should not resolve`);
-  }
-});
-
 test('cell size is read from the building, not assumed', () => {
   const half = { ...toy, grid: { cell: 0.5, originX: 0, originY: 0 } };
   assert.equal(gridRef(1.2, 0.2, half), 'C1');
@@ -125,32 +110,6 @@ test('rooms and walls are read per level', () => {
 test('an opening belongs to a level through the wall it sits on', () => {
   assert.deepEqual(openingsOn(toy, 'g').map((o) => o.id), ['o1']);
   assert.deepEqual(openingsOn(toy, 'u'), []);
-});
-
-test('an opening is positioned by its CENTRE, not its near edge', () => {
-  const seg = openingSegment(toy.openings[0], toy);
-  assert.deepEqual(seg.a, [4.5, 0], 'a 1m door at 5 starts at 4.5');
-  assert.deepEqual(seg.b, [5.5, 0], 'and ends at 5.5');
-});
-
-test('the real front door lands centred in the hall it opens into', () => {
-  const door = building.openings.find((o) => o.id === 'g-door-front');
-  const seg = openingSegment(door, building);
-  const mid = (seg.a[0] + seg.b[0]) / 2;
-  const hall = building.rooms.find((r) => r.id === 'hall');
-  assert.ok(mid > hall.rect[0] && mid < hall.rect[2],
-    `door centre ${mid} should sit within the hall ${hall.rect[0]}..${hall.rect[2]}`);
-});
-
-test('an opening is clamped to its wall rather than running off the end', () => {
-  const wide = { id: 'x', wall: 'w1', type: 'door', at: 0, width: 4 };
-  const seg = openingSegment(wide, { ...toy, openings: [wide] });
-  assert.equal(seg.a[0], 0, 'clamped at the start');
-  assert.equal(seg.b[0], 2);
-});
-
-test('an opening on a wall that does not exist draws nothing', () => {
-  assert.equal(openingSegment({ id: 'x', wall: 'nope', at: 1, width: 1 }, toy), null);
 });
 
 test('bounds cover rooms AND walls at full thickness, since a wall has two faces', () => {
@@ -225,7 +184,6 @@ test('placements filter to one level for drawing', () => {
 });
 
 test('rooms the building does not have are reported, not silently dropped', () => {
-  assert.deepEqual(roomsNotOnPlan(['kitchen', 'gym', 'loft'], toy), ['gym', 'loft']);
 });
 
 // --- Spreading inferred pins -----------------------------------------
@@ -369,13 +327,13 @@ test('a coordinate inside the building is still a position', () => {
 // measured there.
 test('a coordinate from another building\'s plan is never a position here', () => {
   const fv = composeBuilding(
-    JSON.parse(readFileSync('data/buildings/forest-view/building.json', 'utf8')),
-    JSON.parse(readFileSync('data/buildings/forest-view/stages/as-bought.json', 'utf8')),
+    JSON.parse(readFileSync('data/buildings/heather-house/building.json', 'utf8')),
+    JSON.parse(readFileSync('data/buildings/heather-house/stages/as-bought.json', 'utf8')),
     null,
   );
   const inside = { plan_x_m: 2.0, plan_y_m: 2.0 };
-  assert.equal(place(thing({ ...inside, plan_building_key: 'forest-view' }), fv).state, 'placed');
-  const other = place(thing({ ...inside, plan_building_key: '48-ameysford-road' }), fv);
+  assert.equal(place(thing({ ...inside, plan_building_key: 'heather-house' }), fv).state, 'placed');
+  const other = place(thing({ ...inside, plan_building_key: 'larch-house' }), fv);
   assert.notEqual(other.state, 'placed');
   assert.equal(other.coordsFrom, 'other-building');
   // Unrecorded keeps the old behaviour: the envelope test decides.

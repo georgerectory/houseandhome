@@ -55,5 +55,12 @@ export async function signIn(username, password) {
   try { const { data, error } = await within(db.auth.signInWithPassword({ email: email(username), password }), 15000); if (error) return /fetch|network|timeout/i.test(error.message) ? 'The database did not answer. It may be asleep: try again in a minute.' : 'That name and password did not match.'; mem.set('hh-mode', null); await goLive(db, data.user); return mode.value === 'live' ? null : trouble.value; } catch { return 'The database did not answer. It may be asleep: try again in a minute.'; }
 }
 export function lookAround() { mem.set('hh-mode', 'example'); trouble.value = null; openExample(); mode.value = 'example'; }
-export async function signOut() { mem.set('hh-mode', null); const was = mode.value; mode.value = 'none'; household.value = null; if (was === 'live') { const db = await database(); await db.auth.signOut(); } location.hash = '#/'; }
+/** Leaves nothing behind: every list read since, and the house being
+ *  simulated, goes with the page. With no internet the database cannot be
+ *  told, but this device still forgets. */
+export async function signOut() {
+  mem.set('hh-mode', null); const was = mode.value; mode.value = 'none';
+  if (was === 'live') { const db = await database(); const gone = await within(db.auth.signOut(), 8000).then((r) => !r.error, () => false); if (!gone) await db.auth.signOut({ scope: 'local' }).catch(() => {}); }
+  history.replaceState(null, '', '#/'); location.reload();
+}
 export { source, whenWriteFails };

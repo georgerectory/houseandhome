@@ -20,7 +20,7 @@ import {
 } from '../../app/engine/takeoff.js';
 import { stageDiff } from '../../app/engine/building.js';
 
-const read = (f) => JSON.parse(readFileSync(`data/buildings/48-ameysford-road/${f}`, 'utf8'));
+const read = (f) => JSON.parse(readFileSync(`data/buildings/larch-house/${f}`, 'utf8'));
 const property = read('building.json');
 const asBought = read('stages/as-bought.json');
 const post = read('stages/post-extension.json');
@@ -339,15 +339,18 @@ test('an empty stage orders nothing at all', () => {
 // building it is pointed at, keys every design option by its stage, and
 // carries no garden figure nobody asked for.
 import { execFileSync } from 'node:child_process';
+import { EXAMPLE_HOUSE } from '../../app/home/example-house.js';
 const takeoff = (...a) => JSON.parse(execFileSync('node', ['tools/takeoff.mjs', '--json', ...a], { encoding: 'utf8' }));
 
-test('the tool defaults to the building the site shows', () => {
-  const site = readFileSync('assets/js/core/building-data.js', 'utf8').match(/const BUILDING = '([^']+)'/)[1];
-  assert.equal(takeoff().building, site);
+test('the tool measures the example house unless told which, and writes rows only for one it was told', () => {
+  assert.equal(takeoff().building, EXAMPLE_HOUSE.key);
+  assert.equal(takeoff('--building', 'heather-house').building, 'heather-house');
+  for (const t of [['takeoff.mjs', '--sql'], ['rooms-sql.mjs'], ['stages-sql.mjs']]) assert.throws(() => execFileSync('node', [`tools/${t[0]}`, ...t.slice(1)], { stdio: 'pipe' }), /Say which house/);
+  for (const t of ['takeoff.mjs', 'rooms-sql.mjs', 'stages-sql.mjs']) assert.match(execFileSync('node', [`tools/${t}`, '--building', 'heather-house', '--sql'], { encoding: 'utf8' }), /'heather-house'/);
 });
 
 test('every non-base stage is keyed by its own stage id', () => {
-  const out = takeoff('--building', '48-ameysford-road');
+  const out = takeoff('--building', 'larch-house');
   const options = out.sections.filter((s) => s.prefix);
   assert.ok(options.length > 0);
   for (const s of options) assert.match(s.prefix, /^post-extension:/);

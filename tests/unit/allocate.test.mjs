@@ -30,13 +30,22 @@ test('priority drives magnitude, and cost does not', () => {
   // The expensive item sits last; it must still receive the smallest
   // share, because rank is what decides, not price.
   const list = [
-    { id: 'a', title: 'cheap, top priority', targetCost: 20, allocatedBalance: 0 },
+    { id: 'a', title: 'top priority', targetCost: 300, allocatedBalance: 0 },
     { id: 'b', title: 'mid', targetCost: 500, allocatedBalance: 0 },
     { id: 'c', title: 'expensive, bottom priority', targetCost: 4000, allocatedBalance: 0 },
   ];
   const [top, mid, bottom] = allocate(list, 300);
   assert.ok(top.amount > mid.amount, 'rank 1 should beat rank 2');
   assert.ok(mid.amount > bottom.amount, 'rank 2 should beat rank 3');
+});
+
+test('nothing is given more than it costs, and the rest goes to the others', () => {
+  // A light switch at the top of the list once took a kitchen's share.
+  const list = [{ id: 'switch', targetCost: 15, allocatedBalance: 0 }, { id: 'kitchen', targetCost: 4000, allocatedBalance: 0 }, { id: 'paint', targetCost: 60, allocatedBalance: 50 }];
+  const [sw, kitchen, paint] = allocate(list, 300);
+  assert.deepEqual([sw.amount, sw.fundedAfter], [15, true]); assert.deepEqual([paint.amount, paint.fundedAfter], [10, true]); assert.equal(kitchen.amount, 275);
+  const all = allocate(list.map((x) => ({ ...x, targetCost: 20, allocatedBalance: 0 })), 300); assert.equal(sum(all), 60, 'once it is all paid for, what is left stays in the pot');
+  assert.deepEqual(allocate([{ id: 'paid', targetCost: 5, allocatedBalance: 9 }, ...items(1)], 10).map((r) => r.amount), [0, 10]);
 });
 
 test('weights are strictly decreasing and always sum to one', () => {

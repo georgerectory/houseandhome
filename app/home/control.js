@@ -1,13 +1,17 @@
 // control.js - a person asking the house to do something.
 import { home, stateOf, caught } from './runtime.js';
 import { me } from '../data/session.js';
-import { primaryAction, holdable } from '../kernel/capabilities.js';
+import { primaryAction, holdable, known } from '../kernel/capabilities.js';
 import { say } from '../ui/kit.js';
 import { signal } from '../vendor/ui.js';
 
 const who = () => ({ by: 'person', who: me.value?.name ?? null });
 /** Send settings. A refusal is said, never swallowed. */
 export function send(id, settings, extra = {}) { if (home.value && caught.value < 1) { say('A moment: the house is still waking up'); return false; } const r = home.value?.house.command(id, settings, { ...who(), ...extra }) ?? { ok: false, reason: 'The house is not running yet.' }; if (!r.ok) say(r.reason); return r.ok; }
+/** What a device has said for these settings, to go back to afterwards. */
+const saidOf = (id, keys) => Object.fromEntries(keys.map((k) => [k, stateOf(id)?.[k]]));
+/** Undo: each back to what it was, as far as that is known. */
+export function putBack(list, extra = {}) { for (const { id, settings } of list) { const was = Object.fromEntries(Object.entries(settings).filter(([, v]) => known(v))); if (Object.keys(was).length) send(id, was, extra); } }
 /** What a long press does: switch it, or open its sheet if it matters. */
 export function hold(id) {
   const d = home.value?.house.device(id); if (!d) return;
@@ -22,12 +26,12 @@ export const open = (id) => { opened.value = id; };
  *  locked or an alarm it set stays as it is. */
 export function scene(id) {
   const h = home.value?.house; const s = h?.scenes.find((x) => x.id === id); if (!s) return;
-  const was = s.then.flatMap((a) => (a.target ? h.find(a.target) : []).filter((d) => d.status === 'in_use' && holdable(d.kind)).map((d) => ({ id: d.id, settings: Object.fromEntries(Object.keys(a.set).map((k) => [k, stateOf(d.id)[k]])) })));
-  const r = h.scene(id, who()); say(r.ok ? s.name : `${s.name}: some things did not answer`, { undo: () => was.forEach((w) => send(w.id, w.settings)) });
+  const was = s.then.flatMap((a) => (a.target ? h.find(a.target) : []).filter((d) => d.status === 'in_use' && holdable(d.kind)).map((d) => ({ id: d.id, settings: saidOf(d.id, Object.keys(a.set)) })));
+  const r = h.scene(id, who()); say(r.ok ? s.name : `${s.name}: some things did not answer`, { undo: () => putBack(was) });
 }
 /** Ask several things at once: [{ id, settings }], with one Undo that puts
  *  each back to what it was. What already is that way is left alone. */
 export function sendAll(list, text, extra = {}) {
-  const todo = list.filter(({ id, settings }) => Object.entries(settings).some(([k, v]) => stateOf(id)?.[k] !== v)); const was = todo.map(({ id, settings }) => ({ id, settings: Object.fromEntries(Object.keys(settings).map((k) => [k, stateOf(id)[k]])) }));
-  const done = was.filter((w, i) => send(w.id, todo[i].settings, extra)); if (done.length) say(text, { undo: () => done.forEach((w) => send(w.id, w.settings, extra)) }); return done.length;
+  const todo = list.filter(({ id, settings }) => Object.entries(settings).some(([k, v]) => stateOf(id)?.[k] !== v)); const was = todo.map(({ id, settings }) => ({ id, settings: saidOf(id, Object.keys(settings)) }));
+  const done = was.filter((w, i) => send(w.id, todo[i].settings, extra)); if (done.length) say(text, { undo: () => putBack(done, extra) }); return done.length;
 }

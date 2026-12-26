@@ -10,7 +10,7 @@ import {
   clearanceReport, swingRect, elevationSvg, SIDES,
 } from '../../app/engine/survey.js';
 
-const read = (f) => JSON.parse(readFileSync(`data/buildings/48-ameysford-road/${f}`, 'utf8'));
+const read = (f) => JSON.parse(readFileSync(`data/buildings/larch-house/${f}`, 'utf8'));
 const property = read('building.json');
 const stage = (id) => composeBuilding(property, read(`stages/${id}.json`), read(`variants/${id}--empty.json`));
 const asBought = stage('as-bought');
@@ -229,7 +229,7 @@ test('a stated clearance another thing stands in is a clash too', () => {
   assert.ok(room.clashes.some((c) => c.kind === 'clearance' && /Island/.test(c.message)));
 });
 
-// The two tests below are the whole argument of docs/SOURCE-FIDELITY.md
+// The two tests below are the whole argument of data/buildings/larch-house/sources/CHECKLIST.md
 // in code. The drawings put a flight in a 0.87m hall and a WC in a
 // square metre. The model draws what the drawings draw, and the
 // clearance check is the thing that says so - it is not a licence to
@@ -286,7 +286,7 @@ test('a side that is not a side of the building says so', () => {
 
 // --- What the drawings get wrong -------------------------------------
 //
-// These report; they never correct. docs/SOURCE-FIDELITY.md makes the
+// These report; they never correct. data/buildings/larch-house/sources/CHECKLIST.md makes the
 // drawing the authority, and a checker that moved furniture until the
 // numbers came out green is the mistake that file was written after.
 

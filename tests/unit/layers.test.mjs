@@ -1,0 +1,45 @@
+// layers.test.mjs - each part of the app reaches only the parts below it.
+//
+// app/README.md has the table. A sum that imports a screen, or a kernel
+// that knows about the page, is a knot somebody unties later.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, dirname, normalize, relative } from 'node:path';
+
+const MAY = {
+  kernel: ['kernel'], sim: ['kernel', 'sim'], engine: ['engine', 'vendor'], domain: ['kernel', 'domain'], data: ['kernel', 'domain', 'vendor', 'data'],
+  ui: ['kernel', 'vendor', 'ui'], scene: ['kernel', 'engine', 'vendor', 'scene'], home: ['kernel', 'sim', 'engine', 'domain', 'data', 'ui', 'scene', 'vendor', 'home', 'shell/words.js', 'shell/router.js'],
+  shell: ['kernel', 'sim', 'engine', 'domain', 'data', 'ui', 'scene', 'home', 'vendor', 'shell', 'modules/today', 'version.js'],
+};
+const files = readdirSync('app', { recursive: true }).map(String).filter((f) => f.endsWith('.js') && !f.startsWith('vendor')); const code = (f) => readFileSync(join('app', f), 'utf8');
+const imports = (f) => [...code(f).matchAll(/^\s*(?:import|export)\s[^'"\n]*from\s*['"](\.[^'"]+)['"]|^\s*import\s*['"](\.[^'"]+)['"]/gm)].map((m) => relative('app', normalize(join('app', dirname(f), m[1] ?? m[2]))));
+
+test('no layer reaches into one above it', () => {
+  const wrong = [];
+  for (const f of files) {
+    const [layer, id] = f.split('/'); if (!f.includes('/')) continue;
+    for (const to of imports(f)) {
+      const fine = layer === 'modules' ? !to.startsWith('modules/') || to.startsWith(`modules/${id}/`) || to.startsWith('modules/house/') : MAY[layer]?.some((a) => to === a || to.startsWith(`${a}/`));
+      if (!fine) wrong.push(`${f} -> ${to}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('the sums know nothing about a page, a network or a clock', () => {
+  const wrong = [];
+  for (const f of files.filter((x) => /^(kernel|sim|domain)\//.test(x))) { const t = code(f).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); for (const r of [/\bdocument\./, /\bwindow\./, /\bfetch\(/, /\blocalStorage\b/, /\bDate\.now\(\)/, /\bMath\.random\(\)/]) if (r.test(t)) wrong.push(`${f} uses ${r.source.replaceAll('\\b', '').replaceAll('\\', '')}`); }
+  assert.deepEqual(wrong, []);
+});
+
+test('every import is a file that is there, by its exact name', () => {
+  const there = new Set(readdirSync('app', { recursive: true }).map(String)); const wrong = []; for (const f of files) for (const to of imports(f)) if (!there.has(to)) wrong.push(`${f} -> ${to}`); assert.deepEqual(wrong, []);
+});
+
+test('no two files wait for each other', () => {
+  // A screen that waits for its stylesheet, and imports a file that
+  // imports it back, never opens once the app is packed into one file.
+  const done = new Set(); const path = []; const rings = []; const see = (f) => { if (done.has(f)) return; if (path.includes(f)) { rings.push([...path.slice(path.indexOf(f)), f].join(' -> ')); return; } path.push(f); for (const to of files.includes(f) ? imports(f) : []) see(to); path.pop(); done.add(f); };
+  for (const f of files) see(f); assert.deepEqual(rings, []);
+});

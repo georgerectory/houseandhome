@@ -6,7 +6,7 @@
 // off is a gap in the chart.
 import { createHouse } from '../app/kernel/house.js';
 import { MIN, HOUR, dateKey } from '../app/kernel/time.js';
-import { KINDS } from '../app/kernel/capabilities.js';
+import { KINDS, known } from '../app/kernel/capabilities.js';
 import { simulate, TARIFF } from '../app/sim/run.js';
 import { PROFILES } from './profiles.js';
 import { topicMatches } from './mqtt.js';
@@ -38,7 +38,7 @@ export function checkConfig(c) {
 
 export function realHouse(config, { now, keep, onError = () => {}, offset = 0 }) {
   const building = config.building; const asked = new Map(); const energy = new Map();
-  const here = new Map((config.people ?? []).map((p) => [p.id, { id: p.id, name: p.name, initials: p.initials ?? p.name[0], home: true, miles: 0, approaching: false, ...(keep?.get(`where:${p.id}`) ?? {}) }]));
+  const here = new Map((config.people ?? []).map((p) => [p.id, { id: p.id, name: p.name, initials: p.initials ?? p.name[0], home: null, miles: null, approaching: false, ...(keep?.get(`where:${p.id}`) ?? {}) }]));
   const saved = keep?.states() ?? {}; const chosen = keep?.get('rules', {}) ?? {}; const accepted = keep?.get('accepted', []) ?? [];
   const rules = [...(config.rules ?? []), ...accepted.filter((r) => r.kind === 'rule').map((r) => r.body)].map((r) => ({ ...r, enabled: chosen[r.id] ?? r.enabled ?? true }));
   const scenes = [...(config.scenes ?? []), ...accepted.filter((r) => r.kind === 'scene').map((r) => r.body)];
@@ -61,20 +61,22 @@ export function realHouse(config, { now, keep, onError = () => {}, offset = 0 })
     house.report(id, patch);
   }
 
+  /** Onto the charts, ten seconds at a time. History turns away what a
+   *  device has not said, so an unknown is a gap there and never a 0. */
   function sample(t, ms) {
-    const h = house.history; const hours = ms / HOUR; const today = dateKey(t); const fresh = (d) => { const s = house.state(d.id); return d.status === 'in_use' && s.heard && t - s.heard < 3 * HOUR && s.online !== false ? s : null; };
-    for (const r of house.rooms) { const s = house.roomClimate(r.id); if (s?.heard && t - s.heard < 3 * HOUR) { h.add(`temp:${r.id}`, t, s.temp, ms); if (s.humidity) h.add(`humidity:${r.id}`, t, s.humidity, ms); } }
+    const h = house.history; const kwh = (watts, hours) => (known(watts) ? (watts * hours) / 1000 : null); const hours = ms / HOUR; const today = dateKey(t); const fresh = (d) => { const s = house.state(d.id); return d.status === 'in_use' && s.heard && t - s.heard < 3 * HOUR && s.online !== false ? s : null; };
+    for (const r of house.rooms) { const s = house.roomClimate(r.id); if (s?.heard && t - s.heard < 3 * HOUR) { h.add(`temp:${r.id}`, t, s.temp, ms); h.add(`humidity:${r.id}`, t, s.humidity, ms); } }
     let named = 0;
     for (const d of house.devices) {
       const s = fresh(d); if (!s) continue;
-      if (d.kind === 'elec_meter') { h.add('watts', t, s.watts, ms); if (s.kwhToday) h.setDaily('kwh', today, s.kwhToday); else h.addDaily('kwh', t, (s.watts * hours) / 1000); }
+      if (d.kind === 'elec_meter') { h.add('watts', t, s.watts, ms); if (s.kwhToday) h.setDaily('kwh', today, s.kwhToday); else h.addDaily('kwh', t, kwh(s.watts, hours)); }
       else if (d.kind === 'gas_meter') { h.add('gas', t, s.kw, ms); h.setDaily('gas', today, s.kwhToday); }
       else if (d.kind === 'water_meter') { h.add('lpm', t, s.lpm, ms); h.setDaily('litres', today, s.litresToday); }
-      else if (d.kind === 'router') { h.add('down', t, s.down, ms); h.add('up', t, s.upload, ms); h.add('latency', t, s.up ? s.latency : NaN, ms); h.add('capDown', t, s.up ? s.capDown : 0, ms); }
-      else if (s.watts > 0) { named += s.watts; if (!energy.has(d.id)) h.addDaily(`device:${d.id}`, t, (s.watts * hours) / 1000); }
+      else if (d.kind === 'router') { h.add('down', t, s.down, ms); h.add('up', t, s.upload, ms); h.add('latency', t, s.up ? s.latency : null, ms); h.add('capDown', t, s.up === false ? 0 : s.capDown, ms); }
+      else if (s.watts > 0) { named += s.watts; if (!energy.has(d.id)) h.addDaily(`device:${d.id}`, t, kwh(s.watts, hours)); }
       if (d.room === 'outside' && typeof s.temp === 'number') { h.add('outside', t, s.temp, ms); h.addDaily('degreeDays', t, Math.max(0, 15.5 - s.temp) * (ms / (24 * HOUR))); }
     }
-    const meter = house.devices.find((d) => d.kind === 'elec_meter'); const m = meter && fresh(meter); if (m) h.addDaily('device:other', t, (Math.max(0, m.watts - named) * hours) / 1000);
+    const meter = house.devices.find((d) => d.kind === 'elec_meter'); const m = meter && fresh(meter); if (m && known(m.watts)) h.addDaily('device:other', t, kwh(Math.max(0, m.watts - named), hours));
   }
 
   return {
@@ -83,6 +85,6 @@ export function realHouse(config, { now, keep, onError = () => {}, offset = 0 })
     heard,
     tick() { const t = now(); house.engine.tick(last, t); house.expire(); if (t - sampled >= SAMPLE) { sample(t, Math.min(t - (sampled || t - SAMPLE), MIN)); sampled = t; } last = t; },
     /** A phone says where its owner is. Distance only, never a place. */
-    arrive(id, { home, miles }) { const p = here.get(id); if (!p) return false; const was = p.miles; if (typeof home === 'boolean') { p.home = home; if (home) { p.miles = 0; p.approaching = false; } } if (Number.isFinite(miles) && !p.home) { p.approaching = miles < was - 0.05; p.miles = Math.max(0, Math.min(500, miles)); } keep?.set(`where:${id}`, { home: p.home, miles: p.miles }); house.emit({ type: 'person', who: p.name, text: p.home ? `${p.name} is home` : `${p.name} is out` }); return true; },
+    arrive(id, { home, miles }) { const p = here.get(id); if (!p) return false; const was = p.miles; const before = p.home; if (typeof home === 'boolean') { p.home = home; if (home) { p.miles = 0; p.approaching = false; } } if (home === false && before !== false && !Number.isFinite(miles)) p.miles = null; if (Number.isFinite(miles) && p.home === false) { p.approaching = known(was) && before === false && miles < was - 0.05; p.miles = Math.max(0, Math.min(500, miles)); } keep?.set(`where:${id}`, { home: p.home, miles: p.miles }); if (p.home !== before && before !== null) house.emit({ type: 'presence', person: p.id, home: p.home, text: p.home ? `${p.name} home` : `${p.name} out` }); return true; },
   };
 }

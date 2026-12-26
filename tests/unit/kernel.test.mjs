@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSettings, initialState, primaryAction, KINDS, isActive, describe, ruleMay, holdable } from '../../app/kernel/capabilities.js';
+import { checkSettings, initialState, primaryAction, KINDS, isActive, activity, describe, ruleMay, holdable } from '../../app/kernel/capabilities.js';
 import { local, startOfDay, dateKey, fromKey, addDays, daysBetween, sunTimes, atClock, HOUR, DAY, MIN } from '../../app/kernel/time.js';
 import { createHistory } from '../../app/kernel/history.js';
-import { createHouse } from '../../app/kernel/house.js';
+import { createHouse, KEPT } from '../../app/kernel/house.js';
 import { sayRule, nextRun } from '../../app/kernel/rules.js';
 
 const rooms = [{ id: 'hall', name: 'Hall', level: 'ground' }, { id: 'den', name: 'Den', level: 'ground' }];
@@ -17,7 +17,9 @@ function make(rules = [], extra = {}) {
     ...extra,
   });
   if (!extra.bare) house.use('simulated', { apply: (d, settings) => settings });
-  house.devices.forEach((d) => house.report(d.id, {}));
+  // What each says first. The kernel itself starts knowing nothing.
+  const first = { lamp: { on: false }, lock: { locked: true }, leak: { alert: false }, stopcock: { open: true }, radiator: { target: 19, heating: false } };
+  if (!extra.silent) house.devices.forEach((d) => house.report(d.id, first[d.kind] ?? {}));
   return { house, go: (ms) => { const from = t; t += ms; house.engine.tick(from, t); }, people: (p) => { people = p; }, at: () => t, set: (v) => { t = v; } };
 }
 
@@ -190,7 +192,7 @@ test('each source has its own adapter; an unknown one is out of reach', () => {
 
 test('a device never heard from claims nothing', () => {
   const { house } = make(); house.addDevice(dev('new', 'lock'));
-  assert.equal(describe(house.device('new'), house.state('new')), 'Not heard from');
+  assert.equal(describe(house.device('new'), house.state('new')), 'Not known');
 });
 
 test('a leak already leaking when the house starts still shuts the water', () => {
@@ -233,4 +235,58 @@ test('an action with no target does nothing at all', () => {
 test('a change says who or what caused it', () => {
   const { house } = make(); house.command('lamp', { on: true }, { by: 'person', who: 'Pat' });
   const e = house.events.findLast((x) => x.type === 'change'); assert.equal(e.who, 'Pat'); assert.equal(e.by, 'person');
+});
+
+// --- What nobody has said yet ---------------------------------------
+test('every reading starts not known, and is never put as off, shut, locked or 0', () => {
+  for (const kind of Object.keys(KINDS)) {
+    const s = initialState(kind); for (const [k, v] of Object.entries(s)) assert.ok(v === null || v === '', `${kind} starts with ${k} as ${v}`);
+    assert.equal(activity({ kind }, s), null, kind); assert.equal(describe({ kind }, s), 'Not known', kind);
+    assert.equal(describe({ kind }, { ...s, heard: 1 }), 'Not known', `${kind}, which answers and has said nothing`); assert.equal(describe({ kind }, { ...s, heard: 1, online: false }), 'Not answering', kind);
+  }
+});
+
+test('a lock that has said nothing is not locked, and still takes a person and a hold', () => {
+  const { house } = make([], { silent: true }); const lock = house.device('lock'); const s = () => house.state('lock');
+  assert.equal(s().locked, null); assert.doesNotMatch(describe(lock, s()), /lock/i); assert.deepEqual(primaryAction(lock, s()).settings, { locked: true }, 'what is offered is the safe way'); assert.equal(holdable('lock'), false);
+  assert.match(house.command('lock', { locked: false }, { by: 'person' }).reason, /Hold/); for (const by of ['rule', 'scene', undefined]) assert.match(house.command('lock', { locked: false }, { by, confirmed: true }).reason, /a person/);
+  assert.equal(house.scene('dark').ok, false); assert.equal(s().locked, null, 'a refusal teaches it nothing');
+  assert.equal(house.command('lock', { locked: false }, { by: 'person', confirmed: true }).ok, true); assert.equal(s().locked, false);
+});
+
+test('a value nobody knows meets no condition, and sets nothing off', () => {
+  const say = { type: 'tell', level: 'alarm', text: 'x' }; const on = (key, op, value, kind = 'leak') => ({ type: 'state', target: { kind }, key, op, value });
+  const rules = [on('alert', 'is', true), on('alert', 'not', false), on('locked', 'not', true, 'lock'), on('target', 'below', 30, 'radiator')].map((w, i) => ({ id: `r${i}`, name: 'x', enabled: true, critical: true, when: [w], then: [say] }));
+  const timed = [on('locked', 'not', true, 'lock'), on('target', 'below', 30, 'radiator')].map((c, i) => ({ id: `t${i}`, name: 'x', enabled: true, when: [{ type: 'time', at: '13:01' }], if: [c], then: [say] }));
+  const { house, go } = make([...rules, ...timed], { silent: true }); go(MIN); go(2 * MIN); assert.deepEqual(house.rules.map((r) => r.runs), Array(6).fill(undefined)); assert.ok(timed.every((r) => r.lastSkip)); assert.deepEqual(house.events, []);
+});
+
+test('hearing how something is for the first time is not a change', () => {
+  const rule = (id, kind, key) => ({ id, name: id, enabled: true, when: [{ type: 'state', target: { kind }, key, value: true }], then: [{ type: 'tell', text: id }] }); const lamp = rule('lamp-on', 'lamp', 'on'); const leak = rule('leak-seen', 'leak', 'alert');
+  const { house, go } = make([lamp, leak], { silent: true }); go(MIN); house.report('lamp', { on: true }); go(MIN);
+  assert.equal(lamp.runs, undefined); assert.deepEqual(house.events.map((e) => [e.type, e.device, e.active]), [['first', 'lamp', true]]);
+  house.report('lamp', { on: false }); go(MIN); house.report('lamp', { on: true }); go(MIN); assert.equal(lamp.runs, 1);
+  house.report('leak', { alert: true }); go(MIN); assert.equal(leak.runs, 1, 'but an alarm whose first word is an alert is news');
+});
+
+test('a rule run by hand is written on the rule, whatever its conditions or its rest say', () => {
+  const rule = { id: 'r', name: 'x', enabled: true, restMinutes: 600, when: [{ type: 'time', at: '05:00' }], if: [{ type: 'home', nobody: true }], then: [{ target: { kind: 'lamp' }, set: { on: true } }] };
+  const { house, at, set } = make([rule]); house.engine.run(rule, at()); assert.deepEqual([rule.lastRun, rule.runs, rule.lastBecause], [at(), 1, 'you ran it']); assert.equal(house.state('lamp').on, true); set(at() + MIN); house.engine.run(rule, at()); assert.deepEqual([rule.lastRun, rule.runs], [at(), 2]);
+});
+
+test('nobody is home only when each of them is known to be out', () => {
+  const left = { id: 'l', name: 'x', enabled: true, when: [{ type: 'home', event: 'last_leaves' }], then: [{ type: 'tell', text: 'x' }] }; const { house, go, people } = make([left]); const two = (a, b) => people([{ id: 'a', name: 'Alex', home: a }, { id: 's', name: 'Sam', home: b }]);
+  two(true, null); go(MIN); two(false, null); go(MIN); assert.equal(left.runs, undefined, 'Sam might be upstairs'); assert.equal(house.engine && left.lastSkip, undefined);
+  two(false, true); go(MIN); two(false, false); go(MIN); assert.equal(left.runs, 1);
+});
+
+test('a room is as warm as whichever of its own things says so', () => {
+  const { house } = make([], { silent: true }); assert.equal(house.roomClimate('hall'), null, 'nothing there to say'); assert.deepEqual(house.roomClimate('den'), { temp: null, humidity: null, heard: null });
+  house.addDevice(dev('sensor', 'motion')); house.report('rad', { temp: 19 }); house.report('sensor', { humidity: 48 }); assert.deepEqual([house.roomClimate('den').temp, house.roomClimate('den').humidity], [19, 48]);
+  house.report('sensor', { temp: 20 }); assert.equal(house.roomClimate('den').temp, 20); house.report('sensor', { online: false }); assert.deepEqual([house.roomClimate('den').temp, house.roomClimate('den').humidity], [19, null], 'what a silent one last said is not what the room is now');
+});
+
+test('what was not measured leaves a gap, and what happened is kept only so long', () => {
+  const h = createHistory(); const t = Date.UTC(2026, 5, 10, 12); h.add('w', t, null); h.addDaily('kwh', t, null); h.addDaily('kwh', t, NaN); h.setDaily('gas', dateKey(t), undefined); assert.deepEqual([h.keys(), h.dailyKeys()], [[], []]);
+  const { house } = make(); for (let i = 0; i < KEPT + 50; i++) house.emit({ type: 'notice', text: i }); assert.equal(house.events.length, KEPT); assert.equal(house.events.at(-1).text, KEPT + 49);
 });

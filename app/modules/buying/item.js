@@ -6,9 +6,9 @@ import { link } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
 import { now } from '../../data/now.js';
 import { funding } from '../../engine/shopping.js';
-import { HousePage, howSure, money } from '../projects/which-house.js';
-import { HOW, nice, ties } from '../projects/plan.js';
-import { bandOf } from '../projects/parts.js';
+import { HousePage, howSure, money } from '../../home/plans/which-house.js';
+import { HOW, nice, ties } from '../../home/plans/plan.js';
+import { bandOf } from '../../home/plans/parts.js';
 import { prices, verdict } from './buy.js';
 import { Ranges } from './parts.js';
 

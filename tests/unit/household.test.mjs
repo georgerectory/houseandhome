@@ -15,7 +15,7 @@ import { read } from '../../app/domain/capture.js';
 import { local } from '../../app/kernel/time.js';
 
 const today = '2027-01-13'; const d = example(today); // a Wednesday
-const J = (p) => JSON.parse(readFileSync(new URL(`../../data/buildings/48-ameysford-road/${p}`, import.meta.url)));
+const J = (p) => JSON.parse(readFileSync(new URL(`../../data/buildings/larch-house/${p}`, import.meta.url)));
 const home = composeBuilding(J('building.json'), J('stages/post-extension.json'), J('variants/post-extension--lived-in.json'));
 
 test('the example fills every collection, with ids that are its own', () => {

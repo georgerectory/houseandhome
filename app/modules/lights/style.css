@@ -9,7 +9,6 @@
 :root[data-theme='light'] .lights__bulb[data-on='true'] { box-shadow: none; }
 /* A window, and how far down its blind has come. */
 .lights__blind { display: block; width: 1.35rem; height: 1.6rem; border: 1.5px solid currentColor; background: linear-gradient(currentColor, currentColor) top / 100% calc(100% - var(--p) * 100%) no-repeat; opacity: 0.8; }
-.lights__off { margin-block: var(--s4) 0; }
 .lights__sheet { display: grid; gap: var(--s3); }
 .lights__sheet .row { border: 0; min-height: var(--target); }
 .lights__one { border-block-end: 1px solid var(--rule); }

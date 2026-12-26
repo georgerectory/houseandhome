@@ -1,6 +1,6 @@
 // read.js - the specification, read for somebody standing in a shop.
 // Pure: rows in, values out.
-import { nice } from '../projects/plan.js';
+import { nice } from '../../home/plans/plan.js';
 
 export const KINDS = [['plaster', 'Plaster'], ['paint', 'Paint'], ['timber', 'Timber'], ['lighting', 'Lamps'], ['metalwork', 'Metal'], ['tile', 'Tile'], ['stone', 'Stone'], ['glass', 'Glass'], ['textile', 'Cloth'], ['hardware', 'Fittings']];
 export const kindName = (k) => KINDS.find(([c]) => c === k)?.[1] ?? nice(k);

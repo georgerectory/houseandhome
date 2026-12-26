@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TRIP_AXES, axisFor, purchases, targetCost, funding, totals, trips,
-  readyToBuy, nextUp, benchmarks, estimateCheck, STALE_DAYS,
+  readyToBuy, benchmarks, STALE_DAYS,
 } from '../../app/engine/shopping.js';
 
 const buy = (o = {}) => ({
@@ -191,20 +191,6 @@ test('ready to buy is the fully funded, dearest first', () => {
     'clearing the big funded item frees the most future share');
 });
 
-test('next up is priority order, whatever is affordable', () => {
-  const rows = [
-    buy({ id: 'later', priority: 40, allocated_balance: 165 }),
-    buy({ id: 'first', priority: 2, allocated_balance: 0 }),
-  ];
-  assert.deepEqual(nextUp(rows, 2).map((i) => i.id), ['first', 'later']);
-});
-
-test('next up does not mutate the caller\'s list', () => {
-  const rows = [buy({ id: 'b', priority: 9 }), buy({ id: 'a', priority: 1 })];
-  nextUp(rows);
-  assert.deepEqual(rows.map((i) => i.id), ['b', 'a']);
-});
-
 // --- Benchmarks ------------------------------------------------------
 
 const now = Date.parse('2026-09-01T00:00:00Z');
@@ -233,21 +219,3 @@ test('a reference with no capture date is stale by default, never assumed curren
   assert.equal(marks[0].ageDays, null);
 });
 
-test('an estimate inside the benchmark range reads as within', () => {
-  assert.equal(estimateCheck(buy({ id: 'a', cost_expected: 150 }), [ref()], now).verdict, 'within');
-});
-
-test('an estimate outside the range is flagged, which is the point of the page', () => {
-  assert.equal(estimateCheck(buy({ id: 'a', cost_expected: 20 }), [ref()], now).verdict, 'under');
-  assert.equal(estimateCheck(buy({ id: 'a', cost_expected: 900 }), [ref()], now).verdict, 'over');
-});
-
-test('a stale reference does not get to judge a current estimate', () => {
-  assert.equal(estimateCheck(buy({ id: 'a', cost_expected: 20 }),
-    [ref({ captured_on: ago(STALE_DAYS + 1) })], now), null);
-});
-
-test('no references and no price mean no verdict, rather than a made-up one', () => {
-  assert.equal(estimateCheck(buy({ id: 'a' }), [], now), null);
-  assert.equal(estimateCheck(buy({ id: 'a', cost_expected: null, cost_best: null }), [ref()], now), null);
-});

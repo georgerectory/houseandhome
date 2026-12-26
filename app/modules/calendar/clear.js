@@ -8,7 +8,7 @@ import { rows } from '../../data/store.js';
 import { busyWith, fits, place, runsOf } from './sums.js';
 import { putIn, Quick } from './parts.js';
 
-const SIZE = [{ id: '1', label: '1 day' }, { id: '2', label: '2 days' }, { id: '3', label: '3 or more' }];
+const SIZE = [{ id: '1', label: '1 day' }, { id: '2', label: '2 days' }, { id: '3', label: '3+' }];
 /** Sat 16 and Sun 17 Jan; Fri 26 to Mon 29 Mar. */
 export const sayRun = (r) => (r.key === r.to ? say.day(r.key) : `${r.key.slice(0, 7) === r.to.slice(0, 7) ? say.day(r.key).split(' ').slice(0, 2).join(' ') : say.day(r.key)} ${r.days.length === 2 ? 'and' : 'to'} ${say.day(r.to)}`);
 const sayTime = (j) => `${j.setting === 'outdoor' ? 'Outside, ' : ''}${say.minutes(j.duration_max_minutes ?? j.duration_min_minutes)}`;

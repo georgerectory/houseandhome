@@ -1,7 +1,7 @@
 // find.js - one box. It finds anything, switches what it finds, and
 // takes down whatever is typed: shopping, a date, a job, or a thought.
 import { html, signal, useState, useMemo } from '../vendor/ui.js';
-import { Sheet, Seek, Schedule, Row, Button, Switch, say as toast } from '../ui/kit.js';
+import { Sheet, Seek, Schedule, Row, Button, say as toast } from '../ui/kit.js';
 import { KIND_ICON } from '../ui/icons.js';
 import { MODULES, SYSTEM } from './registry.js';
 import { go } from './router.js';
@@ -10,8 +10,9 @@ import { rows, add, today } from '../data/store.js';
 import { now } from '../data/now.js';
 import { me } from '../data/session.js';
 import { home, roomName, stateOf } from '../home/runtime.js';
-import { open, hold } from '../home/control.js';
-import { holdable, primaryAction, describe, isActive } from '../kernel/capabilities.js';
+import { open } from '../home/control.js';
+import { Flick, flicks } from '../home/ready.js';
+import { describe } from '../kernel/capabilities.js';
 import { read, sayRead } from '../domain/capture.js';
 import { atClock, HOUR } from '../kernel/time.js';
 
@@ -46,7 +47,7 @@ export function search(q, list) {
 }
 
 function Hit({ x }) {
-  if (x.device) { const d = x.device; const s = stateOf(d.id); const off = d.status !== 'in_use'; const act = !off && holdable(d.kind) && primaryAction(d, s); return html`<${Row} icon=${x.icon} title=${x.title} off=${off} sub=${off ? 'Not fitted' : describe(d, s)} onOpen=${() => { shut(); open(d.id); }} end=${act && html`<${Switch} on=${isActive(d, s) && d.kind !== 'blind' ? true : d.kind === 'blind' && s.position > 0} label=${`${d.name}: ${act.label}`} onChange=${() => hold(d.id)} />`} />`; }
+  if (x.device) { const d = x.device; const off = d.status !== 'in_use'; return html`<${Row} icon=${x.icon} title=${x.title} off=${off} sub=${off ? 'Not fitted' : describe(d, stateOf(d.id))} onOpen=${() => { shut(); open(d.id); }} end=${flicks(d) && html`<${Flick} d=${d} />`} />`; }
   if (x.run === 'scene') return html`<${Row} icon=${x.icon} title=${x.title} sub=${x.sub} onOpen=${() => { shut(); import('../home/control.js').then((c) => c.scene(x.id)); }} />`;
   return html`<${Row} icon=${x.icon} title=${x.title} sub=${x.sub} onOpen=${() => { shut(); go(x.href.slice(1)); }} />`;
 }

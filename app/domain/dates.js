@@ -43,6 +43,39 @@ export function goodDays({ events, today, days = 90, hours = 6, outside = false,
   return out;
 }
 
+/**
+ * Clear days against the jobs that would fill them. Each day takes jobs
+ * in order until about three quarters of its free hours are spoken for;
+ * a job longer than one day takes a run of days if there is one.
+ */
+export function fillDays(days, jobs, { most = 4 } = {}) {
+  const left = jobs.filter((j) => (j.duration_max_minutes ?? j.duration_min_minutes) != null); const used = new Set(); const out = [];
+  for (let d = 0; d < days.length && out.length < most; d++) {
+    const day = days[d]; if (used.has(day.key)) continue; let room = day.free * 60 * 0.75; const take = []; let run = 1;
+    for (const j of [...left]) {
+      const need = j.duration_max_minutes ?? j.duration_min_minutes;
+      if (need <= room) { take.push(j); room -= need; left.splice(left.indexOf(j), 1); if (take.length === 3) break; } else if (!take.length && day.run > 1 && need <= day.run * day.free * 60 * 0.75) { take.push(j); run = Math.ceil(need / (day.free * 60 * 0.75)); left.splice(left.indexOf(j), 1); break; }
+    }
+    if (!take.length) continue; for (let r = 0; r < run; r++) if (days[d + r]) used.add(days[d + r].key); out.push({ ...day, jobs: take, taking: run });
+  }
+  return out;
+}
+
+export const wet = (d) => d.weather && d.weather.dryHours < 5;
+/** What would fill the clear days, with outside work kept off a day that
+ *  is forecast wet. */
+export function fitDays(days, jobs, most = 4) {
+  const out = []; let left = jobs; let from = 0;
+  while (from < days.length && out.length < most) {
+    let to = from + 1; while (to < days.length && !!wet(days[to]) === !!wet(days[from])) to++;
+    const got = fillDays(days.slice(from, to), wet(days[from]) ? left.filter((j) => j.setting !== 'outdoor') : left, { most: most - out.length }); const taken = new Set(got.flatMap((x) => x.jobs)); left = left.filter((j) => !taken.has(j)); out.push(...got); from = to;
+  }
+  return out;
+}
+/** Work with no day of its own yet: a job already in the diary is not
+ *  offered a second one. */
+export const notInDiary = (jobs, events, today) => { const inHand = new Set(events.filter((e) => e.status !== 'cancelled' && dateKey(Math.max(e.starts_at, (e.ends_at ?? e.starts_at + HOUR) - 60000)) >= today).map((e) => e.title)); return jobs.filter((j) => !inHand.has(j.title)); };
+
 /** What someone typed, as an event. "Dentist Tuesday 3pm", "Lunch 14 Jan". */
 const DOW = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']; const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 export function readWhen(text, today) {

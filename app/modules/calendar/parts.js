@@ -18,7 +18,7 @@ export function sayWhen(e, day = true) {
   const at = `${clockOf(e.starts_at)}${e.ends_at ? ` to ${n > 1 ? `${say.day(to)} ` : ''}${clockOf(endOf(e))}` : ''}`; return day ? `${say.day(from)}, ${at}` : at;
 }
 export const isBins = (title) => /\bbins?\b/i.test(title);
-const sure = (b) => ['confirmed', 'actual'].includes(b.confidence);
+const sure = (b) => ['quoted', 'confirmed', 'actual'].includes(b.confidence);
 const money = (b) => (b.amount == null ? 'Not known' : `${sure(b) ? '' : 'about '}${say.pounds(b.amount)}`);
 
 export function Item({ x, k }) {

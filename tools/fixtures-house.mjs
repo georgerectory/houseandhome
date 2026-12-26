@@ -186,7 +186,7 @@ export function exampleHouse({ roomBy, dayOffset, themeW, benefitW, old }) {
         unit_price_reclaimed: o.used, unit_price_new: o.fresh, outstanding_cost_reclaimed: o.used == null ? null : round(left * o.used), outstanding_cost_new: o.fresh == null ? null : round(left * o.fresh), saving_if_reclaimed: o.used == null ? null : round(all * (o.fresh - o.used)), price_confidence: 'researched', quantity_confidence: o.basis ? 'drafted' : 'carried_over',
         budget_cap: o.cap, budget_remaining: o.cap == null ? null : o.cap - o.spent, over_budget: o.cap == null ? null : o.spent > o.cap, storage_note: o.where, collect_from: o.from, needed_by: o.by == null ? null : dayOffset(o.by), months_remaining: months, required_rate_per_month: months ? round(left / Math.max(0.5, months)) : null, status: left ? 'collecting' : 'ready' };
     }),
-    theme_book: MATERIALS.map(([category, name, o], i) => ({ id: uid('mat', i), category, surface: o.surface ?? null, name, spec: o.spec, reject_if: o.reject ?? null, rationale: null, brand: o.brand ?? null, colour_name: o.code ? name : null, colour_code: o.code ?? null, finish: o.finish ?? null, hex: o.hex ?? null, kelvin: o.kelvin ?? null, cri: o.cri ?? null, supplier: o.supplier ?? null, unit_cost: o.cost ?? null, unit: o.unit ?? null, status: o.status ?? 'idea', confidence: o.confidence, notes: [o.rooms && `Goes on: ${o.rooms}`, o.match && `Must sit with: ${o.match}`].filter(Boolean).join('\n') || null, sort_order: o.sort, room_name: null, is_shoppable: true, is_trusted: ['confirmed', 'actual'].includes(o.confidence) })),
+    theme_book: MATERIALS.map(([category, name, o], i) => ({ id: uid('mat', i), category, surface: o.surface ?? null, name, spec: o.spec, reject_if: o.reject ?? null, rationale: null, brand: o.brand ?? null, colour_name: o.code ? name : null, colour_code: o.code ?? null, finish: o.finish ?? null, hex: o.hex ?? null, kelvin: o.kelvin ?? null, cri: o.cri ?? null, supplier: o.supplier ?? null, unit_cost: o.cost ?? null, unit: o.unit ?? null, status: o.status ?? 'idea', confidence: o.confidence, notes: [o.rooms && `Goes on: ${o.rooms}`, o.match && `Must sit with: ${o.match}`].filter(Boolean).join('\n') || null, sort_order: o.sort, room_name: null, is_shoppable: true, is_trusted: ['quoted', 'confirmed', 'actual'].includes(o.confidence) })),
     document_sections: HANDBOOK.map(([part, title, lede, body, confidence], i) => ({ id: uid('hand', i), part, title, lede, body, page_from: 50 + i, page_to: 50 + i, sort_order: 500 + i * 10, confidence })),
     accounts: [
       { id: 'acct-2', name: 'House savings', provider: 'Example Bank', kind: 'savings', is_liability: false, balance: 6200, facility_limit: null, earmark_pct: 80, earmarked_for: 'the work', as_of: dayOffset(-6), confidence: 'confirmed', is_active: true },
@@ -202,7 +202,7 @@ export function exampleHouse({ roomBy, dayOffset, themeW, benefitW, old }) {
 export function reviewQueue(items, shopping, most = 40) {
   const state = new Map(shopping.map((s) => [s.id, s.demand_state]));
   return items.filter((w) => !['done', 'dropped'].includes(w.status) && (!state.has(w.id) || ['live', 'standalone'].includes(state.get(w.id)))).map((w) => {
-    const sure = ['confirmed', 'actual'].includes(w.cost_confidence);
+    const sure = ['quoted', 'confirmed', 'actual'].includes(w.cost_confidence);
     return { id: w.id, title: w.title, kind: w.kind, phase: w.phase ?? null, status: w.status, horizon: w.horizon, room_name: w.room_name, cost_expected: w.cost_expected, cost_confidence: w.cost_confidence, priority: w.priority, reviewed_at: null,
       gaps: [!w.phase && 'phase', !w.effort && 'effort', w.cost_expected == null && 'cost', ['drafted', 'carried_over', 'researched'].includes(w.cost_confidence) && 'cost unconfirmed', 'never reviewed'].filter(Boolean),
       review_score: round(Math.log(1 + Number(w.cost_expected ?? 0)) * 12 + 60 + (sure ? 0 : 25) + (w.phase ? 0 : 20)) };
@@ -211,7 +211,7 @@ export function reviewQueue(items, shopping, most = 40) {
 
 /** Open work summed by phase, trade and room, as 86_costs.sql does it. */
 export function rollUp(items) {
-  const out = new Map(); const sure = new Set(['confirmed', 'actual']);
+  const out = new Map(); const sure = new Set(['quoted', 'confirmed', 'actual']);
   for (const w of items) {
     if (['done', 'dropped'].includes(w.status)) continue;
     const tags = (w.tags ?? []).filter((t) => /^(stage|idea|case|condition|plan):/.test(t)).map((t) => t.split(':'));

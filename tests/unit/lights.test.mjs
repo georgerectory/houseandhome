@@ -6,7 +6,7 @@ import { leftOn, litLines, usedOn, pence } from '../../app/modules/lights/sums.j
 import { spells, together, lasted } from '../../app/domain/spells.js';
 
 const T0 = atClock('2027-01-14', 1080); const dev = (id, kind, room = 'den') => ({ id, kind, name: id, room, level: 'ground', status: 'in_use' });
-function make() { let t = T0; const house = createHouse({ rooms: [{ id: 'den', name: 'Den', level: 'ground' }], devices: [dev('lamp', 'lamp'), dev('top', 'ceiling_light'), dev('eye', 'motion')], rules: [], scenes: [], people: () => [], now: () => t }); return { house, go: (min) => { t += min * MIN; return t; } }; }
+function make() { let t = T0; const house = createHouse({ rooms: [{ id: 'den', name: 'Den', level: 'ground' }], devices: [dev('lamp', 'lamp'), dev('top', 'ceiling_light'), dev('eye', 'motion')], rules: [], scenes: [], people: () => [], now: () => t }); for (const id of ['lamp', 'top']) house.report(id, { on: false }); return { house, go: (min) => { t += min * MIN; return t; } }; }
 
 test('a light is left on once the room has been still, counted from whichever came second', () => {
   const { house, go } = make(); house.report('eye', { motion: true, lastMotion: T0 }); house.report('eye', { motion: false }); const lit = go(10); house.report('lamp', { on: true });
@@ -22,3 +22,7 @@ test('a stretch that began before is cut, and one still going is now', () => {
   assert.deepEqual(spells([], 'x', 0, 9, true).map((x) => [x.from, x.to, x.now]), [[0, 9, true]]); assert.deepEqual(spells([], 'x', 0, 9), []); assert.equal(lasted(together([...s, { from: 8, to: 21, now: false }])), 25);
 });
 test('pennies are said as pennies', () => { assert.deepEqual([0.0091, 0.26, 1.2].map(pence), ['0.9p', '26p', '\u00a31.20']); assert.equal(usedOn({ daily: () => new Map([['k', 0.5]]) }, [{ id: 'a' }, { id: 'b' }], 'k'), 1); });
+test('a lamp already on when it is first heard from is not said to have been on before', () => {
+  let t = T0; const house = createHouse({ rooms: [{ id: 'den', name: 'Den', level: 'ground' }], devices: [dev('lamp', 'lamp'), dev('eye', 'motion')], now: () => t }); house.report('lamp', { on: true }); t += 20 * MIN;
+  const [l] = litLines(house, [{ id: 'den', name: 'Den' }], t); assert.equal(l.minutes, 20); assert.deepEqual([l.spells[0].cut, l.spells[0].since], [true, null]); house.report('eye', { temp: 19 }); assert.deepEqual(leftOn(house, t), [], 'and a sensor that has not said the room is still does not make it empty');
+});

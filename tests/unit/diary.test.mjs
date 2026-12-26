@@ -1,7 +1,7 @@
 // The dates, tidied for reading.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { upcoming, whenLabel } from '../../app/engine/diary.js';
+import { upcoming, } from '../../app/engine/diary.js';
 
 const row = (o) => ({ source: 'milestone', on_date: '2026-09-26', days_until: 3,
   title: 'T', description: null, location: null, open_items: 0, ...o });
@@ -20,11 +20,11 @@ test('one day is one row: the event wins, the milestone lends its workload', () 
   // set. Showing it twice on a dashboard is how a countdown loses trust.
   const out = upcoming([
     row({ source: 'milestone', open_items: 6, description: 'From the plan' }),
-    row({ source: 'event', location: '48 Ameysford Road', description: 'Bring a torch' }),
+    row({ source: 'event', location: 'Larch House', description: 'Bring a torch' }),
   ]);
   assert.equal(out.length, 1);
   assert.equal(out[0].source, 'event', 'the event knows the time and the address');
-  assert.equal(out[0].location, '48 Ameysford Road');
+  assert.equal(out[0].location, 'Larch House');
   assert.equal(out[0].open_items, 6, "and the milestone's pinned work is not lost");
 });
 
@@ -62,13 +62,3 @@ test('withinDays clips the horizon', () => {
   assert.equal(out.length, 1);
 });
 
-test('days become English, and the units change as they get further off', () => {
-  assert.equal(whenLabel(0), 'today');
-  assert.equal(whenLabel(1), 'tomorrow');
-  assert.equal(whenLabel(3), 'in 3 days');
-  assert.equal(whenLabel(21), 'in 3 weeks');
-  assert.equal(whenLabel(103), 'in 3 months');
-  assert.equal(whenLabel(1200), 'in 3.3 years');
-  assert.equal(whenLabel(null), 'no date');
-  assert.equal(whenLabel(-1), 'passed');
-});

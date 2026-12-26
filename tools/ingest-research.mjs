@@ -31,9 +31,9 @@ import { readFileSync, statSync, readdirSync } from 'node:fs';
 import { join, extname, basename } from 'node:path';
 
 export const LISTING_FOR = {
-  P004: 'L46', FOREST_VIEW: 'L45',
+  P004: 'L46',
   ROAD_GE: 'L47', ROAD_H1: 'L48', ROAD_H2: 'L49', ROAD_H3: 'L50', ROAD_H4: 'L51',
-  // The west roads (R-20, 5 Nov 2026): Shaftesbury to Yeovil.
+  // The west roads (R-20, 5 Nov 2026).
   ROAD_W1: 'L52', ROAD_W2: 'L53', ROAD_W3: 'L54',
 };
 // A research reply restates the owner's figures but is not the owner's
@@ -326,7 +326,7 @@ on conflict (id) do update set
   const villages = csv(b.VILLAGES ?? '').map(typed).filter((v) => v.village)
     .map((v) => Object.fromEntries(Object.entries(v).filter(([, x]) => x !== '' && x != null)));
   if (villages.length) {
-    setVar('area.west_villages', 'Villages, Shaftesbury to Yeovil (research)', villages, 'One row per village: prices, character, services, risks.');
+    setVar('area.west_villages', 'Villages on the west roads (research)', villages, 'One row per village: prices, character, services, risks.');
     counts.villages = villages.length;
   }
   const results = csv(b.ROUTE_RESULTS ?? '');

@@ -53,13 +53,16 @@ export function createHistory() {
       else s[0].add(t, value, ms / MIN);
       s[1].add(t, value, ms / MIN);
     },
+    // As with `add`, what was not measured leaves a gap rather than a 0.
     addDaily(key, t, amount) {
+      if (!Number.isFinite(amount)) return;
       let d = daily.get(key);
       if (!d) { d = new Map(); daily.set(key, d); }
       const k = dateKey(t);
       d.set(k, (d.get(k) ?? 0) + amount);
     },
     setDaily(key, dayKey, value) {
+      if (!Number.isFinite(value)) return;
       let d = daily.get(key);
       if (!d) { d = new Map(); daily.set(key, d); }
       d.set(dayKey, value);

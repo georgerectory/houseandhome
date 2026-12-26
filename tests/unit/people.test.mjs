@@ -10,7 +10,7 @@ test('a number is found with or without its spaces, and the closed are not found
   assert.equal(groupOf(l[1]), 'trades'); assert.equal(groupOf(P('m', { kind: 'member' })), 'members');
 });
 test('only what is known is offered, and a landline is not texted', () => {
-  assert.deepEqual(ways(P('a', {})), []); assert.deepEqual(ways(P('b', { phone: '01202 496 0123' })).map((w) => w.id), ['call']);
+  assert.deepEqual(ways(P('a', {})), []); assert.deepEqual(ways(P('b', { phone: '01632 960 123' })).map((w) => w.id), ['call']);
   const w = ways(P('c', { phone: '07700 900123', email: 'c+x@example.com', address: '9 Harbour Street, Sampleport' })); assert.deepEqual(w.map((x) => x.id), ['call', 'text', 'email', 'map']); assert.equal(w[0].href, 'tel:07700900123'); assert.equal(w[2].href, 'mailto:c%2Bx@example.com'); assert.ok(w[3].href.includes('9%20Harbour%20Street'));
 });
 test('work is any date that names them, newest first, never a cancelled one', () => {

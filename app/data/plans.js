@@ -3,7 +3,8 @@
 //
 // Read only. These are written in conversation, and the database refuses
 // a browser that tries. Three sets, each fetched the first time a screen
-// asks and kept until the reader changes house or signs out:
+// asks and kept until the reader changes house. Signing out loads the
+// page afresh, so nothing read here outlives the person who read it:
 //
 //   const { data, error, busy } = usePlans('house' | 'road' | 'market')
 //
@@ -29,10 +30,7 @@ export async function loadPlans(which, { again = false } = {}) {
 }
 /** Which house Plans is about. Remembered on this device. */
 export function chooseHouse(ref) { prefs.set('hh-property', ref); loadPlans('house', { again: true }); }
-export function forgetPlans() { for (const s of Object.values(sets)) s.value = { busy: false, data: null, error: null }; }
 export function usePlans(which) { const s = sets[which]; useEffect(() => { loadPlans(which); }, [which]); return s.value.busy || s.value.data || s.value.error ? s.value : { busy: true, data: null, error: null }; }
-/** For the one-line summaries: what is already here, without asking. */
-export const plansNow = (which) => sets[which].value.data;
 
 async function readHouse(sb) {
   // THE HOUSE. Exactly one property is active, committed or owned, and
@@ -46,7 +44,7 @@ async function readHouse(sb) {
   // views are computed in Postgres for the active house only, so they
   // are emptied below rather than shown against the wrong house.
   const { data: houses, error: propertyError } = await sb.from('properties')
-    .select('id, ref, name, status, address_line, postcode, offer_status, guide_price, walk_away_price, building_key')
+    .select('id, ref, name, status, address_line, postcode, offer_status, guide_price, walk_away_price, building_key, map_lat, map_lon')
     .in('status', ['active', 'committed', 'owned', 'candidate']).order('ref');
   if (propertyError) throw new Error(`Could not read the database - properties: ${propertyError.message}`);
   const choice = chooseProperty(houses ?? [], wantedRef());

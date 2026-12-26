@@ -1,0 +1,972 @@
+{
+ "id": "as-bought",
+ "schemaVersion": 2,
+ "building": "larch-house",
+ "name": "Day one - as bought",
+ "sequence": 10,
+ "status": "existing",
+ "summary": "The house as the agent's plan draws it: three rooms down, three up, a rear kitchen wing under its own roof, and a gabled main roof with a chimney on each gable.",
+ "changes": [],
+ "derivation": [
+  {
+   "id": "width",
+   "question": "How wide is the hall?",
+   "working": "0.23 + 3.26 + 0.13 + hall + 0.13 + 3.35 + 0.23 = 8.2",
+   "result": "hall = 0.87",
+   "residualMm": 16,
+   "note": "The two front rooms and the envelope are both stated; the hall is what is left. Scaling the agent's plan directly gives 0.886, so the residual is 16mm. 0.87m is narrow and entirely ordinary for a cottage of this age."
+  },
+  {
+   "id": "depth",
+   "question": "How deep is the building?",
+   "working": "0.23 + 3.14 (kitchen) + 0.23 (shared wall) + 3.89 (front rooms) + 0.23 = 7.72",
+   "result": "depth = 7.72, against a stated 8.00",
+   "residualMm": 280,
+   "note": "The model is built at 7.72 because the agent's plan is the only MEASURED source and 7.72 is what its own room sizes add up to. The design study states 8.0 and draws 8.00 exactly - scaling its first-floor plan against its own stated 8.20 width gives 8.00 to the millimetre - but it is a concept whose legend calls its own windows indicative. CORRECTION: an earlier version of this derivation claimed the study's 112 square metre floor area corroborated 7.72, on the reading that the area deducted 0.46 for the walls. The handbook states the study's actual formula - (width - 0.6) x (depth - 0.6) x 2 - and on that formula 112 follows from 8.00, not from 7.72. So the floor area is not independent evidence at all: it is computed from the depth, and it agrees with the study, not with the agent. The case for 7.72 now rests on the agent's measurements alone, where it is still the stronger one: the study's stated snug width of 3.25 matches the agent's measured 3.26 to a centimetre, while its stated depth of 4.10 exceeds the agent's measured 3.89 by 210mm - the same residual, in the same direction, in a single room. The 280mm is reported, not absorbed."
+  },
+  {
+   "id": "eaves",
+   "question": "How high are the eaves, and therefore the storeys?",
+   "working": "hipped roof at 35 deg over a 7.72m depth rises 3.86 x tan35 = 2.70; stated ridge 7.8 - 2.70 = 5.10, and the existing gabled roof over a 4.35m span rises 2.175 x tan35 = 1.52",
+   "result": "eaves = 5, existing ridge 6.52, new ridge 7.70",
+   "residualMm": 100,
+   "note": "Setting the eaves at 5.00 makes the existing ridge 6.52 and the new one 7.70 - a rise of 1.18 against a stated \"about 1.3\", and a new ridge 100mm under the stated 7.8. Both inside the tolerance the study's own \"about\" implies. The eaves then has to carry 0.15 slab + 2.40 + 0.30 joists + 2.30 = 5.15, so the ceiling heights are the figures with the least evidence behind them."
+  },
+  {
+   "id": "wing-position",
+   "question": "Where does the rear wing sit across the width?",
+   "working": "kitchen clear 3.01 + two 0.23 walls = 3.47 outer, centred on 8.20/2 = 4.10, so the centrelines fall at 2.480 and 5.720",
+   "result": "wing centrelines 2.480 and 5.720; outer faces 2.365 and 5.835",
+   "residualMm": 73,
+   "note": "The agent's plan does not dimension this, but scaling it puts the wing's centre at about 4.17 - 73mm east of the house's centre. The design study's ground-floor plan puts the original brickwork between 2.50 and 5.71, which straddles a centred wing. The model centres it, and the 73mm is the residual."
+  }
+ ],
+ "levels": [
+  {
+   "id": "ground",
+   "name": "Ground floor",
+   "code": "G",
+   "elevation": 0,
+   "ceilingHeight": 2.4
+  },
+  {
+   "id": "first",
+   "name": "First floor",
+   "code": "1",
+   "elevation": 2.7,
+   "ceilingHeight": 2.3
+  }
+ ],
+ "rooms": [
+  {
+   "id": "dining",
+   "level": "ground",
+   "name": "Dining Room",
+   "rect": [
+    0.23,
+    3.6,
+    3.49,
+    7.49
+   ],
+   "areaM2": 12.68,
+   "roomKey": "dining",
+   "roomType": "dining",
+   "clearSize": [
+    3.26,
+    3.89
+   ]
+  },
+  {
+   "id": "hall",
+   "level": "ground",
+   "name": "Hallway",
+   "rect": [
+    3.62,
+    3.6,
+    4.49,
+    7.49
+   ],
+   "areaM2": 3.38,
+   "roomKey": "hallway",
+   "roomType": "hallway",
+   "clearSize": [
+    0.87,
+    3.89
+   ]
+  },
+  {
+   "id": "lounge",
+   "level": "ground",
+   "name": "Lounge",
+   "rect": [
+    4.62,
+    3.6,
+    7.97,
+    7.49
+   ],
+   "areaM2": 13.03,
+   "roomKey": "lounge",
+   "roomType": "living",
+   "clearSize": [
+    3.35,
+    3.89
+   ]
+  },
+  {
+   "id": "kitchen",
+   "level": "ground",
+   "name": "Kitchen",
+   "rect": [
+    2.595,
+    0.23,
+    5.605,
+    3.37
+   ],
+   "areaM2": 9.45,
+   "roomKey": "kitchen",
+   "roomType": "kitchen",
+   "clearSize": [
+    3.01,
+    3.14
+   ]
+  },
+  {
+   "id": "bed1",
+   "level": "first",
+   "name": "Bedroom 1",
+   "rect": [
+    0.23,
+    3.6,
+    4.5,
+    7.49
+   ],
+   "rects": [
+    [
+     0.23,
+     3.6,
+     3.56,
+     7.49
+    ],
+    [
+     3.69,
+     6.365,
+     4.5,
+     7.49
+    ]
+   ],
+   "areaM2": 13.87,
+   "roomKey": "bedroom",
+   "roomType": "bedroom",
+   "clearSize": [
+    3.33,
+    3.89
+   ]
+  },
+  {
+   "id": "landing",
+   "level": "first",
+   "name": "Landing",
+   "rect": [
+    3.69,
+    3.6,
+    4.5,
+    6.235
+   ],
+   "areaM2": 2.13,
+   "roomType": "landing",
+   "clearSize": [
+    0.81,
+    2.635
+   ]
+  },
+  {
+   "id": "bed2",
+   "level": "first",
+   "name": "Bedroom 2",
+   "rect": [
+    4.63,
+    3.6,
+    7.97,
+    7.49
+   ],
+   "areaM2": 12.99,
+   "roomKey": "bedroom",
+   "roomType": "bedroom",
+   "clearSize": [
+    3.34,
+    3.89
+   ]
+  },
+  {
+   "id": "bathroom",
+   "level": "first",
+   "name": "Bathroom",
+   "rect": [
+    2.595,
+    0.23,
+    5.605,
+    3.37
+   ],
+   "areaM2": 9.45,
+   "roomKey": "bathroom",
+   "roomType": "bathroom",
+   "clearSize": [
+    3.01,
+    3.14
+   ]
+  }
+ ],
+ "walls": [
+  {
+   "id": "ground-x-w-main",
+   "level": "ground",
+   "line": "w-main",
+   "axis": "x",
+   "a": [
+    0.115,
+    3.485
+   ],
+   "b": [
+    0.115,
+    7.605
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  },
+  {
+   "id": "ground-x-w-wing",
+   "level": "ground",
+   "line": "w-wing",
+   "axis": "x",
+   "a": [
+    2.48,
+    0.115
+   ],
+   "b": [
+    2.48,
+    3.485
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  },
+  {
+   "id": "ground-x-e-wing",
+   "level": "ground",
+   "line": "e-wing",
+   "axis": "x",
+   "a": [
+    5.72,
+    0.115
+   ],
+   "b": [
+    5.72,
+    3.485
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  },
+  {
+   "id": "ground-x-e-main",
+   "level": "ground",
+   "line": "e-main",
+   "axis": "x",
+   "a": [
+    8.085,
+    3.485
+   ],
+   "b": [
+    8.085,
+    7.605
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  },
+  {
+   "id": "ground-x-hall-w",
+   "level": "ground",
+   "line": "hall-w",
+   "axis": "x",
+   "a": [
+    3.555,
+    3.485
+   ],
+   "b": [
+    3.555,
+    7.605
+   ],
+   "kind": "internal",
+   "thickness": 0.13,
+   "provenance": "existing",
+   "structural": false,
+   "removable": true
+  },
+  {
+   "id": "ground-x-hall-e",
+   "level": "ground",
+   "line": "hall-e",
+   "axis": "x",
+   "a": [
+    4.555,
+    3.485
+   ],
+   "b": [
+    4.555,
+    7.605
+   ],
+   "kind": "internal",
+   "thickness": 0.13,
+   "provenance": "existing",
+   "structural": false,
+   "removable": true
+  },
+  {
+   "id": "ground-y-n-wing",
+   "level": "ground",
+   "line": "n-wing",
+   "axis": "y",
+   "a": [
+    2.48,
+    0.115
+   ],
+   "b": [
+    5.72,
+    0.115
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  },
+  {
+   "id": "ground-y-main-n",
+   "level": "ground",
+   "line": "main-n",
+   "axis": "y",
+   "a": [
+    0.115,
+    3.485
+   ],
+   "b": [
+    8.085,
+    3.485
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false,
+   "note": "The original main block's rear wall. External either side of the wing, and the wall the wing is built against."
+  },
+  {
+   "id": "ground-y-ext-s",
+   "level": "ground",
+   "line": "ext-s",
+   "axis": "y",
+   "a": [
+    0.115,
+    7.605
+   ],
+   "b": [
+    8.085,
+    7.605
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  },
+  {
+   "id": "first-x-w-main",
+   "level": "first",
+   "line": "w-main",
+   "axis": "x",
+   "a": [
+    0.115,
+    3.485
+   ],
+   "b": [
+    0.115,
+    7.605
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  },
+  {
+   "id": "first-x-w-wing",
+   "level": "first",
+   "line": "w-wing",
+   "axis": "x",
+   "a": [
+    2.48,
+    0.115
+   ],
+   "b": [
+    2.48,
+    3.485
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  },
+  {
+   "id": "first-x-e-wing",
+   "level": "first",
+   "line": "e-wing",
+   "axis": "x",
+   "a": [
+    5.72,
+    0.115
+   ],
+   "b": [
+    5.72,
+    3.485
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  },
+  {
+   "id": "first-x-e-main",
+   "level": "first",
+   "line": "e-main",
+   "axis": "x",
+   "a": [
+    8.085,
+    3.485
+   ],
+   "b": [
+    8.085,
+    7.605
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  },
+  {
+   "id": "first-x-bed1-e",
+   "level": "first",
+   "line": "bed1-e",
+   "axis": "x",
+   "a": [
+    3.625,
+    3.485
+   ],
+   "b": [
+    3.625,
+    6.3
+   ],
+   "kind": "internal",
+   "thickness": 0.13,
+   "provenance": "existing",
+   "structural": false,
+   "removable": true,
+   "note": "Stops at the stairwell's south end: below that line bedroom 1 continues east under the foot of the flight."
+  },
+  {
+   "id": "first-x-land-e",
+   "level": "first",
+   "line": "land-e",
+   "axis": "x",
+   "a": [
+    4.565,
+    3.485
+   ],
+   "b": [
+    4.565,
+    7.605
+   ],
+   "kind": "internal",
+   "thickness": 0.13,
+   "provenance": "existing",
+   "structural": false,
+   "removable": true
+  },
+  {
+   "id": "first-y-n-wing",
+   "level": "first",
+   "line": "n-wing",
+   "axis": "y",
+   "a": [
+    2.48,
+    0.115
+   ],
+   "b": [
+    5.72,
+    0.115
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  },
+  {
+   "id": "first-y-main-n",
+   "level": "first",
+   "line": "main-n",
+   "axis": "y",
+   "a": [
+    0.115,
+    3.485
+   ],
+   "b": [
+    8.085,
+    3.485
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  },
+  {
+   "id": "first-y-stair-s",
+   "level": "first",
+   "line": "stair-s",
+   "axis": "y",
+   "a": [
+    3.625,
+    6.3
+   ],
+   "b": [
+    4.565,
+    6.3
+   ],
+   "kind": "internal",
+   "thickness": 0.13,
+   "provenance": "existing",
+   "structural": false,
+   "removable": true
+  },
+  {
+   "id": "first-y-ext-s",
+   "level": "first",
+   "line": "ext-s",
+   "axis": "y",
+   "a": [
+    0.115,
+    7.605
+   ],
+   "b": [
+    8.085,
+    7.605
+   ],
+   "kind": "external",
+   "thickness": 0.23,
+   "provenance": "existing",
+   "structural": true,
+   "removable": false
+  }
+ ],
+ "openings": [
+  {
+   "id": "g-win-kitchen-n",
+   "wall": "ground-y-n-wing",
+   "type": "window",
+   "at": 1.72,
+   "width": 0.76
+  },
+  {
+   "id": "g-win-kitchen-e",
+   "wall": "ground-x-e-wing",
+   "type": "window",
+   "at": 1.12,
+   "width": 1.07
+  },
+  {
+   "id": "g-door-back",
+   "wall": "ground-x-e-wing",
+   "type": "door",
+   "at": 2.575,
+   "width": 0.7,
+   "leaf": "single",
+   "swing": {
+    "hinge": "b",
+    "toward": "west"
+   },
+   "note": "Back door in the wing's east wall, opening into the kitchen."
+  },
+  {
+   "id": "g-door-kitchen",
+   "wall": "ground-y-main-n",
+   "type": "door",
+   "at": 3.875,
+   "width": 0.78,
+   "leaf": "single",
+   "swing": {
+    "hinge": "a",
+    "toward": "north"
+   },
+   "note": "Off the head of the hall, hinged west and opening into the kitchen."
+  },
+  {
+   "id": "g-open-kitchen-lounge",
+   "wall": "ground-y-main-n",
+   "type": "door",
+   "at": 4.895,
+   "width": 0.755,
+   "leaf": "cased",
+   "note": "A second way into the kitchen, straight out of the lounge's north-west corner. The agent's plan draws the jambs and no leaf."
+  },
+  {
+   "id": "g-win-dining-s",
+   "wall": "ground-y-ext-s",
+   "type": "window",
+   "at": 1.68,
+   "width": 1.09
+  },
+  {
+   "id": "g-door-front",
+   "wall": "ground-y-ext-s",
+   "type": "door",
+   "at": 3.9,
+   "width": 0.75,
+   "leaf": "single",
+   "swing": {
+    "hinge": "a",
+    "toward": "north"
+   }
+  },
+  {
+   "id": "g-win-lounge-s",
+   "wall": "ground-y-ext-s",
+   "type": "window",
+   "at": 6.16,
+   "width": 1.29
+  },
+  {
+   "id": "g-door-dining",
+   "wall": "ground-x-hall-w",
+   "type": "door",
+   "at": 3.465,
+   "width": 0.78,
+   "leaf": "single",
+   "swing": {
+    "hinge": "a",
+    "toward": "west"
+   }
+  },
+  {
+   "id": "g-door-lounge",
+   "wall": "ground-x-hall-e",
+   "type": "door",
+   "at": 3.495,
+   "width": 0.73,
+   "leaf": "single",
+   "swing": {
+    "hinge": "a",
+    "toward": "east"
+   }
+  },
+  {
+   "id": "f-win-bathroom-e",
+   "wall": "first-x-e-wing",
+   "type": "window",
+   "at": 1.705,
+   "width": 0.9,
+   "sill": 1.35
+  },
+  {
+   "id": "f-door-bathroom",
+   "wall": "first-y-main-n",
+   "type": "door",
+   "at": 3.95,
+   "width": 0.75,
+   "leaf": "single",
+   "swing": {
+    "hinge": "b",
+    "toward": "north"
+   }
+  },
+  {
+   "id": "f-door-bed1",
+   "wall": "first-x-bed1-e",
+   "type": "door",
+   "at": 0.455,
+   "width": 0.78,
+   "leaf": "single",
+   "swing": {
+    "hinge": "a",
+    "toward": "west"
+   }
+  },
+  {
+   "id": "f-door-bed2",
+   "wall": "first-x-land-e",
+   "type": "door",
+   "at": 0.475,
+   "width": 0.78,
+   "leaf": "single",
+   "swing": {
+    "hinge": "a",
+    "toward": "east"
+   }
+  },
+  {
+   "id": "f-win-bed1-s",
+   "wall": "first-y-ext-s",
+   "type": "window",
+   "at": 1.735,
+   "width": 0.92
+  },
+  {
+   "id": "f-win-bed1-foot-s",
+   "wall": "first-y-ext-s",
+   "type": "window",
+   "at": 3.995,
+   "width": 0.64,
+   "note": "Lights the part of bedroom 1 that sits over the foot of the stair."
+  },
+  {
+   "id": "f-win-bed2-s",
+   "wall": "first-y-ext-s",
+   "type": "window",
+   "at": 6.215,
+   "width": 0.9
+  }
+ ],
+ "stairs": [
+  {
+   "id": "main-stair",
+   "level": "ground",
+   "from": "hall",
+   "to": "landing",
+   "footprint": [
+    3.69,
+    4.28,
+    4.46,
+    6.86
+   ],
+   "upperVoid": [
+    3.69,
+    4.28,
+    4.46,
+    6.3
+   ],
+   "direction": "-y",
+   "width": 0.77,
+   "risers": 13,
+   "rise": 0.2077,
+   "going": 0.215,
+   "winders": 0,
+   "note": "13 risers at 0.2077 make the 2.70m storey height exactly; 12 goings at 0.215 make the 2.58m run. The void stops at 6.30 because that is where the agent's first-floor plan stops it, leaving the foot of the flight under bedroom 1's floor with about 2.08m of headroom."
+  }
+ ],
+ "roofs": [
+  {
+   "id": "roof-main",
+   "kind": "gabled",
+   "over": [
+    0,
+    3.37,
+    8.2,
+    7.72
+   ],
+   "ridgeAxis": "x",
+   "pitchDeg": 35,
+   "eavesHeight": 5,
+   "overhang": 0.3,
+   "covering": "plain tile",
+   "provenance": "existing",
+   "spanAcross": 4.35,
+   "ridgeHeight": 6.523
+  },
+  {
+   "id": "roof-wing",
+   "kind": "gabled",
+   "over": [
+    2.365,
+    0,
+    5.835,
+    3.37
+   ],
+   "ridgeAxis": "y",
+   "pitchDeg": 35,
+   "eavesHeight": 5,
+   "overhang": 0.3,
+   "covering": "plain tile",
+   "provenance": "existing",
+   "spanAcross": 3.47,
+   "ridgeHeight": 6.215
+  }
+ ],
+ "chimneys": [
+  {
+   "id": "chimney-w",
+   "footprint": [
+    0,
+    5.16,
+    0.56,
+    6.06
+   ],
+   "topHeight": 7.5,
+   "pots": 2,
+   "provenance": "existing",
+   "note": "West gable. Serves the dining room and bedroom 1 fireplaces."
+  },
+  {
+   "id": "chimney-e",
+   "footprint": [
+    7.64,
+    5.16,
+    8.2,
+    6.06
+   ],
+   "topHeight": 7.5,
+   "pots": 2,
+   "provenance": "existing",
+   "note": "East gable. Serves the lounge and bedroom 2 fireplaces."
+  }
+ ],
+ "features": [
+  {
+   "id": "breast-dining",
+   "level": "ground",
+   "room": "dining",
+   "kind": "chimney_breast",
+   "rect": [
+    0.23,
+    4.89,
+    0.68,
+    6.33
+   ],
+   "height": 2.4
+  },
+  {
+   "id": "breast-lounge",
+   "level": "ground",
+   "room": "lounge",
+   "kind": "chimney_breast",
+   "rect": [
+    7.52,
+    4.89,
+    7.97,
+    6.33
+   ],
+   "height": 2.4
+  },
+  {
+   "id": "breast-bed1",
+   "level": "first",
+   "room": "bed1",
+   "kind": "chimney_breast",
+   "rect": [
+    0.23,
+    4.89,
+    0.68,
+    6.33
+   ],
+   "height": 2.3
+  },
+  {
+   "id": "breast-bed2",
+   "level": "first",
+   "room": "bed2",
+   "kind": "chimney_breast",
+   "rect": [
+    7.52,
+    4.89,
+    7.97,
+    6.33
+   ],
+   "height": 2.3
+  },
+  {
+   "id": "porch",
+   "level": "ground",
+   "room": "hall",
+   "kind": "porch",
+   "rect": [
+    3.445,
+    7.72,
+    4.745,
+    8.57
+   ],
+   "height": 2.75,
+   "eavesM": 2.05,
+   "cheekM": 0.215,
+   "overhang": 0.08,
+   "note": "The small tiled gable canopy over the front door in the listing photograph: two brick cheeks and a pitched roof with the apex facing the road, open between them. CENTRED ON THE DOOR at 4.095 - it was set out 80mm west of it before, which is the sort of error nobody sees on a plan and everybody sees on an elevation. 1.30 wide outside, so 0.87 clear between the cheeks, against a 0.79 door. It projects 0.85. Eaves at 2.05, just clear of the 1.98 door head; ridge at 2.75, which the photograph puts well below the first-floor sills. Scaled off the photograph against the door, not dimensioned anywhere."
+  }
+ ],
+ "assumptions": [
+  {
+   "id": "wall-external",
+   "severity": "medium",
+   "note": "External walls modelled at 0.23m solid brick. Not measured. A cavity wall on the new work would be nearer 0.30m, which would take about 70mm off each new room; modelling everything at 0.23 is what reconciles with the design study's own floor-area figure."
+  },
+  {
+   "id": "wall-internal",
+   "severity": "low",
+   "note": "Internal partitions modelled at 0.13m. Not measured."
+  },
+  {
+   "id": "storey-heights",
+   "severity": "medium",
+   "note": "Ceiling heights of 2.40 and 2.30 are inferred from the roof, not measured. They are the weakest numbers in the model and everything vertical rests on them."
+  },
+  {
+   "id": "wing-offset",
+   "severity": "high",
+   "note": "The rear wing's position across the width is derived from the kitchen's stated clear size and centred on the envelope, because neither drawing dimensions it. If the wing is in fact offset, the boot room and the kitchen-diner both change size."
+  },
+  {
+   "id": "openings",
+   "severity": "medium",
+   "note": "Window and door widths and positions are scaled off the drawings, not dimensioned on any of them. They are scaled, not invented: every one of them was measured off the source at magnification, and the design study's own legend says its windows are indicative."
+  },
+  {
+   "id": "stairs",
+   "severity": "medium",
+   "note": "A straight flight run north from the hall, 0.77m wide, 13 risers at 0.2077 with a 0.215 going. Both drawings show the flight and neither dimensions it; 0.77 is what fits between the hall walls below and the stairwell walls above, which do not line up."
+  },
+  {
+   "id": "chimneys",
+   "severity": "medium",
+   "note": "Both breasts are 1.44m along the gable and project 0.45m, scaled off the agent's plan, which draws them as solid blocks on the west and east walls of the front rooms. Stack heights are scaled off the photograph. THE TOPS ARE MODELLED AS THEY SHOULD BE BUILT, not as they are: each stack gets a crown oversailing 50mm with its pots seated in it, because that is how a chimney sheds water. Neither listing photograph shows a sound crown on either stack - the east one, which serves the living room and the master, reads as an open brick top with the pots sitting on it. That is a survey job, not a modelling decision, and it is on the backlog."
+  },
+  {
+   "id": "hall-is-not-a-passage",
+   "severity": "high",
+   "note": "The hall derives to 0.87m wide and the flight needs 0.77 of it, so for 2.58 of the hall's 3.89m there is no way past the stair. The agent's plan draws the kitchen door at the head of the hall anyway, AND a second cased opening straight from the lounge into the kitchen, which is presumably the door anyone actually uses. The clearance check reports the hall as impassable because as drawn it is. Either the hall is wider than the arithmetic says, or there is a step under the flight, or the lounge is the route. Measure it."
+  },
+  {
+   "id": "depth-residual",
+   "severity": "high",
+   "note": "The building is modelled 7.72m deep, from the agent's measured rooms. The design study states 8.0 and draws 8.00. Its floor-area figure is computed from its own depth and so corroborates nothing. Every room's north-south dimension carries this 280mm: at 8.00 the snug would be 4.04 deep against the agent's measured 3.89. Until someone measures it, this is the single biggest open question in the model."
+  },
+  {
+   "id": "landing-is-narrow",
+   "severity": "high",
+   "note": "The landing's west arm - the run past the bathroom and office doors to bedroom 3 - is 0.575m clear, because it is set out between a 0.13 partition and the old rear wall at 0.23. The study draws it at about 0.72, but it draws every wall thinner than this model builds them. Bedroom 3's door is the whole of that end, so it is 0.575 wide too, which is not a buildable door. Either the partition moves north or bedroom 3 loses some depth. Reported, not corrected."
+  },
+  {
+   "id": "plot-boundary",
+   "severity": "medium",
+   "note": "The plot is modelled as a 17.60 x 40.00m rectangle, scaled off the handbook's site plan, which labels it \"Boundary (approx.)\" and warns that outlines are traced from aerial photographs to plus or minus one to two metres. The setbacks it gives - 2.70 west, 6.61 east, 26.92 north, 4.91 south - sum to the stated plot in both directions, so the drawing is at least self-consistent. The house is anchored by its west and south faces, so the depth residual falls in the rear garden. No surface inside the boundary is modelled."
+  }
+ ]
+}

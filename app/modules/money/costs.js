@@ -4,7 +4,7 @@ import { html } from '../../vendor/ui.js';
 import { Section, Segmented, Figures, Figure } from '../../ui/kit.js';
 import { AsTable } from '../../ui/charts.js';
 import { setQuery } from '../../shell/router.js';
-import { NotWorkedOut, Fold, money, plural, workedOut } from '../projects/which-house.js';
+import { NotWorkedOut, Fold, money, plural, workedOut } from '../../home/plans/which-house.js';
 import { TAGS, WAYS, rollup, whole } from './sums.js';
 
 const round = (v) => money(Math.round(v));

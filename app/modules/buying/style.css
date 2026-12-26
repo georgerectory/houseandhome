@@ -7,9 +7,9 @@
 .buying-warn { margin-block-start: var(--s2); color: var(--warn); }
 
 .buying-prices { display: grid; gap: 0; }
-.buying-price { padding-block: var(--s4) var(--s5); border-block-end: 1px solid var(--rule); }
-.buying-price h2 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--s3); margin-block-end: var(--s3); font-size: var(--size-m); font-weight: 580; }
-.buying-price h2 a { display: inline-flex; align-items: center; min-height: 1.75rem; text-decoration: none; }
+.buying-price { padding-block: var(--s2) var(--s5); border-block-end: 1px solid var(--rule); }
+.buying-price h2 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--s3); margin-block-end: var(--s2); font-size: var(--size-m); font-weight: 580; }
+.buying-price h2 a { display: inline-flex; align-items: center; min-height: 2.5rem; text-decoration: none; }
 .buying-price h2 small { font-size: var(--size-s); font-weight: 400; color: var(--ink-2); }
 
 /* The label, the track, the figure: the list's own price is a line down

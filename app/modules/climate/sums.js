@@ -15,8 +15,9 @@ export function heatPlan(house, t) {
   return { due: due.sort((a, b) => a.at - b.at), waits };
 }
 
-/** How long today the boiler has burned, in minutes. */
-export const boilerRan = (history, t) => history.range('gas', atClock(dateKey(t), 0), t).filter((p) => p[1] > 0.05).length;
+/** How long today the boiler has burned, in minutes; null when the gas
+ *  meter has said nothing today. */
+export const boilerRan = (history, t) => { const read = history.range('gas', atClock(dateKey(t), 0), t).filter((p) => p[1] !== null); return read.length ? read.filter((p) => p[1] > 0.05).length : null; };
 
 /** Several rooms' readings as one line: the mean of those that have one. */
 export function meanLine(history, keys, from, to) { const all = keys.map((k) => history.range(k, from, to)); return (all.find((l) => l.length) ?? []).map((p, i) => { const v = all.map((l) => l[i]?.[1]).filter((x) => x !== null && x !== undefined); return [p[0], v.length ? v.reduce((a, x) => a + x, 0) / v.length : null]; }); }

@@ -8,7 +8,7 @@ export const silent = (devices, state, t) => devices.filter((d) => { if (d.statu
 /** Things whose latest instruction did not happen. */
 export function undone(commands) { const last = new Map(); for (const c of commands) last.set(c.device, c); return [...last.values()].filter((c) => c.stage === 'failed').sort((a, b) => b.at - a.at); }
 /** The next batteries to go, lowest first. */
-export const batteries = (devices, state, under = 30) => devices.filter((d) => d.battery && d.status === 'in_use').map((d) => ({ device: d, level: Math.round(state(d.id)?.battery ?? 100) })).filter((x) => x.level <= under).sort((a, b) => a.level - b.level);
+export const batteries = (devices, state, under = 30) => devices.filter((d) => d.battery && d.status === 'in_use').map((d) => ({ device: d, level: state(d.id)?.battery })).filter((x) => Number.isFinite(x.level) && x.level <= under).map((x) => ({ ...x, level: Math.round(x.level) })).sort((a, b) => a.level - b.level);
 
 /** Where one screen's facts come from: live, simulated, example, planned. */
 export function comesFrom(place, { feed, example, source, line = null }) { if (place === 'house') return line?.state === 'planned' || !feed ? 'planned' : feed === 'hub' && !example ? 'live' : 'simulated'; return source === 'live' ? 'live' : 'example'; }

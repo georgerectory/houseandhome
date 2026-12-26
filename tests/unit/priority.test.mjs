@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { priorityScore, rank, explainInWords } from '../../app/engine/priority.js';
+import { priorityScore, rank } from '../../app/engine/priority.js';
 
 test('the three axes multiply rather than add', () => {
   // If they added, a cosmetic job in the best room (5+1+1=7) would beat
@@ -55,7 +55,6 @@ test('every score carries the arithmetic that produced it', () => {
   const { explain } = priorityScore({ roomWeight: 5, themeWeight: 4, benefitWeight: 3, unblocks: 1 });
   assert.equal(explain.base, 60);
   assert.equal(explain.unblocks_bonus, 5);
-  assert.match(explainInWords(explain), /room 5\/5 x theme 4\/5 x benefit 3\/5 = 60/);
 });
 
 test('missing inputs fall back to neutral rather than throwing', () => {

@@ -23,7 +23,7 @@
 // That split is the whole lesson of the first build. When the checker was
 // allowed to fail on circulation, the layout got quietly rearranged until
 // the routes came out green - and the result was a floor plan that was no
-// longer the one on the drawing. See docs/SOURCE-FIDELITY.md.
+// longer the one on the drawing. See data/buildings/larch-house/sources/CHECKLIST.md.
 //
 // It also re-runs the generator and fails if the committed JSON has
 // drifted from the spec, so the two cannot disagree.

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="House and Home">
+<rect width="512" height="512" fill="#0c2026"/>
+<g transform="translate(256 262) scale(1.16) translate(-258 -262)">
+<g fill="none" stroke="#efe7d6" stroke-width="15" stroke-linejoin="round" stroke-linecap="round">
+<path d="M104 238 L104 356 L236 416 L236 280 L168 146 Z"/>
+<path d="M168 146 L320 108 L412 226 L236 280"/>
+<path d="M412 226 L412 350 L236 416"/>
+<path d="M146 374 L146 300 L184 316 L184 392" stroke="#7f9591" stroke-width="11"/>
+</g>
+<path d="M286 298 L360 274 L360 332 L286 358 Z" fill="#ffd271"/>
+<path d="M323 286 L323 345" stroke="#0c2026" stroke-width="9"/>
+</g>
+</svg>

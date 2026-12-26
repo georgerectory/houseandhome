@@ -8,14 +8,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { showFigure, unitOf, variableGroups, PAGE_UNITS } from '../../app/engine/road-ahead/page/figures.js';
 import {
-  decisionGroups, signalGroups, unreflected, changeRows, ledgerRows, sinceAccepted, movesText, judgementText,
+  decisionGroups, signalGroups, unreflected, changeRows, ledgerRows, sinceAccepted, judgementText,
 } from '../../app/engine/road-ahead/page/record.js';
 import { resolve } from '../../app/engine/road-ahead/page/resolve.js';
 import { runAll } from '../../app/engine/road-ahead/page/model.js';
 import { sitDownMessage, rebaseMessage } from '../../app/engine/road-ahead/page/message.js';
-import { calibrationHtml } from '../../assets/js/pages/road/calibration.js';
-import { decisionsHtml } from '../../assets/js/pages/road/decisions.js';
-import { variablesHtml } from '../../assets/js/pages/road/variables.js';
 
 const D = JSON.parse(readFileSync(new URL('../../data/fixtures/road-ahead.json', import.meta.url), 'utf8'));
 const TODAY = D.meta.generated;
@@ -139,11 +136,7 @@ test('today against the last accepted run: a move of £1k or more is named', () 
   assert.equal(h2.moved, false);
 });
 
-test('what an input moves, and a judgement, in words', () => {
-  assert.equal(movesText(['H10 forever budget', 'H2 forever budget', 'GE forever budget']),
-    'the forever budget of GE, H2 and H10');
-  assert.equal(movesText(['H1 forever budget', 'L03 walk-away']),
-    'the forever budget of H1, and the walk-away of L03,', 'with two kinds, a comma closes the clause');
+test('a judgement, in words', () => {
   assert.equal(judgementText({ field: 'premium', value: 8000 }), '£8,000 above the maths');
   assert.equal(judgementText({ field: 'walk_away', value: '262000' }), 'walk away at £262,000');
 });
@@ -158,26 +151,6 @@ test('the demo tells one story: the pay rose after the runs were accepted, and C
   assert.deepEqual(D.revisit.map((r) => r.listing_code), ['L01'], 'the old judgement is due again');
   assert.equal(D.calibrate.length, 8);
   assert.deepEqual(D.calibrate.map((c) => c.place), [1, 2, 3, 4, 5, 6, 7, 8]);
-});
-
-test('the three sections draw from the demo, and say what they hold', () => {
-  const since = sinceAccepted(D.runs, runAll(resolve(D, 'base')), 'base');
-  const cal = calibrationHtml(D, since, TODAY);
-  assert.match(cal, /data-sitdown/);
-  assert.match(cal, /data-rebase/, 'the demo cash gap offers a re-base');
-  assert.match(cal, /demo-cash/);
-  assert.match(cal, /Swings the forever budget of [A-Z0-9, ]+ and H\d by up to <strong>£\d+k<\/strong>\./);
-  assert.match(cal, /Since the last accepted run/);
-  const dec = decisionsHtml(D, TODAY);
-  assert.match(dec, /7 decisions in force: 2 open, 2 leaning, 3 locked/);
-  assert.match(dec, /Replaced by D-01/);
-  assert.match(dec, /Not yet taken in/);
-  const vars = variablesHtml(D, TODAY);
-  assert.match(vars, /data-group="income"/);
-  assert.match(vars, /The take-home pay was confirmed higher than first thought/);
-  // Owner text goes in as text, never markup.
-  const hostile = { ...D, signals: [{ ...D.signals[0], words: '<img src=x onerror=alert(1)>' }] };
-  assert.doesNotMatch(decisionsHtml(hostile, TODAY), /<img/);
 });
 
 test('the messages that start a sit-down and a re-base', () => {

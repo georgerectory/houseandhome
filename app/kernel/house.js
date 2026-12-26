@@ -107,7 +107,7 @@ export function createHouse({ now, rooms = [], devices = [], rules = [], scenes 
     if (cls === 'safety') return refuse(`${device.name} can be read here, never switched.`);
     const checked = checkSettings(device.kind, settings);
     if (checked.error) return refuse(checked.error);
-    if (by === 'person') { if (cls === 'security' && !confirmed) return refuse('Hold to confirm.'); } else if (!ruleMay(device.kind, checked.settings)) return refuse(`${device.name}: a person has to do that.`);
+    if (by === 'person') { if (cls === 'security' && !confirmed) return refuse('Hold to confirm.'); } else if (!ruleMay(device.kind, checked.settings, states.get(id))) return refuse(`${device.name}: a person has to do that.`);
     const adapter = adapters.get(device.source ?? 'simulated');
     if (!adapter) return refuse(`${device.name} cannot be reached.`);
 

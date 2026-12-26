@@ -9,6 +9,8 @@
 const json = (text) => { try { return JSON.parse(text); } catch { return null; } };
 const known = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && !Number.isNaN(v)));
 const num = (v) => (v === undefined || v === null || v === '' ? undefined : Number(v));
+/** True when any of them is, false when all that spoke say no. */
+const either = (...said) => { const l = said.filter((v) => typeof v === 'boolean'); return l.length ? l.includes(true) : undefined; };
 const pct = (v) => (v === undefined || v === null ? undefined : Math.max(0, Math.min(100, Math.round(v))));
 
 export const PROFILES = {
@@ -18,7 +20,7 @@ export const PROFILES = {
     read(c, topic, text) {
       if (topic.endsWith('/availability')) return { online: (json(text)?.state ?? text) === 'online' };
       const j = json(text); if (!j) return null;
-      return known({ on: j.state === 'ON' ? true : j.state === 'OFF' ? false : undefined, level: j.brightness === undefined ? undefined : pct((j.brightness / 254) * 100), kelvin: j.color_temp ? Math.round(1e6 / j.color_temp) : undefined, watts: num(j.power), temp: num(j.local_temperature ?? j.temperature), humidity: num(j.humidity), co2: num(j.co2), pm25: num(j.pm25), battery: num(j.battery), motion: j.occupancy ?? j.presence, open: j.contact === undefined ? undefined : !j.contact, alert: j.water_leak ?? j.smoke ?? j.carbon_monoxide, position: num(j.position), target: num(j.occupied_heating_setpoint ?? j.current_heating_setpoint), heating: j.running_state === undefined ? undefined : j.running_state === 'heat', locked: j.lock_state === undefined ? undefined : j.lock_state === 'locked' });
+      return known({ on: j.state === 'ON' ? true : j.state === 'OFF' ? false : undefined, level: j.brightness === undefined ? undefined : pct((j.brightness / 254) * 100), kelvin: j.color_temp ? Math.round(1e6 / j.color_temp) : undefined, watts: num(j.power), temp: num(j.local_temperature ?? j.temperature), humidity: num(j.humidity), co2: num(j.co2), pm25: num(j.pm25), battery: num(j.battery), motion: j.occupancy ?? j.presence, open: j.contact === undefined ? undefined : !j.contact, alert: either(j.water_leak, j.smoke, j.carbon_monoxide, j.gas), position: num(j.position), target: num(j.occupied_heating_setpoint ?? j.current_heating_setpoint), heating: j.running_state === undefined ? undefined : j.running_state === 'heat', locked: j.lock_state === undefined ? undefined : j.lock_state === 'locked' });
     },
     write(c, s) { const out = known({ state: s.on !== undefined ? (s.on ? 'ON' : 'OFF') : s.locked !== undefined ? (s.locked ? 'LOCK' : 'UNLOCK') : undefined, brightness: s.level === undefined ? undefined : Math.round((s.level / 100) * 254), color_temp: s.kelvin ? Math.round(1e6 / s.kelvin) : undefined, position: s.position, [c.setpoint ?? 'occupied_heating_setpoint']: s.target }); return Object.keys(out).length ? [[`${c.topic}/set`, out]] : null; },
   },

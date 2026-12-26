@@ -43,7 +43,8 @@ repository, and its backups deserve the same care.
 
 - Every minute it keeps a reading; after fifteen days only the daily
   totals. What was switched, by whom or by which rule, is kept two years.
-- Every night it copies its records into `backups/`, and keeps fourteen.
+- Every night it copies its records into `backups/`, checks the copy, and
+  keeps fourteen. One that fails is tried again every hour, and said.
 - Once an hour it looks for automations written in conversation. They wait
   on the Automations screen until somebody at home accepts one.
 - Once a day it leaves one line of meter totals in the database. Nothing
@@ -61,13 +62,17 @@ nothing else.
 
 ## Looking after it
 
+`hub` below is short for
+`sudo -u house HUB_HOME=/var/lib/houseandhome node /opt/houseandhome/hub/index.js`.
+
 | To | Do |
 |---|---|
 | See what it is doing | `journalctl -u houseandhome -f` |
 | Update | `sudo git -C /opt/houseandhome fetch --tags && sudo git -C /opt/houseandhome checkout <version>`, then `sudo systemctl restart houseandhome` |
 | Go back | The same, with the version before |
-| Sign somebody out everywhere | `node hub/index.js out alex` |
-| Restore | Stop it, copy a file from `backups/` over `hub.db`, start it |
+| Change a passphrase, which also signs them out everywhere | `hub person alex` |
+| Sign somebody out everywhere | `hub out alex` |
+| Restore | `sudo systemctl stop houseandhome`, then `hub restore hub-2027-01-14.db`, then `sudo systemctl start houseandhome`. It checks the copy, and puts what was there aside. Never copy a file over `hub.db` by hand |
 
 The wall switches, the boiler's own controls, the smoke alarms and the
 door keys all work with this computer switched off. Keep it that way.

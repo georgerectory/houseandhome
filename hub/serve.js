@@ -33,7 +33,7 @@ export function createDesk({ root, live, door, keep, version, names = [], tls = 
   /** What unlocks, opens or disarms: a named person, holding, now. */
   function command(who, b) {
     const device = house.device(b.id); if (!device) return { ok: false, reason: 'There is no such device.' };
-    let person = who.person; const lets = KINDS[device.kind].cls === 'security' && !ruleMay(device.kind, b.settings ?? {});
+    let person = who.person; const lets = KINDS[device.kind].cls === 'security' && !ruleMay(device.kind, b.settings ?? {}, house.state(device.id));
     if (lets && who.kind === 'panel') { if (!b.person || !b.pin) return { ok: false, reason: 'Whose PIN?', pin: true }; const c = door.checkPin(b.person, String(b.pin)); if (!c.ok) { keep?.note(now(), 'refused', { device: b.id, who: b.person, why: 'pin' }); return { ok: false, reason: c.wait ? `Too many tries. Wait ${c.wait} min.` : 'That PIN is not right.', pin: true }; } person = b.person; }
     return house.command(b.id, b.settings, { by: 'person', who: person ? nameOf(person) : who.label || 'A panel', confirmed: b.confirmed === true, key: typeof b.key === 'string' ? b.key.slice(0, 60) : null, sentAt: Number.isFinite(b.sentAt) ? b.sentAt : null });
   }
@@ -71,7 +71,10 @@ export function createDesk({ root, live, door, keep, version, names = [], tls = 
     if (path === '/api/here') { const b = await read(req); const ok = door.isHere(String(b.person ?? ''), String(b.token ?? '')) && live.arrive(b.person, { home: b.home, miles: Number.isFinite(b.miles) ? b.miles : undefined }); json(res, ok ? 200 : 403, { ok }); return; }
     if (!sameOrigin(req.headers.origin, req.headers.host)) { json(res, 403, { reason: 'Not from this page.' }); return; }
     const b = await read(req);
-    if (path === '/api/sign-in') { const r = door.signIn(String(b.name ?? '').trim().toLowerCase(), String(b.passphrase ?? ''), { label: b.label, panel: b.panel === true }); keep?.note(now(), r.ok ? 'signed in' : 'refused', { who: String(b.name ?? '').slice(0, 40), panel: b.panel === true }); if (!r.ok) { json(res, 401, { reason: r.wait ? `Too many tries. Wait ${r.wait} min.` : 'That name and passphrase did not match.' }); return; } json(res, 200, { ok: true, kind: r.kind }, { 'set-cookie': `${COOKIE}=${r.token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${r.seconds}${secure}` }); return; }
+    if (path === '/api/sign-in') { const r = door.signIn(String(b.name ?? '').trim().toLowerCase(), String(b.passphrase ?? ''), { label: b.label, panel: b.panel === true }); const name = String(b.name ?? '').trim().toLowerCase();
+      // People type a passphrase in the wrong box, so what is not a name we
+      // know is never written down.
+      if (!r.quiet) keep?.note(now(), r.ok ? 'signed in' : 'refused', { who: door.knows(name) ? name : 'A name not known here', panel: b.panel === true }); if (!r.ok) { json(res, 401, { reason: r.wait ? `Too many tries. Wait ${r.wait} min.` : 'That name and passphrase did not match.' }); return; } json(res, 200, { ok: true, kind: r.kind }, { 'set-cookie': `${COOKIE}=${r.token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${r.seconds}${secure}` }); return; }
     if (!who) { json(res, 401, { reason: 'Sign in first.' }); return; }
     if (path === '/api/sign-out') { door.signOut(token); json(res, 200, { ok: true }, { 'set-cookie': `${COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure}` }); return; }
     const h = post[path]; if (!h) { json(res, 404, {}); return; } const r = h(who, b) ?? { ok: true }; json(res, r.ok ? 200 : 409, r);

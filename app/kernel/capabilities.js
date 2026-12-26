@@ -101,17 +101,25 @@ export const KINDS = {
   sprinkler: K('Garden watering', 'water', ['valve', 'flow'], 'cost'),
 };
 
-/** What a rule or a scene may do by itself. Everything not listed needs a
- *  person: nothing here can let someone in, start something hot, turn
- *  the water back on, or move a gate. */
+/** What a rule or a scene may do by itself: these settings, at these
+ *  values, and nothing sent along with them. Everything else that matters
+ *  needs a person. Nothing here can let someone in, start something hot,
+ *  turn the water back on, move a gate, or ease the alarm. */
 const RULE_MAY = {
-  lock: (s) => s.locked === true, stopcock: (s) => s.open === false, alarm: (s) => s.armed === 'home' || s.armed === 'away',
-  dishwasher: (s) => s.phase === 'idle', washer: (s) => s.phase === 'idle', oven: (s) => s.on === false, kettle: (s) => s.on === false,
-  coffee: () => true, charger: () => true, sprinkler: () => true, vacuum: () => true, heater: (s) => s.on === false,
+  lock: { locked: [true] }, stopcock: { open: [false] }, alarm: { armed: ['home', 'away'] },
+  dishwasher: { phase: ['idle'] }, washer: { phase: ['idle'] }, oven: { on: [false], phase: ['idle'] }, kettle: { on: [false] }, heater: { on: [false] },
+  coffee: true, charger: true, sprinkler: true, vacuum: true,
 };
-export function ruleMay(kind, settings) {
-  if (Object.hasOwn(RULE_MAY, kind)) return RULE_MAY[kind](settings);
-  return ['benign', 'comfort'].includes(KINDS[kind]?.cls);
+const GUARD = { off: 0, home: 1, away: 2 };
+/** `state` is what the device says now. Without it, the answer is whether
+ *  a rule could ever do this; with it, whether it may at this moment. */
+export function ruleMay(kind, settings, state) {
+  if (!Object.hasOwn(RULE_MAY, kind)) return ['benign', 'comfort'].includes(KINDS[kind]?.cls);
+  const may = RULE_MAY[kind]; if (may === true) return true;
+  const set = Object.entries(settings); if (!set.length || !set.every(([k, v]) => Object.hasOwn(may, k) && may[k].includes(v))) return false;
+  // Out to in switches off the sensors indoors, so it counts as easing.
+  // An alarm that has not said how it is set is taken to be fully set.
+  return kind !== 'alarm' || state === undefined || GUARD[settings.armed] >= (GUARD[state?.armed] ?? 2);
 }
 
 /** What a long press may do straight away. A lamp and a front door must

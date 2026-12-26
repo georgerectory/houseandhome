@@ -28,6 +28,7 @@ export function exampleHouse(building, { now }) {
 export function checkConfig(c) {
   const out = []; const ids = new Set(); const rooms = new Set((c.building?.rooms ?? []).map((r) => r.id));
   if (!c.building) out.push('There is no drawing of the house.'); if (!c.place || typeof c.place.lat !== 'number' || typeof c.place.lon !== 'number') out.push('It does not say where it is: place needs lat and lon, for sunrise and sunset.');
+  if (c.mqtt?.password && !c.mqtt.username) out.push('mqtt has a password and no username.');
   const t = c.tariff; if (!(t?.electricity?.unit > 0) || !(t?.electricity?.standing >= 0)) out.push('There is no electricity tariff, so nothing could be costed.');
   for (const d of c.devices ?? []) {
     if (ids.has(d.id)) out.push(`${d.id} is there twice.`); ids.add(d.id); if (!KINDS[d.kind]) out.push(`${d.id}: "${d.kind}" is not a kind of device.`); if (d.room && d.room !== 'outside' && !rooms.has(d.room)) out.push(`${d.id}: there is no room called ${d.room}.`);
@@ -40,8 +41,10 @@ export function realHouse(config, { now, keep, onError = () => {}, offset = 0 })
   const building = config.building; const asked = new Map(); const energy = new Map();
   const here = new Map((config.people ?? []).map((p) => [p.id, { id: p.id, name: p.name, initials: p.initials ?? p.name[0], home: null, miles: null, approaching: false, ...(keep?.get(`where:${p.id}`) ?? {}) }]));
   const saved = keep?.states() ?? {}; const chosen = keep?.get('rules', {}) ?? {}; const accepted = keep?.get('accepted', []) ?? [];
-  const rules = [...(config.rules ?? []), ...accepted.filter((r) => r.kind === 'rule').map((r) => r.body)].map((r) => ({ ...r, enabled: chosen[r.id] ?? r.enabled ?? true }));
-  const scenes = [...(config.scenes ?? []), ...accepted.filter((r) => r.kind === 'scene').map((r) => r.body)];
+  // One accepted at home under the same id is a new wording of the old one.
+  const each = (written, kind) => [...new Map([...(written ?? []), ...accepted.filter((r) => r.kind === kind).map((r) => r.body)].map((r) => [r.id, r])).values()];
+  const rules = each(config.rules, 'rule').map((r) => ({ ...r, enabled: chosen[r.id] ?? r.enabled ?? true }));
+  const scenes = each(config.scenes, 'scene');
   const devices = (config.devices ?? []).map(({ mqtt, ping, ...d }) => ({ status: 'planned', source: 'none', ...d, state: saved[d.id] }));
   const house = createHouse({ rooms: building?.rooms ?? [], devices, rules, scenes, people: () => [...here.values()], place: config.place, now, onError });
   const wired = (config.devices ?? []).filter((d) => d.mqtt && PROFILES[d.mqtt.as]).map((d) => ({ id: d.id, c: d.mqtt, p: PROFILES[d.mqtt.as], topics: PROFILES[d.mqtt.as].hears(d.mqtt) }));

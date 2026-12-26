@@ -1,8 +1,21 @@
 // keep.js - what the hub remembers through a power cut. One SQLite file
 // in the hub's own folder, copied every night, fourteen nights kept.
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, readdirSync, rmSync, existsSync, chmodSync, statSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, existsSync, chmodSync, statSync, renameSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+const COPY = /^hub-\d{4}-\d\d-\d\d\.db$/;
+/** Whether a file is one of our databases, whole. */
+function sound(file) { let d; try { d = new DatabaseSync(file, { readOnly: true }); return d.prepare('pragma quick_check').get().quick_check === 'ok' && !!d.prepare("select 1 from sqlite_master where name = 'facts'").get(); } catch { return false; } finally { d?.close(); } }
+
+/** Go back to a copy. What is there now is put aside, never thrown away,
+ *  and its two companion files go with it: left behind, they would be read
+ *  as part of the copy and spoil it. The hub must not be running. */
+export function restoreKeep(folder, name, stamp) {
+  const from = join(folder, 'backups', name ?? ''); if (!COPY.test(name ?? '') || !existsSync(from)) throw new Error('There is no copy of that name.'); if (!sound(from)) throw new Error('That copy is damaged. Choose the one before it.');
+  const aside = join(folder, `before-restore-${stamp}`); mkdirSync(aside, { recursive: true, mode: 0o700 }); const next = join(folder, 'hub.db.next'); copyFileSync(from, next); chmodSync(next, 0o600);
+  for (const f of ['hub.db', 'hub.db-wal', 'hub.db-shm']) if (existsSync(join(folder, f))) renameSync(join(folder, f), join(aside, f)); renameSync(next, join(folder, 'hub.db')); return aside;
+}
 
 export function openKeep(folder) {
   mkdirSync(folder, { recursive: true, mode: 0o700 }); const file = join(folder, 'hub.db'); const db = new DatabaseSync(file); try { chmodSync(file, 0o600); } catch { /* not our file system */ }
@@ -33,7 +46,13 @@ export function openKeep(folder) {
     /** Fifteen days of minutes and two years of log; totals for ever. */
     tidy: (now) => { P('delete from readings where at < ?').run(now - 15 * 864e5); P('delete from log where at < ?').run(now - 730 * 864e5); P('delete from sessions where until < ?').run(now); },
     /** When the newest backup was finished, or null. */
-    saved: () => { try { const to = join(folder, 'backups'); return Math.max(0, ...readdirSync(to).filter((n) => n.endsWith('.db')).map((n) => statSync(join(to, n)).mtimeMs)) || null; } catch { return null; } },
-    backup: (day) => { const to = join(folder, 'backups'); mkdirSync(to, { recursive: true, mode: 0o700 }); const f = join(to, `hub-${day}.db`); if (!existsSync(f)) { db.exec(`vacuum into '${f.replaceAll("'", "''")}'`); chmodSync(f, 0o600); } for (const old of readdirSync(to).filter((n) => /^hub-\d{4}-\d\d-\d\d\.db$/.test(n)).sort().slice(0, -14)) rmSync(join(to, old)); return f; },
+    saved: () => { try { const to = join(folder, 'backups'); return Math.max(0, ...readdirSync(to).filter((n) => COPY.test(n) && statSync(join(to, n)).size > 0).map((n) => statSync(join(to, n)).mtimeMs)) || null; } catch { return null; } },
+    /** One copy a day, under its own name only once it is whole: a full
+     *  disk must not leave half a copy that looks like one. */
+    backup: (day) => {
+      const to = join(folder, 'backups'); mkdirSync(to, { recursive: true, mode: 0o700 }); const f = join(to, `hub-${day}.db`); const part = `${f}.part`; if (existsSync(f) && statSync(f).size > 0) return f;
+      rmSync(part, { force: true }); try { db.exec(`vacuum into '${part.replaceAll("'", "''")}'`); if (!sound(part)) throw new Error('the copy was not whole'); chmodSync(part, 0o600); renameSync(part, f); } catch (e) { rmSync(part, { force: true }); throw e; }
+      for (const old of readdirSync(to).filter((n) => COPY.test(n)).sort().slice(0, -14)) rmSync(join(to, old)); return f;
+    },
   };
 }

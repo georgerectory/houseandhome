@@ -10,7 +10,7 @@
     "water": { "perLitre": 0.0041, "standing": 0.24 }
   },
   "people": [{ "id": "alex", "name": "Alex", "initials": "A" }, { "id": "sam", "name": "Sam", "initials": "S" }],
-  "mqtt": { "host": "127.0.0.1", "port": 1883, "user": "hub", "password": "" },
+  "mqtt": { "host": "127.0.0.1", "port": 1883, "username": "hub", "password": "" },
   "cloud": null,
   "drawing": null,
   "devices": [

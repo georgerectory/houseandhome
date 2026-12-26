@@ -150,6 +150,11 @@ test('nothing a rule may do lets anyone in, starts heat, or moves a gate', () =>
   for (const [kind, set] of [['lock', { locked: false }], ['alarm', { armed: 'off' }], ['stopcock', { open: true }], ['gate', { position: 0 }], ['garage', { position: 100 }], ['oven', { on: true }], ['heater', { on: true }], ['kettle', { on: true }], ['washer', { phase: 'running' }], ['camera', { recording: false }], ['router', {}], ['boiler', { on: true }]]) assert.equal(ruleMay(kind, set), false, `${kind} ${JSON.stringify(set)}`);
   assert.equal(ruleMay('stopcock', { open: false }), true); assert.equal(ruleMay('lamp', { on: true }), true);
 });
+test('nothing is smuggled in beside a setting a rule may use', () => { for (const [kind, set] of [['oven', { on: false, phase: 'running' }], ['washer', { phase: 'idle', on: true }], ['lock', { locked: true, code: 'x' }], ['kettle', { on: false, phase: 'running' }]]) assert.equal(ruleMay(kind, set), false, `${kind} ${JSON.stringify(set)}`); assert.equal(ruleMay('oven', { on: false }), true); });
+test('a rule may set the alarm further and never ease it', () => {
+  const state = (armed) => ({ armed }); assert.equal(ruleMay('alarm', { armed: 'home' }, state('away')), false, 'out to in turns off the sensors indoors'); assert.equal(ruleMay('alarm', { armed: 'home' }, state(null)), false, 'nor when nobody knows how it is set');
+  for (const [to, from] of [['home', 'off'], ['away', 'off'], ['away', 'home'], ['away', null]]) assert.equal(ruleMay('alarm', { armed: to }, state(from)), true, `${from} to ${to}`); assert.equal(ruleMay('alarm', { armed: 'home' }), true, 'a rule that says so can still be written');
+});
 
 test('a long press only ever reaches things that do not matter', () => {
   for (const k of ['lock', 'gate', 'garage', 'alarm', 'stopcock', 'oven', 'camera', 'router', 'charger']) assert.equal(holdable(k), false, k);

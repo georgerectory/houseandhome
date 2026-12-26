@@ -4,14 +4,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import http from 'node:http';
-import { mkdtempSync, rmSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startHub } from '../../hub/index.js';
 import { unpack, packet, topicMatches } from '../../hub/mqtt.js';
 import { PROFILES } from '../../hub/profiles.js';
 import { createDoor } from '../../hub/door.js';
-import { openKeep } from '../../hub/keep.js';
+import { openKeep, restoreKeep } from '../../hub/keep.js';
 import { ourName } from '../../hub/serve.js';
 import { createCloud } from '../../hub/cloud.js';
 import { checkConfig, realHouse } from '../../hub/live.js';
@@ -97,7 +97,7 @@ test('a hub: devices answer, rules run, and only the right people get in', async
     assert.equal((await alex.call('/api/hello')).body.you.person, 'alex', 'still signed in'); assert.equal(hub.house.rules[0].enabled, false); assert.equal(hub.house.state('meter').watts, 427); assert.equal(hub.house.people().find((p) => p.id === 'sam').home, false); assert.ok((await alex.call('/api/log')).body.some((l) => l.device === 'front-door' && l.who === 'Alex' && l.stage === 'applied'));
     assert.ok(hub.house.events.some((e) => e.type === 'change' && e.device === 'front-door' && e.who === 'Alex'), 'a restart is not a quiet week'); assert.equal(new Set(hub.house.events.map((e) => e.id)).size, hub.house.events.length);
     b.drop(); await until(() => b.subs.filter((s) => s === 'z/hall-lamp').length >= 3, 'back in touch after the broker dropped it');
-    assert.equal(statSync(join(dir, 'hub.db')).mode & 0o077, 0, 'nobody else on the box can read it'); hub.keep.backup('2027-01-14'); assert.deepEqual(readdirSync(join(dir, 'backups')), ['hub-2027-01-14.db']);
+    assert.equal(statSync(join(dir, 'hub.db')).mode & 0o077, 0, 'nobody else on the box can read it'); hub.keep.backup('2027-01-14'); assert.ok(readdirSync(join(dir, 'backups')).includes('hub-2027-01-14.db')); await until(() => readdirSync(join(dir, 'backups')).length === 2, 'and it made its own for today');
   });
 });
 
@@ -156,3 +156,30 @@ test('a house that has said nothing puts nothing on the charts, and half a readi
   live.heard('r', { up: false }); go(); assert.equal(h.range('capDown', t - 60_000, t + 60_000).findLast((p) => p[1] !== null)[1], 0, 'but one that says it is down is believed'); live.arrive('alex', { home: false, miles: 4 }); assert.equal(live.house.events.filter((e) => e.type === 'presence').length, 0, 'where a phone was all along is not a journey'); live.arrive('alex', { home: true }); assert.equal(live.house.events.at(-1).text, 'Alex home');
 });
 
+// --- Found by the review of 26 December 2026, each reproduced first ---
+
+test('an alarm that reports smoke, gas and carbon monoxide sounds for any of them', () => {
+  const read = (said) => PROFILES.zigbee.read({ topic: 'z/a' }, 'z/a', JSON.stringify(said)).alert; assert.equal(read({ smoke: false, carbon_monoxide: true }), true); assert.equal(read({ smoke: false, gas: true }), true); assert.equal(read({ water_leak: false, smoke: false }), false); assert.equal(read({ battery: 80 }), undefined);
+});
+test('a copy goes back whole, even after a power cut, and what was there is put aside', () => {
+  const dir = folder(); const keep = openKeep(dir); keep.set('who', 'before'); keep.backup('2027-01-13'); keep.set('who', 'after');
+  // The plug is pulled: the companion files are left beside it.
+  const cut = folder(); for (const f of readdirSync(dir)) cpSync(join(dir, f), join(cut, f), { recursive: true }); keep.close(); assert.ok(readdirSync(cut).includes('hub.db-wal'));
+  const aside = restoreKeep(cut, 'hub-2027-01-13.db', 'now'); const back = openKeep(cut); assert.equal(back.get('who'), 'before'); assert.equal(back.db.prepare('pragma integrity_check').get().integrity_check, 'ok'); back.close(); assert.ok(readdirSync(aside).includes('hub.db'));
+  assert.throws(() => restoreKeep(cut, '../hub.db', 'x'), /no copy of that name/); writeFileSync(join(cut, 'backups', 'hub-2027-01-12.db'), 'half a copy'); assert.throws(() => restoreKeep(cut, 'hub-2027-01-12.db', 'x'), /damaged/); for (const d of [dir, cut]) rmSync(d, { recursive: true, force: true });
+});
+test('a copy that could not be made leaves nothing that looks like one', () => {
+  const dir = folder(); const keep = openKeep(dir); mkdirSync(join(dir, 'backups')); writeFileSync(join(dir, 'backups', 'hub-2027-01-12.db'), ''); assert.equal(keep.saved(), null, 'an empty file is no copy'); const exec = keep.db.exec.bind(keep.db); keep.db.exec = (sql) => { if (/vacuum/.test(sql)) { writeFileSync(/'(.+)'/.exec(sql)[1], 'part'); throw new Error('database or disk is full'); } return exec(sql); };
+  assert.throws(() => keep.backup('2027-01-13'), /full/); assert.deepEqual(readdirSync(join(dir, 'backups')), ['hub-2027-01-12.db']); keep.db.exec = exec; keep.backup('2027-01-13'); assert.ok(keep.saved() > 0); keep.close(); rmSync(dir, { recursive: true, force: true });
+});
+test('a new passphrase signs that person out everywhere, and nobody else', () => {
+  const dir = folder(); const keep = openKeep(dir); const door = createDoor(keep, () => 1e12); door.setPassphrase('alex', 'a long enough phrase'); door.setPassphrase('sam', 'another long phrase'); const a = door.signIn('alex', 'a long enough phrase'); const s = door.signIn('sam', 'another long phrase'); door.setPassphrase('alex', 'a different long phrase'); assert.equal(door.who(a.token), null); assert.equal(door.who(s.token).person, 'sam'); keep.close(); rmSync(dir, { recursive: true, force: true });
+});
+test('a flood of made-up names is turned away without the work, and one minute later it is over', () => {
+  const dir = folder(); const keep = openKeep(dir); let t = 1e12; const door = createDoor(keep, () => t); door.setPassphrase('alex', 'a long enough phrase'); for (let i = 0; i < 20; i++) assert.equal(door.signIn(`x${i}`, 'guess').wait, undefined); const began = performance.now(); for (let i = 0; i < 200; i++) assert.equal(door.signIn(`y${i}`, 'guess').quiet, true); assert.ok(performance.now() - began < 200, 'and costs next to nothing');
+  t += 61_000; assert.equal(door.signIn('alex', 'a long enough phrase').ok, true); keep.close(); rmSync(dir, { recursive: true, force: true });
+});
+test('a rule accepted at home replaces the one written in house.json', () => {
+  const dir = folder(); const keep = openKeep(dir); const c = HOUSE(1); const id = c.rules[0].id; keep.set('accepted', [{ kind: 'rule', body: { ...c.rules[0], name: 'The new wording' } }]); const live = realHouse(c, { now: () => 1e12, keep }); const same = live.house.rules.filter((r) => r.id === id); assert.equal(same.length, 1); assert.equal(same[0].name, 'The new wording'); keep.close(); rmSync(dir, { recursive: true, force: true });
+});
+test('a password with no name is refused before the hub starts', () => { assert.ok(checkConfig({ ...HOUSE(1), mqtt: { host: 'x', port: 1, user: 'hub', password: 'y' } }).some((w) => w.includes('no username'))); });

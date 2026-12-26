@@ -1,17 +1,18 @@
 // layers.js - what each layer of the drawing shows, worked out from the
 // running house. Returns plain lists; the drawing knows no devices.
-import { KINDS, tintOf, isActive, known } from '../../kernel/capabilities.js';
+import { KINDS, tintOf, isActive, known, describe } from '../../kernel/capabilities.js';
 import { KIND_ICON } from '../../ui/icons.js';
 import { rects } from '../../kernel/places.js';
 import { roomNeed } from '../../domain/chores.js';
 import { rows, today } from '../../data/store.js';
 
 export const LAYERS = [
-  { id: 'all', label: 'Everything', icon: 'house' }, { id: 'light', label: 'Lights', icon: 'lights', tint: 'light' }, { id: 'heat', label: 'Warmth', icon: 'climate', tint: 'heat' }, { id: 'power', label: 'Power', icon: 'energy', tint: 'power' }, { id: 'water', label: 'Water', icon: 'water', tint: 'water' },
-  { id: 'network', label: 'Wi-Fi', icon: 'network', tint: 'network' }, { id: 'security', label: 'Security', icon: 'security', tint: 'security' }, { id: 'sound', label: 'Sound', icon: 'sound', tint: 'sound' }, { id: 'clean', label: 'Cleaning', icon: 'chores', tint: 'clean' },
+  { id: 'all', label: 'Everything', icon: 'house' }, { id: 'light', page: 'lights', label: 'Lights', icon: 'lights', tint: 'light' }, { id: 'heat', page: 'climate', label: 'Warmth', icon: 'climate', tint: 'heat' }, { id: 'power', page: 'energy', label: 'Power', icon: 'energy', tint: 'power' }, { id: 'water', page: 'energy', label: 'Water', icon: 'water', tint: 'water' },
+  { id: 'network', page: 'network', label: 'Wi-Fi', icon: 'network', tint: 'network' }, { id: 'security', page: 'security', label: 'Security', icon: 'security', tint: 'security' }, { id: 'sound', page: 'sound', label: 'Sound', icon: 'sound', tint: 'sound' }, { id: 'clean', page: 'chores', label: 'Cleaning', icon: 'chores', tint: 'clean' },
 ];
-const QUIET = new Set(['motion', 'contact', 'smoke', 'leak', 'tap', 'shower', 'elec_meter', 'gas_meter', 'water_meter', 'router', 'access_point', 'hub', 'nas', 'camera', 'lock', 'alarm', 'stopcock', 'radiator', 'fridge', 'blind', 'boiler', 'doorbell']);
-const SPIN = { fan: 7, extractor: 5, purifier: 1.6, vacuum: 1.2 };
+/** Working is their usual state, so it is not drawn as news. */
+const STEADY = new Set(['router', 'access_point', 'hub', 'nas', 'elec_meter']);
+const SPIN = { fan: 9, extractor: 7, washer: 5 };
 const LIGHTS = new Set(['ceiling_light', 'lamp', 'strip_light', 'outdoor_light']);
 /** A lamp's own colour, from its warmth in kelvin: an ordinary lamp's
  *  when it has not said. */
@@ -19,15 +20,17 @@ export const glowOf = (k) => (!known(k) ? '#ffcf7d' : k < 2500 ? '#ffb347' : k <
 const mix = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const [x, y] = [p(a), p(b)]; return `#${x.map((v, i) => Math.round(v + (y[i] - v) * Math.min(1, Math.max(0, k))).toString(16).padStart(2, '0')).join('')}`; };
 export const warmthColour = (t, C) => (t < 18 ? mix(C.water, C.lamp, (t - 14) / 4) : mix(C.lamp, C.heat, (t - 18) / 4));
 
-export function thingsOn(layer, house, state, C, { tidy = false, room = null } = {}) {
+/** Every device as the drawing wants it: what it is, where, and how it
+ *  looks now. `room` is the one being looked into, where nothing is left
+ *  out for belonging to another layer. */
+export function thingsOn(layer, house, state, C, { room = null } = {}) {
   return house.devices.map((d) => {
-    const s = state(d.id); const k = KINDS[d.kind]; const fitted = d.status === 'in_use'; const on = fitted && isActive(d, s); const alert = !!s?.alert || !!s?.triggered || (d.kind === 'router' && s?.up === false);
-    const lit = LIGHTS.has(d.kind); const mine = layer === 'all' ? alert || (on && !QUIET.has(d.kind)) : k.layer === layer;
-    const show = mine || (room && d.room === room) ? 'full' : layer === 'all' && !(tidy && QUIET.has(d.kind)) && fitted ? 'dot' : 'none';
+    const s = state(d.id); const k = KINDS[d.kind]; const fitted = d.status === 'in_use'; const on = fitted && isActive(d, s); const alert = !!s?.alert || !!s?.triggered || (d.kind === 'router' && s?.up === false); const lit = LIGHTS.has(d.kind); const mine = layer !== 'all' && k.layer === layer; const here = room && d.room === room;
+    const show = mine || alert ? 'full' : layer === 'all' ? (fitted || here ? 'full' : 'none') : here ? 'faint' : 'none';
     // On its own layer a router that is working is not news: only what
     // has changed from the usual is filled in.
-    const steady = ['router', 'access_point', 'hub', 'nas', 'elec_meter'].includes(d.kind);
-    return { id: d.id, room: d.room, level: d.level, x: d.x, y: d.y, h: d.h, icon: KIND_ICON[d.kind] ?? 'info', show, on: alert || (on && !steady) || (layer === 'network' && steady && on), off: !fitted, lit, spin: SPIN[d.kind] ?? 0, colour: alert ? C.alarm : lit ? glowOf(s?.kelvin) : C[tintOf(d.kind)] ?? C.lamp, glow: lit && on && ['all', 'light'].includes(layer) ? 0.35 + 0.65 * ((s.level ?? 100) / 100) : 0, glowColour: glowOf(s?.kelvin) };
+    const busy = alert || (d.kind === 'boiler' ? (s?.kw ?? 0) > 0.05 : on && d.kind !== 'blind' && (!STEADY.has(d.kind) || layer === 'network')); const colour = alert ? C.alarm : lit ? glowOf(s?.kelvin) : C[tintOf(d.kind)] ?? C.lamp;
+    return { id: d.id, name: d.name, kind: d.kind, room: d.room, level: d.level, x: d.x, y: d.y, h: d.h, facing: d.facing, width: d.width, icon: KIND_ICON[d.kind] ?? 'info', says: fitted ? describe(d, s) : 'Not fitted', show, mark: mine || alert, on: busy, off: !fitted, lit, level01: lit ? (s?.level ?? 100) / 100 : 1, spin: SPIN[d.kind] ?? 0, colour, glow: lit && on && ['all', 'light'].includes(layer) ? 0.35 + 0.65 * ((s.level ?? 100) / 100) : 0, glowColour: glowOf(s?.kelvin), ...(d.kind === 'blind' ? { drop: known(s?.position) ? 1 - s.position / 100 : 0.12 } : {}), ...(d.kind === 'home_battery' ? { fill: (s?.battery ?? 0) / 100 } : {}) };
   });
 }
 
@@ -39,7 +42,7 @@ export function roomsOn(layer, house, building, state, C) {
     if (layer === 'power') { const said = house.devices.filter((d) => d.room === r.id && d.status === 'in_use' && KINDS[d.kind].caps.includes('power')).map((d) => state(d.id)?.watts); const read = said.filter(known); if (said.length && !read.length) { out[r.id] = { colour: C.line, a: 0, text: 'Not known' }; continue; } const w = read.reduce((a, x) => a + x, 0); out[r.id] = { colour: C.power, a: Math.min(0.5, Math.sqrt(w) / 90), text: w >= 1000 ? `${(w / 1000).toFixed(1)} kW` : `${Math.round(w)} W` }; continue; }
     if (layer === 'security') { const m = house.devices.find((d) => d.room === r.id && d.kind === 'motion'); out[r.id] = { colour: C.security, a: m && state(m.id)?.motion ? 0.34 : 0 }; continue; }
     if (layer === 'sound') { const p = house.devices.some((d) => d.room === r.id && KINDS[d.kind].layer === 'sound' && d.status === 'in_use' && isActive(d, state(d.id))); out[r.id] = { colour: C.sound, a: p ? 0.32 : 0 }; continue; }
-    if (layer === 'all' || layer === 'light') { const l = house.devices.filter((d) => d.room === r.id && LIGHTS.has(d.kind) && isActive(d, state(d.id))); const k = Math.min(1, l.reduce((a, d) => a + ((state(d.id).level ?? 100) / 100) * (d.kind === 'ceiling_light' ? 0.75 : 0.4), 0)); out[r.id] = { colour: l.length ? glowOf(state(l[0].id).kelvin) : C.lamp, a: k * (C.dark ? 0.3 : 0.55) }; }
+    if (layer === 'all' || layer === 'light') { const l = house.devices.filter((d) => d.room === r.id && LIGHTS.has(d.kind) && isActive(d, state(d.id))); const k = Math.min(1, l.reduce((a, d) => a + ((state(d.id).level ?? 100) / 100) * (d.kind === 'ceiling_light' ? 0.75 : 0.4), 0)); out[r.id] = { colour: l.length ? glowOf(state(l[0].id).kelvin) : C.lamp, a: k * (C.dark ? 0.3 : 0.55), lit: l.length ? glowOf(state(l[0].id).kelvin) : null }; }
   }
   return out;
 }

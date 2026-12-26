@@ -7,7 +7,7 @@ import { iconPath } from '../../ui/icons.js';
 import { theme } from '../../shell/theme.js';
 import { setQuery } from '../../shell/router.js';
 import * as prefs from '../../data/prefs.js';
-import { palette, setTurning, turning } from '../house/drawing.js';
+import { palette } from '../house/drawing.js';
 import { devicesIn, running } from '../../home/plans/room-ties.js';
 import { allIn } from '../../home/plans/room.js';
 import { plural } from '../../home/plans/which-house.js';
@@ -24,12 +24,12 @@ export function Solid(props) {
 }
 
 function Ink({ building, at, places, rooms, onPick, picked }) {
-  const box = useRef(null); const s = useRef(null); const [bad, setBad] = useState(false); const pick = useRef(onPick); pick.current = onPick; const floor = building.levels.some((l) => l.id === at) ? at : null;
-  const fill = () => { const sc = s.current; if (!sc) return; const C = palette(); sc.setColours(C); sc.focus(floor ? { level: floor } : null); sc.setOpen(at !== 'all'); sc.setSpin(turning.value && !floor); sc.setRooms(Object.fromEntries(rooms.map((r) => [r.id, { text: `${r.area.toFixed(1)} m\u00b2`, ...(picked === r.id ? { colour: C.lamp, a: 0.3 } : {}) }]))); sc.setThings(floor ? places.map((p) => ({ id: p.thing.id, x: p.x, y: p.y, h: building.levels.find((l) => l.id === p.level).elevation + 0.9, level: p.level, icon: picOf(p.thing), colour: C.lamp, on: picked === p.thing.id, lit: true, show: 'full', room: null })) : []); };
-  useEffect(() => { let on = true; import('../../scene/scene.js').then(({ createScene }) => { if (!on) return; try { s.current = createScene(box.current, { building, icons: ICONS, colours: palette(), own: true, onTap: (hit) => pick.current(hit?.device ?? hit?.room ?? null) }); } catch (e) { console.warn(e); setBad(true); return; } fill(); }, () => on && setBad(true)); return () => { on = false; s.current?.dispose(); s.current = null; }; }, [building.id]);
-  useEffect(fill, [at, places, rooms, picked, theme.value, turning.value]);
+  const box = useRef(null); const words = useRef(null); const s = useRef(null); const [bad, setBad] = useState(false); const [moved, setMoved] = useState(false); const pick = useRef(onPick); pick.current = onPick; const floor = building.levels.some((l) => l.id === at) ? at : null;
+  const fill = () => { const sc = s.current; if (!sc) return; const C = palette(); sc.setColours(C); sc.look({ outside: at === 'all', level: floor }); sc.setRooms(Object.fromEntries(rooms.map((r) => [r.id, { text: `${r.area.toFixed(1)} m\u00b2`, ...(picked === r.id ? { colour: C.lamp, a: 0.3 } : {}) }]))); sc.setThings(floor ? places.map((p) => ({ id: p.thing.id, kind: 'pin', name: p.thing.name, x: p.x, y: p.y, h: building.levels.find((l) => l.id === p.level).elevation + 0.9, facing: null, level: p.level, icon: picOf(p.thing), colour: C.lamp, on: picked === p.thing.id, lit: true, mark: true, show: 'full', room: building.rooms.find((r) => r.level === p.level).id })) : []); };
+  useEffect(() => { let on = true; import('../../scene/scene.js').then(({ createScene }) => { if (!on) return; try { s.current = createScene(box.current, { building, icons: ICONS, colours: palette(), words: words.current, own: true, still: matchMedia('(prefers-reduced-motion: reduce)').matches, onTap: (hit) => pick.current(hit?.device ?? hit?.room ?? null), onMoved: setMoved }); } catch (e) { console.warn(e); setBad(true); return; } fill(); }, () => on && setBad(true)); return () => { on = false; s.current?.dispose(); s.current = null; }; }, [building.id]);
+  useEffect(fill, [at, places, rooms, picked, theme.value]);
   if (bad) return html`<div class="draw draw--none"><p>This screen cannot show the drawing. The plan has the same rooms and the same sizes.</p></div>`;
-  return html`<div class="draw"><canvas ref=${box} class="draw__sheet" aria-hidden="true"></canvas>${!floor && html`<div class="draw__turn"><${Button} kind="quiet" icon=${turning.value ? 'pause' : 'rotate'} label=${turning.value ? 'Stop turning' : 'Turn slowly'} onClick=${() => setTurning(!turning.value)} /></div>`}</div>`;
+  return html`<div class="draw"><canvas ref=${box} class="draw__sheet" aria-hidden="true"></canvas><div class="draw__names" ref=${words} aria-hidden="true"></div>${moved && html`<div class="draw__turn"><${Button} kind="quiet" icon="fit" label="Show all of it" onClick=${() => s.current?.rest()} /></div>`}</div>`;
 }
 
 const NONE = [];

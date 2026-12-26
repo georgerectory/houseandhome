@@ -785,7 +785,9 @@ export const variants = [
       // --- Living room. The stove, and nothing else. ----------------
       F('lv-stove', 'ground', 'living', 'stove', 'Stove', [7.10, 5.32, 7.52, 5.77], { height: 0.65, fixed: true, facing: 'w' }),
       // --- Bedroom 3 ------------------------------------------------
-      F('b3-bed', 'first', 'bed3', 'bed', 'Single bed', [0.42, 0.23, 1.32, 2.13], { height: 0.55, facing: 'n' }),
+      // A bed faces its foot, as a sofa faces its front: the head goes to
+      // the wall behind, which is how the checklist states it.
+      F('b3-bed', 'first', 'bed3', 'bed', 'Single bed', [0.42, 0.23, 1.32, 2.13], { height: 0.55, facing: 's' }),
       // --- Bathroom -------------------------------------------------
       F('ba-bath', 'first', 'bathroom', 'bath', 'Bath', [2.645, 0.23, 4.145, 0.93], { height: 0.55, fixed: true, facing: 's', note: 'A 1.5m bath, because 1.5m is all the room is wide.' }),
       F('ba-wc', 'first', 'bathroom', 'wc', 'WC', [2.645, 1.20, 3.045, 1.90], { height: 0.78, fixed: true, facing: 'e' }),
@@ -800,11 +802,11 @@ export const variants = [
       F('es-basin', 'first', 'ensuite', 'basin', 'Basin', [6.72, 2.97, 7.20, 3.42], { height: 0.85, fixed: true, facing: 'n' }),
       F('es-shower', 'first', 'ensuite', 'shower', 'Shower', [7.13, 2.085, 7.97, 2.925], { height: 2.00, fixed: true, facing: 'w' }),
       // --- Master bedroom -------------------------------------------
-      F('ms-bed', 'first', 'master', 'bed', 'King bed', [4.63, 4.98, 6.63, 6.48], { height: 0.55, facing: 'w' }),
+      F('ms-bed', 'first', 'master', 'bed', 'King bed', [4.63, 4.98, 6.63, 6.48], { height: 0.55, facing: 'e' }),
       F('ms-bench', 'first', 'master', 'bench', 'Bench', [6.73, 5.12, 7.12, 6.28], { height: 0.45 }),
       F('ms-armchair', 'first', 'master', 'sofa', 'Armchair', [7.05, 6.70, 7.90, 7.45], { height: 0.85, facing: 'n' }),
       // --- Bedroom 1 ------------------------------------------------
-      F('b1-bed', 'first', 'bed1', 'bed', 'Double bed', [0.77, 3.60, 2.12, 5.50], { height: 0.55, facing: 'n' }),
+      F('b1-bed', 'first', 'bed1', 'bed', 'Double bed', [0.77, 3.60, 2.12, 5.50], { height: 0.55, facing: 's' }),
     ],
   },
 ];

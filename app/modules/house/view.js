@@ -1,41 +1,56 @@
-// House: the drawing, its layers, any room, any device, and the systems.
-import { html, useState, useRef, useEffect } from '../../vendor/ui.js';
-import { Along, Page, Section, Schedule, Row, Button, Segmented, Icon, Range } from '../../ui/kit.js';
-import { KIND_ICON } from '../../ui/icons.js';
+// House: the drawing, everything in it listed beside it, and the systems.
+//
+// Where the reader is stands in the address: ?room, ?floor, ?layer, ?see
+// (one thing), ?by (how the list is sorted) and ?above.
+import { html, useMemo, useRef, useState, useEffect } from '../../vendor/ui.js';
+import { Page, Section, Button, Segmented, Range, styles } from '../../ui/kit.js';
 import { Drawing } from './drawing.js';
 import { LAYERS } from './layers.js';
-import { RoomToo } from './room.js';
+import { List, PARTS } from './list.js';
 import { MODULES } from '../../shell/registry.js';
 import { ModuleList } from '../../shell/module-list.js';
 import { setQuery } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
-import { home, stateOf, caught, minute, roomName } from '../../home/runtime.js';
-import { open } from '../../home/control.js';
-import { Flick, flicks } from '../../home/ready.js';
-import { KINDS, tintOf, describe, isActive, known, NOT_KNOWN } from '../../kernel/capabilities.js';
+import { home, stateOf, caught, minute } from '../../home/runtime.js';
+import { hold, open } from '../../home/control.js';
+import { flicks } from '../../home/ready.js';
+import { primaryAction } from '../../kernel/capabilities.js';
 import { roundFor } from '../../shell/lines.js';
 import { MIN } from '../../kernel/time.js';
 
-export const DeviceRow = ({ d, where }) => { const s = stateOf(d.id); const off = d.status !== 'in_use'; const on = !off && d.kind !== 'blind' && isActive(d, s); return html`<${Row} icon=${KIND_ICON[d.kind] ?? 'info'} tint=${on ? tintOf(d.kind) : null} title=${d.name} off=${off} sub=${off ? 'Not fitted' : `${where ? `${roomName(d.room ?? 'outside')}. ` : ''}${describe(d, s)}`} onOpen=${() => open(d.id)} end=${flicks(d) && html`<${Flick} d=${d} />`} />`; };
+await styles(import.meta.url);
 
 /** The house as it was, put back together from what happened since. */
 function stateAgo(h, t) { const was = new Map(); for (const e of [...h.house.events].reverse()) { if (e.at <= t) break; if (e.type === 'change') was.set(e.device, !e.active); else if (e.type === 'first') was.set(e.device, null); } return (id) => { const s = h.house.state(id); if (!was.has(id) || !s) return s; const on = was.get(id); if (on === null) return { heard: null }; const d = h.house.device(id); return { ...s, on, heating: on, playing: on, open: d.kind === 'stopcock' ? !on : on, locked: !on, motion: on, phase: on ? 'running' : 'idle', lpm: on ? 5 : 0, position: d.kind === 'blind' ? (on ? 0 : 100) : s.position, watts: on ? d.watts : 0 }; }; }
+const folkAgo = (h, t) => h.sim.folk?.all(t).filter((p) => p.home && p.room).map((p, i) => { const n = h.graph.nodes.get(p.room); return { initials: p.initials, x: n.x + i * 0.5, y: n.y, h: h.building.levels.find((l) => l.id === n.level).elevation + 1.15, level: n.level }; }) ?? null;
 
 export default function House({ route }) {
-  const h = home.value; const q = route.query; const layer = LAYERS.some((l) => l.id === q.layer) ? q.layer : 'all'; const room = h?.building.rooms.find((r) => r.id === q.room) ?? null; const level = room?.level ?? h?.building.levels.find((l) => l.id === q.floor)?.id ?? null; const control = useRef(null); const [shut, setShut] = useState(false); const [ago, setAgo] = useState(0); const [playing, play] = useState(false); void minute.value;
+  const h = home.value; const q = route.query; const control = useRef(null); void minute.value;
+  const layer = LAYERS.some((l) => l.id === q.layer) ? q.layer : 'all'; const part = PARTS.some((p) => p.id === q.see) ? q.see : null; const thing = part ? null : (h?.house.device(q.see) ?? h?.building.furniture.find((f) => `f:${f.id}` === q.see) ?? h?.building.features.find((f) => `f:${f.id}` === q.see) ?? null); const see = part ?? (thing ? q.see : null); const device = h?.house.device(q.see) ?? null;
+  const by = ['rooms', 'systems', 'parts'].includes(q.by) ? q.by : layer !== 'all' ? 'systems' : part ? 'parts' : 'rooms'; const outside = q.floor === 'outside' || q.room === 'outside';
+  const room = h?.building.rooms.find((r) => r.id === (q.room ?? (by === 'rooms' ? thing?.room : null))) ?? null; const level = room?.level ?? h?.building.levels.find((l) => l.id === q.floor)?.id ?? null; const above = q.above === '1';
+  const view = useMemo(() => ({ outside, level, room: room?.id ?? null, see, above }), [outside, level, room?.id, see, above]);
+
+  const [back, look] = useState(false); const [ago, setAgo] = useState(0); const [playing, play] = useState(false); const now = () => { look(false); play(false); setAgo(0); };
   useEffect(() => { if (!playing) return undefined; const t = setInterval(() => setAgo((a) => { if (a <= 10) { play(false); return 0; } return a - 10; }), 160); return () => clearInterval(t); }, [playing]);
-  const past = ago && h ? stateAgo(h, h.sim.time() - ago * MIN) : null; const folk = ago && h?.sim.folk ? h.sim.folk.all(h.sim.time() - ago * MIN).filter((p) => p.home && p.room).map((p, i) => { const n = h.graph.nodes.get(p.room); return { initials: p.initials, x: n.x + i * 0.5, y: n.y, h: h.building.levels.find((l) => l.id === n.level).elevation + 1.15, level: n.level }; }) : null;
-  const round = layer === 'clean' ? roundFor(40) : null; const devices = (h?.house.devices ?? []).filter((d) => (room ? d.room === room.id : level ? d.level === level : true) && (layer === 'all' || layer === 'clean' || KINDS[d.kind].layer === layer)); const listed = room || layer !== 'all';
-  return html`<${Page} title=${room ? room.name : 'House'} lede=${room ? null : 'Tap a room to go in. Hold a lamp to switch it.'} back=${room || level ? { href: `#/house${layer === 'all' ? '' : `?layer=${layer}`}`, label: 'Whole house' } : null}>
-    <${Along} class="layers" label="Layers" now=${layer}>${LAYERS.map((l) => html`<button type="button" key=${l.id} class=${`layer t-${l.tint ?? 'light'}`} aria-pressed=${l.id === layer ? 'true' : 'false'} onClick=${() => setQuery({ layer: l.id === 'all' ? null : l.id })}><${Icon} name=${l.icon} /><span>${l.label}</span></button>`)}<//>
-    <div class="house"><${Drawing} own layer=${layer} control=${control} opened=${!shut} focus=${level ? { level, room: room?.id ?? null } : null} route=${round?.path ?? null} past=${past} people=${folk} onRoom=${(hit) => (hit && hit.room !== room?.id ? setQuery({ room: hit.room, floor: null }, !room) : setQuery({ room: null }))} />
-      <div class="house__tools"><${Button} icon="plus" label="Closer" onClick=${() => control.current?.zoomBy(1.25)} /><${Button} icon="minus" label="Further" onClick=${() => control.current?.zoomBy(0.8)} /><${Button} icon="layers" label=${shut ? 'Open the house up' : 'Close the house'} pressed=${shut ? 'false' : 'true'} onClick=${() => setShut(!shut)} /></div></div>
-    <div class="house__bar">${h && html`<${Segmented} label="Floor" value=${level ?? 'all'} onChange=${(id) => setQuery({ floor: id === 'all' ? null : id, room: null })} options=${[{ id: 'all', label: 'All' }, ...h.building.levels.map((l) => ({ id: l.id, label: l.name.replace(' floor', '') }))]} />`}
-      ${caught.value >= 1 && html`<div class="replay"><${Button} kind="quiet" icon=${playing ? 'pause' : 'play'} label=${playing ? 'Pause' : 'Play the last day'} onClick=${() => { if (!playing && ago === 0) setAgo(1440); play(!playing); }} /><${Range} value=${1440 - ago} min=${0} max=${1440} step=${10} label="Look back over the last day" onChange=${(v) => { play(false); setAgo(1440 - v); }} /><span class="replay__at">${ago ? say.clock(h.sim.time() - ago * MIN) : 'Now'}</span></div>`}</div>
-    ${round && html`<${Section} title="A 40-minute round" side=${html`<a href="#/chores">Jobs</a>`}><${Schedule}>${round.jobs.map((j, i) => html`<${Row} key=${j.chore.id + i} lead=${html`<span class="num">${i + 1}</span>`} title=${j.chore.title} sub=${j.room?.name} />`)}<//><//>`}
-    ${listed && layer !== 'clean' && html`<${Section} title=${room ? 'In this room' : LAYERS.find((l) => l.id === layer).label}><${Schedule}>${[...devices].sort((a, b) => (a.status === 'in_use' ? 0 : 1) - (b.status === 'in_use' ? 0 : 1)).map((d) => html`<${DeviceRow} key=${d.id} d=${d} where=${!room} />`)}<//><//>`}
-    ${room && layer === 'all' && html`<${RoomToo} key=${room.id} h=${h} room=${room} />`}
-    <${Section} title="Systems"><${ModuleList} modules=${MODULES.filter((m) => m.place === 'house')} /><//>
-    ${!listed && h && html`<${Section} title="Rooms"><${Schedule}>${h.building.rooms.map((r) => { const c = caught.value >= 1 ? h.house.roomClimate(r.id) : null; const on = h.house.devices.filter((d) => d.room === r.id && d.status === 'in_use' && KINDS[d.kind].layer === 'light' && d.kind !== 'blind' && isActive(d, stateOf(d.id))).length; return html`<${Row} key=${r.id} icon="door" title=${r.name} sub=${on ? `${on} ${on === 1 ? 'light' : 'lights'} on` : null} onOpen=${() => { setQuery({ room: r.id, floor: null }, true); scrollTo({ top: 0 }); }} end=${c && (known(c.temp) ? html`<span class="row__fig">${c.temp.toFixed(1)}\u00b0</span>` : html`<span class="t-2">${NOT_KNOWN}</span>`)} />`; })}<//><//>`}
+  const past = useMemo(() => (ago && h ? stateAgo(h, h.sim.time() - ago * MIN) : null), [ago, h]); const folk = useMemo(() => (ago && h ? folkAgo(h, h.sim.time() - ago * MIN) : null), [ago, h]); const round = useMemo(() => (layer === 'clean' ? roundFor(40) : null), [layer, h]);
+
+  // Going in is a step that Back comes out of; moving about once inside
+  // is not.
+  const whole = !room && !see; const toRoom = (id) => setQuery({ room: id, floor: null, see: null }, whole && !!id);
+  const toThing = (t) => { if (t.id === see) { setQuery({ see: null }); return; } setQuery({ see: t.id, ...(by === 'rooms' ? { room: t.room ?? 'outside' } : { room: null }), floor: null }, whole); };
+  const picked = (hit) => {
+    if (hit?.device) toThing({ id: hit.device, room: hit.room }); else if (hit?.room && hit.room !== room?.id) setQuery({ room: hit.room, floor: null, see: null }, whole); else if (see) setQuery({ see: null, ...(q.room === 'outside' ? {} : { room: room?.id ?? null }) }); else if (!hit && room) setQuery({ room: null }); else if (!hit && level) setQuery({ floor: null });
+  };
+  const at = outside || device?.room === null ? 'outside' : level ?? 'floors'; const act = device && flicks(device) ? primaryAction(device, stateOf(device.id)) : null;
+  return html`<${Page} title=${room ? room.name : q.room === 'outside' || (device && !device.room) ? 'Outside' : 'House'} acts=${(!whole || level || outside) && html`<${Button} icon="left" label="Whole house" onClick=${() => setQuery({ room: null, floor: null, see: null })} />`}>
+    <div class="house"><div class="house-stage"><${Drawing} own kept layer=${layer} view=${view} control=${control} route=${round?.path ?? null} past=${past} people=${folk} onPick=${picked}>${({ moved }) => html`
+      <div class="house-tools house-tools--top"><${Button} icon="above" label="From above" pressed=${above ? 'true' : 'false'} onClick=${() => setQuery({ above: above ? null : 1 })} /><${Button} icon="rotate" label="Turn it" onClick=${() => control.current?.turnBy(Math.PI / 4)} />${caught.value >= 1 && html`<${Button} icon="clock" label="Look back over the last day" pressed=${back ? 'true' : 'false'} onClick=${() => (back ? now() : look(true))} />`}</div>
+      <div class="house-tools"><${Button} icon="fit" label="Show all of it" disabled=${!moved} onClick=${() => control.current?.rest()} /><${Button} icon="plus" label="Closer" onClick=${() => control.current?.zoomBy(1.5)} /><${Button} icon="minus" label="Further" onClick=${() => control.current?.zoomBy(1 / 1.5)} /></div>
+      <div class="house-bar">${back ? html`<div class="house-replay"><${Button} icon=${playing ? 'pause' : 'play'} label=${playing ? 'Pause' : 'Play the last day'} onClick=${() => { if (!playing && ago === 0) setAgo(1440); play(!playing); }} /><${Range} value=${1440 - ago} min=${0} max=${1440} step=${10} label="Look back over the last day" onChange=${(v) => { play(false); setAgo(1440 - v); }} /><span class="house-replay__at">${ago ? say.clock(h.sim.time() - ago * MIN) : 'Now'}</span></div>`
+        : see ? html`${act && html`<${Button} onClick=${() => hold(device.id)}>${act.label}<//>`}${device && html`<${Button} onClick=${() => open(device.id)}>Details<//>`}<${Button} icon="close" label=${room ? 'Whole room' : 'Whole house'} onClick=${() => setQuery({ see: null, room: q.room === 'outside' ? 'outside' : room?.id ?? null })} />`
+          : h && html`<${Segmented} label="What to look at" value=${at} onChange=${(id) => setQuery({ floor: id === 'floors' ? null : id, room: null, see: null })} options=${[{ id: 'floors', label: 'Floors' }, ...h.building.levels.map((l) => ({ id: l.id, label: l.name.replace(' floor', '') })), { id: 'outside', label: 'Outside' }]} />`}</div>`}<//></div>
+      <div class="house-side"><${List} by=${by} room=${q.room === 'outside' || (by === 'rooms' && device && !device.room) ? 'outside' : room?.id ?? null} layer=${layer} see=${see} round=${round} onBy=${(v) => setQuery({ by: v === 'rooms' ? null : v, layer: null, see: null, ...(v === 'rooms' ? {} : { room: null }) })} onRoom=${toRoom} onLayer=${(id) => setQuery({ layer: id, by: 'systems', see: null })} onSee=${toThing} onHover=${(id) => control.current?.setHover(id)} />
+    <div class="house-more"><${Section} title="Running the house"><${ModuleList} modules=${MODULES.filter((m) => m.place === 'house')} /><//></div></div></div>
   <//>`;
 }

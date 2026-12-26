@@ -34,7 +34,7 @@ function LastDay({ h, show }) {
 
 function Reach({ h }) {
   if (!h.building || !h.graph) return null; const list = byRoom(h.house, h.building); if (!list.length) return null; const weak = list.filter((x) => x.worst < -67); const poor = list[0];
-  return html`<${Section} title="Wi-Fi in each room" side=${html`<a href="#/house?layer=network">Larger</a>`}><div class="network__draw"><${Drawing} layer="network" onRoom=${(hit) => { if (hit?.room) location.hash = `#/house?layer=network&room=${hit.room}`; }} /></div>
+  return html`<${Section} title="Wi-Fi in each room" side=${html`<a href="#/house?layer=network">Larger</a>`}><div class="network__draw"><${Drawing} layer="network" onPick=${(hit) => { if (hit?.room) location.hash = `#/house?layer=network&room=${hit.room}`; }} /></div>
     <${Schedule} label="Weakest rooms">${weak.length ? weak.map((x) => html`<${Row} key=${x.room.id} lead=${html`<${Signal} db=${x.worst} />`} title=${x.room.name} sub=${`${signalWord(x.worst)} in the furthest corner. Video may stutter there`} href=${`#/house?layer=network&room=${x.room.id}`} />`) : html`<${Row} icon="check" tint="network" title="Good enough for video everywhere" sub=${`Weakest: the far corner of ${poor.room.name}, still ${signalWord(poor.worst).toLowerCase()}`} />`}<//>
     <p class="t-s t-2 gap-t">Worked out from the drawing, not measured.</p><//>`;
 }

@@ -8,7 +8,7 @@ import { say } from '../../shell/words.js';
 import { home, stateOf, ofKind, beat, minute, roomName } from '../../home/runtime.js';
 import { open, send, sendAll } from '../../home/control.js';
 import { ready, heard, says, Flick, NotYet } from '../../home/ready.js';
-import { DeviceRow } from '../house/view.js';
+import { DeviceRow } from '../house/device-row.js';
 import { purpose } from '../../kernel/places.js';
 import { known, NOT_KNOWN } from '../../kernel/capabilities.js';
 import { DAY, dateKey } from '../../kernel/time.js';

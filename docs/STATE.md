@@ -2,11 +2,12 @@
 
 What is in flight. Rewritten in place, 40 lines at most.
 
-## Version 1.0
+## Version 1.1
 
 One app (`app/`), the house's own computer (`hub/`), household tables and
 one list of checks. The site is published from `main`; work is on a
-branch until its own checks and GitHub's have passed.
+branch until its own checks and GitHub's have passed. 1.1 is the drawing
+and the list beside it.
 
 ## The live database is finished
 

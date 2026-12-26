@@ -56,5 +56,5 @@ function Costs() {
 export default function Today() {
   const h = home.value; void minute.value; const k = today(); const w = h && caught.value >= 1 && !pretend.value ? h.sim.weather() : null;
   return html`<${Page} title=${say.weekday(k)} lede=${w ? `${say.date(k)}. ${sayWeather(w)}.` : say.date(k)}>
-    <div class="hub"><div class="hub__needs"><${Needs} /></div><div class="hub__house"><${Drawing} tidy onRoom=${(hit) => go(hit ? `/house?room=${hit.room}` : '/house')} /><${Costs} /><${Scenes} /></div><div class="hub__day"><${Day} /><${Jobs} /><${Ahead} /></div></div><//>`;
+    <div class="hub"><div class="hub__needs"><${Needs} /></div><div class="hub__house"><${Drawing} kept onPick=${(hit) => go(hit?.device ? `/house?see=${encodeURIComponent(hit.device)}` : hit?.room ? `/house?room=${encodeURIComponent(hit.room)}` : '/house')} /><${Costs} /><${Scenes} /></div><div class="hub__day"><${Day} /><${Jobs} /><${Ahead} /></div></div><//>`;
 }

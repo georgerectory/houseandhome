@@ -32,4 +32,4 @@ function Papers({ h, room }) {
   return html`<${Section} title="Papers"><${Schedule}>${list.map((r) => html`<${Row} key=${r.id} icon="records" title=${r.title} sub=${[`${r.kind[0].toUpperCase()}${r.kind.slice(1)}`, r.ends_on && `until ${say.day(r.ends_on, true)}`].filter(Boolean).join(', ')} href=${link('records', r.id)} />`)}<//><//>`;
 }
 /** Nothing real is shown against a house that is only an example. */
-export const RoomToo = ({ h, room }) => (pretend.value ? null : html`<div class="cols cols--2 house-too"><div><${Jobs} h=${h} room=${room} /><${Papers} h=${h} room=${room} /></div><div>${viewer() && html`<${Work} h=${h} room=${room} />`}</div></div>`);
+export const RoomToo = ({ h, room }) => (pretend.value ? null : html`<div class="house-too"><${Jobs} h=${h} room=${room} /><${Papers} h=${h} room=${room} />${viewer() && html`<${Work} h=${h} room=${room} />`}</div>`);

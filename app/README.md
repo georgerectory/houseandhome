@@ -59,6 +59,19 @@ export default function Bills({ route }) {           // route: { id, rest: [], q
 - Old engines that return HTML strings (they escape for themselves) go
   through `<${Html} of=${string} />`. Nothing else may.
 
+## The drawing
+
+`scene/scene.js` puts it together; each part beside it does one thing.
+`draw.js` is the building and `stand.js` where each thing goes, both pure.
+`shapes.js` is what each kind looks like, drawn with `pen.js`: a new kind
+of device needs a shape there, or the test fails. `camera.js` is where it
+is seen from, `hands.js` the fingers, wheel and keys that move it.
+
+A screen uses it through `modules/house/drawing.js`, never by itself.
+What to look at goes in the address (`room`, `floor`, `see`, `layer`,
+`above`), so Back and a link both work. What a person has hidden is kept on
+the device in `modules/house/shown.js`. Hiding a thing never switches it.
+
 ## With no connection
 
 `sw.js` keeps one whole version of the app on the device and nothing

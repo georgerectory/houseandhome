@@ -125,7 +125,7 @@
 .chip--on { background: var(--lamp); color: var(--lamp-ink); border-color: var(--lamp); }
 /* Words you can press get a thumb's height without moving the line. */
 .sec__side > a { position: relative; }
-.sec__side > a::before { content: ''; position: absolute; inset: 50% 0 auto; height: 2.75rem; min-width: 2.75rem; translate: 0 -50%; }
+.sec__side > a::before { content: ''; position: absolute; inset: 50% 0 auto auto; height: 2.75rem; width: max(100%, 2.75rem); translate: 0 -50%; }
 @media (pointer: coarse) { summary { min-height: 2.75rem; align-content: center; } button.chip, label.chip { min-height: 2.5rem; padding-inline: 0.8rem; border-radius: 1.25rem; } }
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 

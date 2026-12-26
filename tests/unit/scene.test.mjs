@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { apart } from '../../app/scene/apart.js';
 import { readFileSync } from 'node:fs';
 import { outline } from '../../app/scene/solid.js';
-import { draw } from '../../app/scene/draw.js';
+import { draw, openRoom } from '../../app/scene/draw.js';
 import { composeBuilding } from '../../app/engine/building.js';
 
 const J = (b, p) => JSON.parse(readFileSync(new URL(`../../data/buildings/${b}/${p}`, import.meta.url)));
@@ -16,8 +16,12 @@ test('a hole through a wall is outlined on both faces', () => { const o = outlin
 test('faces point outwards', () => { const [a, b, c] = outline([[0, 0, 0, 1, 1, 1]]).faces.find((f) => f.every((p) => p[2] === 1)); const n = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); assert.ok(n > 0); });
 for (const b of homes) test(`${b.id}: drawn whole, every point a number, within the plot`, () => {
   const d = draw(b); assert.equal(d.levels.length, b.levels.length); const q = d.bounds;
-  for (const l of d.levels) { assert.ok(l.full.strong.length > 60); assert.ok(l.low.strong.every((e) => e.every((p) => p[1] <= l.z + 1.151)), 'cut walls stay cut'); for (const e of [...l.full.strong, ...l.full.fine, ...l.inside.fine]) for (const p of e) { assert.ok(p.every(Number.isFinite)); assert.ok(p[0] > q.x1 - 1.2 && p[0] < q.x2 + 1.2 && p[2] > q.y1 - 1.2 && p[2] < q.y2 + 1.2, JSON.stringify(p)); } }
+  for (const l of d.levels) { assert.ok(l.full.strong.length > 20); assert.ok(l.low.strong.length > 60); assert.ok(l.low.strong.every((e) => e.every((p) => p[1] <= l.z + 1.151)), 'cut walls stay cut'); for (const e of [l.full, l.low].flatMap((w) => [...w.strong, ...w.joinery.strong, ...w.joinery.fine]).concat(l.slab.strong, l.stairs.strong)) for (const p of e) { assert.ok(p.every(Number.isFinite)); assert.ok(p[0] > q.x1 - 1.2 && p[0] < q.x2 + 1.2 && p[2] > q.y1 - 1.2 && p[2] < q.y2 + 1.2, JSON.stringify(p)); } }
   assert.ok(d.top.strong.length > 8); assert.ok(d.ground.text.some((t) => t.text === (q.x2 - q.x1).toFixed(2)));
+});
+
+for (const b of homes) test(`${b.id}: a room looked into has its far walls standing and its near ones cut`, () => {
+  for (const r of b.rooms) for (const from of [[1, 1], [-1, 1], [0, 1], [1, -1]]) { const o = openRoom(b, r.id, from); const z = b.levels.find((l) => l.id === r.level).elevation; const [x1, y1, x2, y2] = r.rect ?? r.rects[0]; const tall = o.strong.flat().filter((p) => p[1] > z + 1.7); assert.ok(tall.length > 4, `${r.id} has no wall standing`); assert.ok(o.cap.length > 0); const mid = [(x1 + x2) / 2, (y1 + y2) / 2]; const near = tall.filter((p) => (p[0] - mid[0]) * from[0] > (x2 - x1) / 2 + 0.05 && (p[2] - mid[1]) * from[1] > (y2 - y1) / 2 + 0.05); if (from[0] && from[1] && !r.rects) assert.equal(near.length, 0, `${r.id} is hidden behind its own corner`); }
 });
 
 test('the size printed is outside face to outside face, whatever the walls are made of', () => {

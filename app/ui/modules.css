@@ -4,8 +4,20 @@
 .draw { position: relative; }
 .draw__sheet { width: 100%; height: 100%; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .draw__sheet:active { cursor: grabbing; }
-.draw__turn { position: absolute; inset-block-end: 0; inset-inline-start: 0; }
+.draw__sheet:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+.draw__turn { position: absolute; inset-block-end: 0; inset-inline-start: 0; display: flex; }
 .draw--none { display: grid; place-content: center; padding: var(--s5); color: var(--ink-2); border: 1px dashed var(--rule-strong); }
+/* Words over the drawing, edged with the ground so a line behind them
+   does not run into the letters. */
+.draw__names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.draw__name { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: grid; justify-items: center; width: max-content; opacity: 0; font-size: 0.75rem; line-height: 1.2; color: var(--ink); text-shadow: 0 0 2px var(--ground), 0 0 3px var(--ground), 0 0 4px var(--ground), 0 1px 5px var(--ground); }
+.draw__name[data-on] { opacity: 1; }
+.draw__name b { font-weight: 560; } .draw__name :is(b, span):empty { display: none; }
+.draw__name--size { color: var(--ink-2); }
+.draw__name--call { max-width: 15rem; padding: 0.3rem 0.6rem; font-size: var(--size-s); justify-items: start; background: var(--ground); border: 1px solid var(--ink); border-radius: var(--radius); text-shadow: none; }
+.draw__name--call b { font-weight: 620; } .draw__name--call span { color: var(--ink-2); }
+.draw__name--call::after { content: ''; position: absolute; inset-block-start: 100%; inset-inline-start: var(--at, 50%); width: 1px; height: 26px; background: var(--ink); }
+.draw__name--call[data-under]::after { inset-block: auto 100%; }
 
 .hub__house .draw { height: min(56svh, 30rem); margin-inline: calc(var(--gutter) * -1); }
 .hub__house .draw__turn { inset-inline-start: calc(var(--gutter) - var(--s3)); }
@@ -23,29 +35,6 @@
   .hub__house { grid-area: house; position: sticky; top: calc(var(--target) + var(--s4)); }
   .hub__house .draw { height: calc(100dvh - 21rem); min-height: 22rem; margin-inline: 0; }
   .hub__house .draw__turn { inset-inline-start: 0; }
-}
-
-.layers { display: flex; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); border-block: 1px solid var(--rule-strong); }
-.layer { display: flex; align-items: center; gap: var(--s2); min-height: var(--target); padding: 0 var(--s3); font-size: 0.9375rem; color: var(--ink-2); white-space: nowrap; position: relative; }
-.layer[aria-pressed='true'] { color: var(--ink); font-weight: 620; }
-.layer[aria-pressed='true'] .icon { color: var(--tint); }
-.layer[aria-pressed='true']::after { content: ''; position: absolute; inset-inline: var(--s2); inset-block-end: -1px; height: 3px; background: var(--tint); }
-.house { position: relative; }
-.house .draw { height: min(62svh, 40rem); margin-inline: calc(var(--gutter) * -1); }
-.house .draw__turn { inset-inline-start: calc(var(--gutter) - var(--s3)); }
-.house__tools { position: absolute; inset-block-end: 0; inset-inline-end: 0; display: grid; gap: var(--s1); }
-.house__tools .btn:not([aria-pressed='true']) { background: var(--ground); }
-.house-too { margin-block-start: var(--s7); }
-.house__bar .seg { justify-self: start; }
-.house__bar { display: grid; gap: var(--s2) var(--s5); padding-block: var(--s3); }
-.replay { display: grid; grid-template-columns: auto minmax(0, 1fr) 3.5rem; align-items: center; gap: var(--s2); }
-.replay__at { font-weight: 560; text-align: end; }
-.num { font-weight: 620; min-width: 1.5rem; text-align: center; }
-@media (min-width: 900px) {
-  .layers { margin-inline: 0; padding-inline: 0; }
-  .house .draw { height: calc(100dvh - 17rem); min-height: 26rem; margin-inline: 0; }
-  .house .draw__turn { inset-inline-start: 0; }
-  .house__bar { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
 }
 
 /* --- Sheets, fields, the way in ------------------------------------- */

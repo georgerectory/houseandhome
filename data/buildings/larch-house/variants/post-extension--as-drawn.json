@@ -527,7 +527,7 @@
    ],
    "confidence": "drafted",
    "height": 0.55,
-   "facing": "n"
+   "facing": "s"
   },
   {
    "id": "ba-bath",
@@ -711,7 +711,7 @@
    ],
    "confidence": "drafted",
    "height": 0.55,
-   "facing": "w"
+   "facing": "e"
   },
   {
    "id": "ms-bench",
@@ -758,7 +758,7 @@
    ],
    "confidence": "drafted",
    "height": 0.55,
-   "facing": "n"
+   "facing": "s"
   }
  ]
 }

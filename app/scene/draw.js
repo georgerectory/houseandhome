@@ -1,11 +1,12 @@
-// draw.js - a building turned into lines and paper. Pure: no three.js,
+// draw.js - a building turned into lines and paper: its walls, floors,
+// stairs and roof. What stands in it is in shapes.js. Pure: no three.js,
 // no DOM, so what is drawn can be counted and checked.
 //
 // Two weights of line, the way a drafter would: STRONG for what the
-// house is, FINE for what is in it. PAPER is the blank surface that
-// hides the lines behind it. Space is [x, up, y]: plan metres, up.
+// house is, FINE for its detail. PAPER is the blank surface that hides
+// the lines behind it, and CAP is where a wall is cut through, which a
+// plan fills in. Space is [x, up, y]: plan metres, up.
 import { outline } from './solid.js';
-import { partsOf } from '../engine/model3d/furniture-parts.js';
 import { rects } from '../kernel/places.js';
 
 const T = { external: 0.23, internal: 0.13, party: 0.3 };
@@ -13,65 +14,90 @@ const thickIn = (d) => (w) => w.thickness ?? { external: d.wallExternal, interna
 const up = ([x, y, z]) => [x, z, y];
 const box = (r, z0, z1) => [r[0], r[1], z0, r[2], r[3], z1];
 
-/** Every storey, the roof over them, and the ground they stand on. */
-export function draw(building, { cut = 1.15 } = {}) {
+/** The frame every wall and opening is set out from. */
+function setOut(building) {
   const d = building.defaults ?? {}; const thick = thickIn(d);
   const along = (w, s, e, grow) => { const t = thick(w) / 2; const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); const u = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len]; const a = [w.a[0] + u[0] * (s - (grow?.[0] ? t : 0)), w.a[1] + u[1] * (s - (grow?.[0] ? t : 0))]; const b = [w.a[0] + u[0] * (e + (grow?.[1] ? t : 0)), w.a[1] + u[1] * (e + (grow?.[1] ? t : 0))]; const n = [Math.abs(u[1]) * t, Math.abs(u[0]) * t]; return [Math.min(a[0], b[0]) - n[0], Math.min(a[1], b[1]) - n[1], Math.max(a[0], b[0]) + n[0], Math.max(a[1], b[1]) + n[1]]; };
   const size = (o) => ({ head: o.head ?? (o.type === 'garage' ? d.garageDoorHeight ?? 2.13 : o.type === 'door' ? d.doorHeight ?? 1.98 : d.windowHead ?? 2.05), sill: o.sill ?? (o.type === 'window' ? d.windowSill ?? 0.9 : 0) });
+  return { d, thick, along, size };
+}
 
+/**
+ * The walls of one storey, up to `top`. `whole` names the stretches that
+ * keep their full height all the same: a map of a wall's id to the part
+ * of it, in metres along. That is how a room is shown with its far walls
+ * standing and its near ones cut down.
+ */
+function walls(building, level, top, whole = new Map(), shell = 0) {
+  const { d, thick, along, size } = setOut(building); const z = level.elevation; const mine = building.walls.filter((w) => w.level === level.id && !(shell && w.kind === 'internal')); const openings = building.openings.filter((o) => mine.some((w) => w.id === o.wall));
+  const boxes = []; const kept = (w, a, b) => { const k = whole.get(w.id); return !!k && (a + b) / 2 >= k[0] && (a + b) / 2 <= k[1]; };
+  for (const w of mine) {
+    const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); if (!len) continue; const full = w.height ?? (shell || level.ceilingHeight); const cuts = (whole.get(w.id) ?? []).filter((v) => v > 0.01 && v < len - 0.01);
+    const put = (s, e, lo, hi, ends = [false, false]) => { const at = [s, ...cuts.filter((v) => v > s + 0.001 && v < e - 0.001), e]; for (let i = 1; i < at.length; i++) { const h = Math.min(kept(w, at[i - 1], at[i]) ? full : top, full); if (h > lo) boxes.push(box(along(w, at[i - 1], at[i], [ends[0] && i === 1, ends[1] && i === at.length - 1]), z + lo, z + Math.min(hi, h))); } };
+    let at = 0; for (const o of openings.filter((q) => q.wall === w.id).sort((p, q) => p.at - q.at)) { const s = Math.max(0, o.at - o.width / 2); const e = Math.min(len, o.at + o.width / 2); const { sill, head } = size(o); if (s > at || at === 0) put(at, s, 0, full, [at === 0, false]); if (sill > 0) put(s, e, 0, sill); put(s, e, head, full); at = e; }
+    put(at, len, 0, full, [at === 0, true]);
+  }
+  for (const f of building.features) if (!shell && f.level === level.id && f.kind === 'chimney_breast') boxes.push(box(f.rect, z, z + Math.min(whole.has(f.id) ? Infinity : top, f.height ?? level.ceilingHeight)));
+  const made = outline(boxes); const isCut = (q) => q.every((p) => Math.abs(p[2] - (z + top)) < 0.002); const cap = made.faces.filter(isCut);
+
+  const strong = []; const fine = []; const panes = []; // frames, bars, leaves, and the arc each door sweeps
+  const inside = ([x, , y]) => building.rooms.find((r) => r.level === level.id && rects(r).some((q) => x > q[0] && x < q[2] && y > q[1] && y < q[3]));
+  for (const o of openings) {
+    const w = mine.find((q) => q.id === o.wall); const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); const u = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len]; const { sill, head } = size(o); const hi = Math.min(head, kept(w, o.at - o.width / 2, o.at + o.width / 2) ? Infinity : top); if (hi <= sill) continue;
+    const P = (s, h, off = 0) => [w.a[0] + u[0] * s - u[1] * off, z + h, w.a[1] + u[1] * s + u[0] * off]; const s0 = o.at - o.width / 2; const s1 = o.at + o.width / 2; const t = thick(w) / 2;
+    if (o.type === 'window') {
+      const bars = Math.max(1, Math.round(o.width / 0.55)); const f = 0.05; for (let i = 0; i <= bars; i++) { const s = s0 + f + ((o.width - 2 * f) * i) / bars; fine.push([P(s, sill + f), P(s, hi === head ? hi - f : hi)]); }
+      fine.push([P(s0, sill + f), P(s1, sill + f)]); if (hi === head) { fine.push([P(s0, hi - f), P(s1, hi - f)]); fine.push([P(s0, hi - 0.38), P(s1, hi - 0.38)]); }
+      panes.push({ room: (inside(P(o.at, 0, t + 0.1)) ?? inside(P(o.at, 0, -t - 0.1)))?.id ?? null, face: [P(s0, sill), P(s1, sill), P(s1, hi), P(s0, hi)] });
+      if (w.kind === 'external') for (const side of [t + 0.05, -t - 0.05]) if (!inside(P(o.at, 0, side))) strong.push([P(s0 - 0.05, sill, side), P(s1 + 0.05, sill, side)]);
+      continue;
+    }
+    if (o.leaf === 'cased' || o.type === 'garage') { if (o.type === 'garage') for (let h = 0.4; h < hi; h += 0.42) fine.push([P(s0, h), P(s1, h)]); continue; }
+    // An outside door is drawn shut: standing open is news. One indoors
+    // stands ajar, as a plan has always shown which way it goes.
+    const shut = w.kind === 'external';
+    for (const g of o.leaf === 'double' ? [{ hinge: 'a', width: o.width / 2, end: s0 }, { hinge: 'b', width: o.width / 2, end: s1 }] : [{ hinge: o.swing?.hinge ?? 'a', width: o.width, end: (o.swing?.hinge ?? 'a') === 'a' ? s0 : s1 }]) {
+      const toward = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] }[o.swing?.toward]; const side = toward ? Math.sign(-u[1] * toward[0] + u[0] * toward[1]) || 1 : 1; const dir = g.hinge === 'a' ? 1 : -1; const L = g.width - 0.02;
+      const swing = (deg, h) => { const r = (deg * Math.PI) / 180; return P(g.end + dir * Math.cos(r) * L, h, side * Math.sin(r) * L); }; const foot = P(g.end, 0); const tip = swing(shut ? 0 : 66, 0); const rise = (p, h) => [p[0], z + h, p[2]];
+      strong.push([foot, tip], [foot, rise(foot, hi)], [tip, rise(tip, hi)]); if (hi === head) strong.push([rise(foot, hi), rise(tip, hi)]); if (shut) panes.push({ room: null, door: true, face: [foot, tip, rise(tip, hi), rise(foot, hi)] });
+      const mid = (k, h) => [foot[0] + (tip[0] - foot[0]) * k, z + h, foot[2] + (tip[2] - foot[2]) * k]; for (const [a, b] of [[0.15, 0.85], [0.95, 1.8]]) if (b < hi) fine.push([mid(0.18, a), mid(0.82, a)], [mid(0.82, a), mid(0.82, b)], [mid(0.82, b), mid(0.18, b)], [mid(0.18, b), mid(0.18, a)]);
+      if (!shut) for (let i = 0; i < 9; i++) fine.push([swing(i * 10, 0.012), swing((i + 1) * 10, 0.012)]);
+    }
+  }
+  return { strong: made.edges.map((e) => e.map(up)), paper: made.faces.filter((q) => !isCut(q)).map((q) => q.map(up)), cap: cap.map((q) => q.map(up)), joinery: { strong, fine, panes } };
+}
+
+/** One room opened up: the walls beyond it whole, those in front of it
+ *  cut. `from` is where the eye is, as a direction on the plan. */
+export function openRoom(building, roomId, from, { cut = 1.15 } = {}) {
+  const room = building.rooms.find((r) => r.id === roomId); const level = building.levels.find((l) => l.id === room.level); const { thick } = setOut(building); const whole = new Map(); const at = rects(room);
+  for (const w of building.walls) {
+    if (w.level !== level.id) continue; const flat = Math.abs(w.a[1] - w.b[1]) < 0.01; const t = thick(w) / 2; const [c, lo, hi] = flat ? [w.a[1], Math.min(w.a[0], w.b[0]), Math.max(w.a[0], w.b[0])] : [w.a[0], Math.min(w.a[1], w.b[1]), Math.max(w.a[1], w.b[1])]; const spans = [];
+    for (const [x1, y1, x2, y2] of at) { const [near, far, p, q] = flat ? [y1, y2, x1, x2] : [x1, x2, y1, y2]; const eye = flat ? from[1] : from[0]; for (const [edge, out] of [[near, -1], [far, 1]]) if (Math.abs(c - edge) < t + 0.12 && out * eye < -0.05 && Math.min(q, hi) - Math.max(p, lo) > 0.1) spans.push([Math.max(p - t, lo), Math.min(q + t, hi)]); }
+    if (spans.length) { const [p, q] = [Math.min(...spans.map((s) => s[0])), Math.max(...spans.map((s) => s[1]))]; const start = flat ? w.a[0] : w.a[1]; const back = (flat ? w.b[0] : w.b[1]) < start; whole.set(w.id, back ? [start - q, start - p] : [p - start, q - start]); }
+  }
+  const [x1, y1, x2, y2] = at[0]; for (const f of building.features) if (f.kind === 'chimney_breast' && f.room === roomId) { const [fx, fy] = [(f.rect[0] + f.rect[2]) / 2 - (x1 + x2) / 2, (f.rect[1] + f.rect[3]) / 2 - (y1 + y2) / 2]; const wide = Math.abs(fx) / (x2 - x1) > Math.abs(fy) / (y2 - y1); if ((wide ? Math.sign(fx) * from[0] : Math.sign(fy) * from[1]) < -0.05) whole.set(f.id, [0, 0]); }
+  return walls(building, level, cut, whole);
+}
+
+/** Every storey, the roof over them, and the ground they stand on. */
+export function draw(building, { cut = 1.15 } = {}) {
+  const { d, along } = setOut(building); const tall = [...building.levels].sort((p, q) => p.elevation - q.elevation);
+  // Seen from outside, a storey's walls go up to the floor above.
+  const height = (l) => { const next = tall[tall.indexOf(l) + 1]; return next ? next.elevation - l.elevation : l.ceilingHeight; };
   const levels = building.levels.map((level) => {
-    const z = level.elevation; const walls = building.walls.filter((w) => w.level === level.id); const openings = building.openings.filter((o) => walls.some((w) => w.id === o.wall));
-    const built = (top) => { // the walls, with their holes, up to a height
-      const boxes = [];
-      for (const w of walls) {
-        const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); if (!len) continue; const h = Math.min(top, w.height ?? level.ceilingHeight); let at = 0;
-        for (const o of openings.filter((q) => q.wall === w.id).sort((p, q) => p.at - q.at)) { const s = Math.max(0, o.at - o.width / 2); const e = Math.min(len, o.at + o.width / 2); const { sill, head } = size(o); if (s > at || at === 0) boxes.push(box(along(w, at, s, [at === 0, false]), z, z + h)); if (sill > 0) boxes.push(box(along(w, s, e), z, z + Math.min(sill, h))); if (h > head) boxes.push(box(along(w, s, e), z + head, z + h)); at = e; }
-        boxes.push(box(along(w, at, len, [at === 0, true]), z, z + h));
-      }
-      for (const f of building.features) if (f.level === level.id && f.kind === 'chimney_breast') boxes.push(box(f.rect, z, z + Math.min(top, f.height ?? level.ceilingHeight)));
-      return outline(boxes);
-    };
-    const joinery = (top) => { // frames, bars, leaves, and the arc each door sweeps
-      const strong = []; const fine = [];
-      for (const o of openings) {
-        const w = walls.find((q) => q.id === o.wall); const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]); const u = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len]; const { sill, head } = size(o); const hi = Math.min(head, top); if (hi <= sill) continue;
-        const P = (s, h, off = 0) => [w.a[0] + u[0] * s - u[1] * off, z + h, w.a[1] + u[1] * s + u[0] * off]; const s0 = o.at - o.width / 2; const s1 = o.at + o.width / 2;
-        if (o.type === 'window') {
-          const bars = Math.max(1, Math.round(o.width / 0.55)); const f = 0.05; for (let i = 0; i <= bars; i++) { const s = s0 + f + ((o.width - 2 * f) * i) / bars; fine.push([P(s, sill + f), P(s, hi === head ? hi - f : hi)]); }
-          fine.push([P(s0, sill + f), P(s1, sill + f)]); if (hi === head) { fine.push([P(s0, hi - f), P(s1, hi - f)]); fine.push([P(s0, hi - 0.38), P(s1, hi - 0.38)]); }
-          if (w.kind === 'external') { const t = thick(w) / 2 + 0.05; for (const side of [t, -t]) { const [x, , y] = P(o.at, 0, side); if (!building.rooms.some((r) => r.level === level.id && rects(r).some((q) => x > q[0] && x < q[2] && y > q[1] && y < q[3]))) strong.push([P(s0 - 0.05, sill, side), P(s1 + 0.05, sill, side)]); } }
-          continue;
-        }
-        if (o.leaf === 'cased' || o.type === 'garage') { if (o.type === 'garage') for (let h = 0.4; h < hi; h += 0.42) fine.push([P(s0, h), P(s1, h)]); continue; }
-        for (const g of o.leaf === 'double' ? [{ hinge: 'a', width: o.width / 2, end: s0 }, { hinge: 'b', width: o.width / 2, end: s1 }] : [{ hinge: o.swing?.hinge ?? 'a', width: o.width, end: (o.swing?.hinge ?? 'a') === 'a' ? s0 : s1 }]) {
-          const toward = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] }[o.swing?.toward]; const side = toward ? Math.sign(-u[1] * toward[0] + u[0] * toward[1]) || 1 : 1; const dir = g.hinge === 'a' ? 1 : -1; const L = g.width - 0.02;
-          const swing = (deg, h) => { const r = (deg * Math.PI) / 180; return P(g.end + dir * Math.cos(r) * L, h, side * Math.sin(r) * L); }; const foot = P(g.end, 0); const tip = swing(66, 0); const rise = (p, h) => [p[0], z + h, p[2]];
-          strong.push([foot, tip], [foot, rise(foot, hi)], [tip, rise(tip, hi)]); if (hi === head) strong.push([rise(foot, hi), rise(tip, hi)]);
-          const mid = (k, h) => [foot[0] + (tip[0] - foot[0]) * k, z + h, foot[2] + (tip[2] - foot[2]) * k]; for (const [a, b] of [[0.15, 0.85], [0.95, 1.8]]) if (b < hi) fine.push([mid(0.18, a), mid(0.82, a)], [mid(0.82, a), mid(0.82, b)], [mid(0.82, b), mid(0.18, b)], [mid(0.18, b), mid(0.18, a)]);
-          for (let i = 0; i < 9; i++) fine.push([swing(i * 10, 0.012), swing((i + 1) * 10, 0.012)]);
-        }
-      }
-      return { strong, fine };
-    };
-    const stuff = { edges: [], faces: [] }; const take = (o) => { stuff.edges.push(...o.edges); stuff.faces.push(...o.faces); };
-    for (const f of building.furniture) if (f.level === level.id) take(outline(partsOf(f).map((p) => box(p.rect, z + p.z0, z + p.z1))));
-    for (const f of building.features) if (f.level === level.id && /fitted/.test(f.kind)) take(outline(partsOf({ ...f, kind: /shelv/.test(f.kind) ? 'shelf' : 'wardrobe', facing: f.facing ?? nearestSide(f, building) }).map((p) => box(p.rect, z + p.z0, z + p.z1))));
+    const z = level.elevation; const mine = building.walls.filter((w) => w.level === level.id); const stairs = { edges: [], faces: [] };
     for (const s of building.stairs) if (s.level === level.id) {
       const [x1, y1, x2, y2] = s.footprint; const vertical = (s.direction ?? '-y').includes('y'); const back = (s.direction ?? '-y').startsWith('-'); const n = Math.max(1, s.risers ?? 13); const run = (vertical ? y2 - y1 : x2 - x1) / n;
-      take(outline(Array.from({ length: n }, (_, i) => { const a = back ? (vertical ? y2 : x2) - (i + 1) * run : (vertical ? y1 : x1) + i * run; const top = (i + 1) * (s.rise ?? 0.2); return box(vertical ? [x1, a, x2, a + run] : [a, y1, a + run, y2], z + Math.max(0, top - 0.55), z + top); })));
+      const o = outline(Array.from({ length: n }, (_, i) => { const a = back ? (vertical ? y2 : x2) - (i + 1) * run : (vertical ? y1 : x1) + i * run; const top = (i + 1) * (s.rise ?? 0.2); return box(vertical ? [x1, a, x2, a + run] : [a, y1, a + run, y2], z + Math.max(0, top - 0.55), z + top); })); stairs.edges.push(...o.edges); stairs.faces.push(...o.faces);
     }
-    const over = building.stairs.filter((s) => s.to && building.rooms.find((r) => r.id === s.to)?.level === level.id).map((s) => s.upperVoid ?? s.footprint);
-    const rooms = building.rooms.filter((r) => r.level === level.id).map((r) => ({ id: r.id, name: r.name, level: level.id, z, rects: rects(r) }));
-    const [full, low] = [built(Infinity), built(cut)]; const [jf, jl] = [joinery(Infinity), joinery(cut)];
-    const slab = outline(slabs(walls, along, z, d.floorThickness ?? 0.3, over));
-    const pack = (w, j) => ({ strong: [...w.edges.map((e) => e.map(up)), ...slab.edges.map((e) => e.map(up)), ...j.strong], fine: j.fine, paper: w.faces.map((q) => q.map(up)) });
-    return { id: level.id, name: level.name, z, ceiling: level.ceilingHeight, rooms, full: pack(full, jf), low: pack(low, jl), inside: { fine: stuff.edges.map((e) => e.map(up)), paper: [...stuff.faces, ...slab.faces].map((q) => q.map(up)) } };
+    const over = building.stairs.filter((s) => s.to && building.rooms.find((r) => r.id === s.to)?.level === level.id).map((s) => s.upperVoid ?? s.footprint); const slab = outline(slabs(mine, along, z, d.floorThickness ?? 0.3, over));
+    const rooms = building.rooms.filter((r) => r.level === level.id).map((r) => ({ id: r.id, name: r.name, level: level.id, z, rects: rects(r) })); const plain = (o) => ({ strong: o.edges.map((e) => e.map(up)), paper: o.faces.map((q) => q.map(up)) });
+    return { id: level.id, name: level.name, z, ceiling: level.ceilingHeight, rooms, full: walls(building, level, Infinity, undefined, height(level)), low: walls(building, level, cut), slab: plain(slab), stairs: plain(stairs) };
   });
   return { levels, top: topOf(building), ground: groundOf(building), bounds: boundsOf(building) };
 }
 
-/** Which way a fitted cupboard faces: away from the wall it backs onto. */
-function nearestSide(f, b) { const r = b.rooms.find((q) => q.id === f.room); if (!r) return 's'; const [x1, y1, x2, y2] = r.rect; const g = { s: Math.abs(f.rect[1] - y1), n: Math.abs(f.rect[3] - y2), e: Math.abs(f.rect[0] - x1), w: Math.abs(f.rect[2] - x2) }; const wide = f.rect[2] - f.rect[0] > f.rect[3] - f.rect[1]; return Object.entries(g).filter(([k]) => (wide ? 'ns' : 'ew').includes(k)).sort((a, c) => a[1] - c[1])[0][0]; }
 /** The floor each storey stands on, with the stair's hole left open. */
 function slabs(walls, along, z, t, holes) {
   const ext = walls.filter((w) => w.kind !== 'internal').map((w) => along(w, 0, Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), [true, true])); if (!ext.length) return [];

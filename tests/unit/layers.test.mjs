@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname, normalize, relative } from 'node:path';
+import { leftOver } from '../../tools/reach.mjs';
 
 const MAY = {
   kernel: ['kernel'], sim: ['kernel', 'sim'], engine: ['engine', 'vendor'], domain: ['kernel', 'domain'], data: ['kernel', 'domain', 'vendor', 'data'],
@@ -43,3 +44,5 @@ test('no two files wait for each other', () => {
   const done = new Set(); const path = []; const rings = []; const see = (f) => { if (done.has(f)) return; if (path.includes(f)) { rings.push([...path.slice(path.indexOf(f)), f].join(' -> ')); return; } path.push(f); for (const to of files.includes(f) ? imports(f) : []) see(to); path.pop(); done.add(f); };
   for (const f of files) see(f); assert.deepEqual(rings, []);
 });
+
+test('every file in the app is opened by something', () => { assert.deepEqual(leftOver().left, []); });

@@ -3,8 +3,9 @@
 // The browser check proves what RENDERS is correct at the viewports we
 // test. These are the rules about how it is WRITTEN, which stop a
 // regression getting in on a viewport nobody thought to test.
-import { readFileSync } from 'node:fs';
-import { globSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 
 const RULES = [
   {
@@ -117,6 +118,11 @@ for (const f of [...new Set(files)]) {
     }
   }
 }
+
+// Every script is one the machine can read: a name declared twice is
+// found here in two seconds, not by a screen that does not open.
+const scripts = globSync('{app,hub,tools,tests}/**/*.{js,mjs}').filter((f) => !f.includes('vendor/')); const run = promisify(execFile);
+await Promise.all(Array.from({ length: 6 }, async () => { for (let f = scripts.pop(); f; f = scripts.pop()) await run(process.execPath, ['--check', f]).catch((e) => { failures += 1; console.log(`FAIL does not read: ${String(e.stderr).split('\n').filter(Boolean).slice(0, 5).join('\n     ')}`); }); }));
 
 console.log('');
 console.log(failures === 0

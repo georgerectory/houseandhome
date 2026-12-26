@@ -75,10 +75,12 @@ export function HoldButton({ children, onDone, kind, ms = 800, icon }) {
  *  the back of the page behave as they should. What was just said is
  *  repeated inside it, where Undo can be reached. */
 export function Sheet({ title, onClose, wide, children }) {
-  const ref = useRef(null);
-  useEffect(() => { const d = ref.current; const back = document.activeElement; if (!d.open) d.showModal(); (d.querySelector('[data-first]') ?? d.querySelector('h2'))?.focus({ preventScroll: true }); return () => { if (d.open) d.close(); if (back?.isConnected) back.focus?.({ preventScroll: true }); }; }, []);
-  return html`<dialog ref=${ref} class=${cx('sheet', wide && 'sheet--wide')} aria-label=${title} onClose=${onClose} onCancel=${onClose} onClick=${(e) => { if (e.target === ref.current) onClose(); }}>
-    <div class="sheet__head"><h2 tabindex="-1">${title}</h2><${Button} kind="quiet" icon="close" label="Close" onClick=${onClose} /></div><div class="sheet__body">${children}</div><${Toasts} /></dialog>`;
+  // A sheet that has already gone, because a link in it was followed, is
+  // told by the browser that it closed. That is not somebody closing it.
+  const ref = useRef(null); const here = useRef(true); const shut = () => { if (here.current) onClose(); };
+  useEffect(() => { const d = ref.current; const back = document.activeElement; if (!d.open) d.showModal(); (d.querySelector('[data-first]') ?? d.querySelector('h2'))?.focus({ preventScroll: true }); return () => { here.current = false; if (d.open) d.close(); if (back?.isConnected) back.focus?.({ preventScroll: true }); }; }, []);
+  return html`<dialog ref=${ref} class=${cx('sheet', wide && 'sheet--wide')} aria-label=${title} onClose=${shut} onCancel=${shut} onClick=${(e) => { if (e.target === ref.current) shut(); }}>
+    <div class="sheet__head"><h2 tabindex="-1">${title}</h2><${Button} kind="quiet" icon="close" label="Close" onClick=${shut} /></div><div class="sheet__body">${children}</div><${Toasts} /></dialog>`;
 }
 
 // --- Saying what just happened, and taking it back --------------------

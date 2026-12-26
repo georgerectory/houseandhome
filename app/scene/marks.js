@@ -2,7 +2,7 @@
 //
 // One draw call for all of them: each is a point carrying a picture from
 // one shared sheet, so a hundred and twenty cost what one does.
-import * as THREE from '../vendor/three.module.min.js';
+import * as THREE from '../vendor/three.js';
 
 const CELL = 64; const COLS = 16; const ROWS = 8;
 /** The sheet of pictures: icon paths first, then letters and numbers. */

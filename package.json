@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=22.13" },
   "description": "One household's home: found, planned, renovated and run. A site with no build step, and a small program for the house's own computer. Nothing here is needed to run either; this file is for the checks.",
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning hub/index.js",

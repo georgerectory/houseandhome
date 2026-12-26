@@ -18,7 +18,7 @@
 // west-side rooms appear on the east. `tests/unit/model3d.test.mjs`
 // pins the handedness for that reason.
 
-import * as THREE from '../../vendor/three.module.min.js';
+import * as THREE from '../../vendor/three.js';
 
 export { THREE };
 

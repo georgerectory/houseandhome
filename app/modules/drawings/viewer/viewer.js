@@ -16,7 +16,7 @@
 // on the floor plan.
 
 import { buildModel, THREE } from '../../../engine/model3d.js';
-import { OrbitControls } from '../../../vendor/OrbitControls.js';
+import { OrbitControls } from '../../../vendor/three.js';
 import {
   resolveCollision, climbAt, stepFrom, headingName,
   EYE_HEIGHT, WALK_SPEED, RUN_MULTIPLIER,
@@ -76,7 +76,7 @@ export class Planner {
     this.walkLevel = null;
     this.walkElevation = 0;
     this.origin = { x: 0, y: 0 };
-    this._clock = new THREE.Clock();
+    this._last = performance.now();
     this._running = false;
 
     this.input = new WalkInput(canvas, {
@@ -362,7 +362,7 @@ export class Planner {
       // the walker moves at full speed, and 0.1 puts that floor at 10fps
       // - which a software renderer drops under, and then walking
       // silently slows to a crawl instead of the picture stuttering.
-      const dt = Math.min(this._clock.getDelta(), 0.25);
+      const t = performance.now(); const dt = Math.min((t - this._last) / 1000, 0.25); this._last = t;
       if (this.mode === 'walk') this._stepWalk(dt);
       else {
         this.controls.update();

@@ -1,8 +1,8 @@
 // scene.js - the drawn house on a canvas: it turns, opens, and answers
 // a finger. It knows nothing of devices beyond where they stand and how
 // they should look; whoever owns it says what a tap means.
-import * as THREE from '../vendor/three.module.min.js';
-import { LineSegments2, LineSegmentsGeometry, LineMaterial } from '../vendor/three-lines.js';
+import * as THREE from '../vendor/three.js';
+import { LineSegments2, LineSegmentsGeometry, LineMaterial } from '../vendor/three.js';
 import { draw } from './draw.js';
 import { apart } from './apart.js';
 import { createMarks } from './marks.js';

@@ -16,7 +16,7 @@ That is the example house on port 8080. Add yourself, then open the page:
 
 1. A small computer with Debian, on a network cable. `docs/DEVICES.md`
    says which.
-2. The app and the service:
+2. Node 26, the current long-term version, then the app and the service:
 
        sudo useradd --system --home /var/lib/houseandhome house
        sudo git clone https://github.com/georgerectory/houseandhome /opt/houseandhome

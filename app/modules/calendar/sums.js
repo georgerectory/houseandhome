@@ -57,15 +57,19 @@ export function place(events, run, job) {
 /**
  * The days ahead in order: [{ key, to, items, clear }]. Empty working days
  * are left out; clear days that touch are one entry. An item is
- * { kind: 'event' | 'occasion' | 'bill' | 'job', id, title, ... }. The bill
- * for something in the diary that day goes with it, not under it.
+ * { kind: 'event' | 'occasion' | 'delivery' | 'ends' | 'bill' | 'job' |
+ * 'dinner', id, title, ... }. The bill for something in the diary that day
+ * goes with it, not under it.
  */
-export function ahead({ events, occasions = [], bills = [], jobs = [], clear, today, now = 0, days = 21 }) {
+export function ahead({ events, occasions = [], bills = [], jobs = [], arriving = [], ending = [], dinner = [], clear, today, now = 0, days = 21 }) {
   const out = []; const free = new Map(clear.map((d) => [d.key, d.free]));
   for (let i = 0; i < days; i++) {
     const key = addDays(today, i); const items = [
       ...onDay(events, key).filter((e) => { const s = span(e); return (s.from === key || i === 0) && s.to >= key && endOf(e) > now; }).sort((a, b) => Number(!a.all_day) - Number(!b.all_day) || a.starts_at - b.starts_at).map((e) => ({ kind: 'event', id: e.id, title: e.title, e, b: bills.find((b) => b.on === key && b.bill.name === e.title)?.bill ?? null })),
-      ...occasions.filter((o) => o.on === key).map((o) => ({ kind: 'occasion', id: o.key, title: o.title, o })), ...bills.filter((b) => b.on === key && !onDay(events, key).some((e) => e.title === b.bill.name)).map((b) => ({ kind: 'bill', id: `${b.bill.id}-${b.on}`, title: b.bill.name, b: b.bill })), ...jobs.filter((j) => j.on === key).map((j) => ({ kind: 'job', id: j.chore.id, title: j.chore.title, c: j.chore }))];
+      ...occasions.filter((o) => o.on === key).map((o) => ({ kind: 'occasion', id: o.key, title: o.title, o })),
+      ...arriving.filter((x) => x.on === key).map((x) => ({ kind: 'delivery', id: x.order.id, title: `${x.order.shop} delivery`, x })), ...ending.filter((x) => x.on === key).map((x) => ({ kind: 'ends', id: x.record.id, title: `${x.record.title} ends`, x })),
+      ...bills.filter((b) => b.on === key && !onDay(events, key).some((e) => e.title === b.bill.name)).map((b) => ({ kind: 'bill', id: `${b.bill.id}-${b.on}`, title: b.bill.name, b: b.bill })), ...jobs.filter((j) => j.on === key).map((j) => ({ kind: 'job', id: j.chore.id, title: j.chore.title, c: j.chore })),
+      ...dinner.filter((d) => d.on === key).map((d) => ({ kind: 'dinner', id: d.meal.id, title: d.recipe?.name ?? d.meal.label, d }))];
     const f = free.get(key) ?? null; const was = out.at(-1);
     if (!items.length && f === null) { if (i === 0) out.push({ key, to: key, items, clear: null }); continue; }
     if (!items.length && was && !was.items.length && was.clear !== null && addDays(was.to, 1) === key) was.to = key; else out.push({ key, to: key, items, clear: f });

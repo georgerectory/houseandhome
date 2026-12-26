@@ -19,6 +19,7 @@ import { database, mode } from './session.js';
 import { plansMoved } from './store.js';
 
 const sets = { house: signal({ busy: false, data: null, error: null }), road: signal({ busy: false, data: null, error: null }), market: signal({ busy: false, data: null, error: null }) };
+const none = signal({ busy: false, data: null, error: null });
 const fixture = async (name) => { const r = await fetch(new URL(`../../data/fixtures/${name}.json`, import.meta.url)); if (!r.ok) throw new Error(`The example did not load (${r.status}).`); return r.json(); };
 const reading = {
   async house() { if (mode.value === 'live') return readHouse(await database()); const d = await fixture('demo'); const list = d.properties ?? (d.property ? [d.property] : []); const choice = chooseProperty(list, wantedRef()); return scopeTo(d, choice, choice.properties.find((p) => p.status === 'active')?.id ?? d.property?.id); },
@@ -40,7 +41,7 @@ async function again(which) {
 effect(() => { const moved = plansMoved.value; untracked(() => { for (const w of new Set([...moved, ...stale])) if (sets[w]) again(w); }); });
 /** Which house Plans is about. Remembered on this device. */
 export function chooseHouse(ref) { prefs.set('hh-property', ref); loadPlans('house', { again: true }); }
-export function usePlans(which) { const s = sets[which]; useEffect(() => { if (stale.has(which)) again(which); else loadPlans(which); }, [which]); return s.value.busy || s.value.data || s.value.error ? s.value : { busy: true, data: null, error: null }; }
+export function usePlans(which) { const s = sets[which] ?? none; useEffect(() => { if (!which) return; if (stale.has(which)) again(which); else loadPlans(which); }, [which]); return s.value.busy || s.value.data || s.value.error ? s.value : { busy: true, data: null, error: null }; }
 
 async function readHouse(sb) {
   // THE HOUSE. Exactly one property is active, committed or owned, and

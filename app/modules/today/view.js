@@ -2,7 +2,7 @@
 import { html } from '../../vendor/ui.js';
 import { Page, Section, Schedule, Row, Button, State, Tick, Icon, Who } from '../../ui/kit.js';
 import { Drawing } from '../house/drawing.js';
-import { go } from '../../shell/router.js';
+import { go, link } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
 import { roundFor, wanted } from '../../shell/lines.js';
 import { rows, today } from '../../data/store.js';
@@ -35,17 +35,17 @@ function Jobs() {
 function Day() {
   void minute.value; const t0 = now(); const k = today(); const list = onDay(rows('events'), k).filter((e) => (e.ends_at ?? e.starts_at) > t0); const next = list.length ? null : nextEvent(rows('events'), t0); const meal = rows('meals').find((m) => m.on_date === k && m.status !== 'dropped'); const dish = meal && rows('recipes').find((r) => r.id === meal.recipe_id); const basket = wanted(); const low = likely({ products: rows('products'), basket: rows('basket'), today: k, within: 2 }); const bill = coming(rows('bills'), k, 3)[0]; const goal = wantsToday(goals(), rows('goal_logs'), k)[0];
   const running = caught.value >= 1 && !pretend.value ? ofKind('washer', 'dishwasher', 'vacuum').filter(activeNow) : [];
-  const ev = (e) => html`<${Row} key=${e.id} icon="calendar" title=${e.title} sub=${e.location} href="#/calendar" end=${html`<span class="row__when">${e.all_day ? 'All day' : say.when(e.starts_at)}</span>`} />`;
+  const ev = (e) => html`<${Row} key=${e.id} icon="calendar" title=${e.title} sub=${e.location} href=${`#/calendar?event=${encodeURIComponent(e.id)}`} end=${html`<span class="row__when">${e.all_day ? 'All day' : say.when(e.starts_at)}</span>`} />`;
   return html`<${Section} title="Today"><${Schedule}>${list.map(ev)}${next && ev(next)}
     <${Row} icon="recipes" title=${dish ? dish.name : 'Dinner: not decided'} sub=${dish ? `${say.minutes(cookMinutes(dish))}${meal.cook ? `, ${person(meal.cook)?.name} cooking` : ''}` : 'See what could be made'} href=${dish ? `#/recipes/${dish.id}` : '#/recipes'} end=${html`<span class="row__when">Tonight</span>`} />
     ${running.map((d) => { const s = stateOf(d.id); return html`<${Row} key=${d.id} icon=${d.kind === 'vacuum' ? 'vacuum' : 'appliances'} title=${d.name} sub=${s.programme} onOpen=${() => open(d.id)} end=${known(s.minutesLeft) && html`<span class="row__when">${Math.ceil(s.minutesLeft)} min</span>`} />`; })}
     ${(basket.length > 0 || low.length > 0) && html`<${Row} icon="shopping" title=${basket.length ? `${basket.length} to buy` : 'Running low'} sub=${low.length ? `Low: ${low.slice(0, 3).map((x) => x.p.name.toLowerCase()).join(', ')}` : null} href="#/shopping" end=${basket.length > 0 && cost(basket, rows('products')) > 0 && html`<span class="row__fig">${say.pounds(cost(basket, rows('products')))}</span>`} />`}
-    ${goal && html`<${Row} icon="goals" title=${goal.goal.title} sub=${goal.p.line} href="#/goals" end=${html`<${Button} small icon="check" onClick=${() => tickGoal(goal.goal)}>Did it<//>`} />`}
+    ${goal && html`<${Row} icon="goals" title=${goal.goal.title} sub=${goal.p.line} href=${link('goals', goal.goal.id)} end=${html`<${Button} small icon="check" onClick=${() => tickGoal(goal.goal)}>Did it<//>`} />`}
     ${bill && html`<${Row} icon="bills" title=${bill.bill.name} sub="Leaves the account" href="#/bills" end=${html`<span class="row__when">${say.inDays(bill.days)}</span>`} />`}<//><//>`;
 }
 function Ahead() {
   const k = today(); const o = occasions({ people: rows('people'), occasions: rows('occasions'), today: k }).slice(0, 3); const free = goodDays({ events: rows('events'), today: k, days: 45 })[0];
-  return html`<${Section} title="Coming up"><${Schedule}>${o.map((x) => html`<${Row} key=${x.key} icon="occasions" title=${x.title} href="#/occasions" end=${html`<span class="row__when">${say.inDays(x.days)}</span>`} />`)}${free && html`<${Row} icon="projects" title="A clear day" sub=${free.run > 1 ? `${free.run} days running` : null} href="#/calendar" end=${html`<span class="row__when">${say.near(free.key)}</span>`} />`}<//><//>`;
+  return html`<${Section} title="Coming up"><${Schedule}>${o.map((x) => html`<${Row} key=${x.key} icon="occasions" title=${x.title} href=${link('occasions', x.key)} end=${html`<span class="row__when">${say.inDays(x.days)}</span>`} />`)}${free && html`<${Row} icon="projects" title="A clear day" sub=${free.run > 1 ? `${free.run} days running` : null} href="#/calendar" end=${html`<span class="row__when">${say.near(free.key)}</span>`} />`}<//><//>`;
 }
 function Costs() {
   void beat.value; const h = home.value; if (!h || caught.value < 1) return null; if (pretend.value) return html`<p class="pretend"><${State} is="simulated">Example house<//><span>Yours takes its place once its own computer is connected.</span></p>`; const m = ofKind('elec_meter').find((d) => d.status === 'in_use'); if (!m) return null; const w = days(h.house.history, h.tariff, dateKey(h.sim.time()), 8); const full = w.slice(0, 7).filter((d) => whole(h.house.history, d.key)); const so = w.at(-1);

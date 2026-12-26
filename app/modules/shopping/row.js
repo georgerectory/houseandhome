@@ -6,6 +6,7 @@ import { me } from '../../data/session.js';
 import { bigger, pack, priceOf } from './sums.js';
 import { got, later, quantity, switchPack } from './acts.js';
 import { say } from '../../shell/words.js';
+import { dinnerFor } from '../../domain/joined.js';
 
 const FAR = 84;
 /**
@@ -38,7 +39,7 @@ export function Bigger({ product }) {
 }
 
 /** Why it is here, when that is not simply that you put it there. */
-const why = (it) => { if (it.source === 'recipe') return 'for a recipe'; const p = it.added_by !== me.value?.id && rows('people').find((x) => x.id === it.added_by); return p ? `${p.name} asked` : null; };
+const why = (it) => { if (it.source === 'recipe') { const d = dinnerFor(it.product_id, rows('meals'), rows('recipes'), today()); return d ? `for ${d.recipe.name.toLowerCase()}, ${say.near(d.on).toLowerCase()}` : 'for a recipe'; } const p = it.added_by !== me.value?.id && rows('people').find((x) => x.id === it.added_by); return p ? `${p.name} asked` : null; };
 
 /** One thing to buy. Tick it in the shop; slide or press it for later. */
 export function Item({ it }) {

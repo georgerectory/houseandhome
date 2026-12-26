@@ -4,6 +4,7 @@ import { Page, Section, Schedule, Row, Button, Segmented, Icon, Range } from '..
 import { KIND_ICON } from '../../ui/icons.js';
 import { Drawing } from './drawing.js';
 import { LAYERS } from './layers.js';
+import { RoomToo } from './room.js';
 import { MODULES } from '../../shell/registry.js';
 import { ModuleList } from '../../shell/module-list.js';
 import { setQuery } from '../../shell/router.js';
@@ -33,6 +34,7 @@ export default function House({ route }) {
       ${caught.value >= 1 && html`<div class="replay"><${Button} kind="quiet" icon=${playing ? 'pause' : 'play'} label=${playing ? 'Pause' : 'Play the last day'} onClick=${() => { if (!playing && ago === 0) setAgo(1440); play(!playing); }} /><${Range} value=${1440 - ago} min=${0} max=${1440} step=${10} label="Look back over the last day" onChange=${(v) => { play(false); setAgo(1440 - v); }} /><span class="replay__at">${ago ? say.clock(h.sim.time() - ago * MIN) : 'Now'}</span></div>`}</div>
     ${round && html`<${Section} title="A 40-minute round" side=${html`<a href="#/chores">Jobs</a>`}><${Schedule}>${round.jobs.map((j, i) => html`<${Row} key=${j.chore.id + i} lead=${html`<span class="num">${i + 1}</span>`} title=${j.chore.title} sub=${j.room?.name} />`)}<//><//>`}
     ${listed && layer !== 'clean' && html`<${Section} title=${room ? 'In this room' : LAYERS.find((l) => l.id === layer).label}><${Schedule}>${[...devices].sort((a, b) => (a.status === 'in_use' ? 0 : 1) - (b.status === 'in_use' ? 0 : 1)).map((d) => html`<${DeviceRow} key=${d.id} d=${d} where=${!room} />`)}<//><//>`}
+    ${room && layer === 'all' && html`<${RoomToo} key=${room.id} h=${h} room=${room} />`}
     <${Section} title="Systems"><${ModuleList} modules=${MODULES.filter((m) => m.place === 'house')} /><//>
     ${!listed && h && html`<${Section} title="Rooms"><${Schedule}>${h.building.rooms.map((r) => { const c = caught.value >= 1 ? h.house.roomClimate(r.id) : null; const on = h.house.devices.filter((d) => d.room === r.id && d.status === 'in_use' && KINDS[d.kind].layer === 'light' && d.kind !== 'blind' && isActive(d, stateOf(d.id))).length; return html`<${Row} key=${r.id} icon="door" title=${r.name} sub=${on ? `${on} ${on === 1 ? 'light' : 'lights'} on` : null} onOpen=${() => { setQuery({ room: r.id, floor: null }); scrollTo({ top: 0 }); }} end=${c && (known(c.temp) ? html`<span class="row__fig">${c.temp.toFixed(1)}\u00b0</span>` : html`<span class="t-2">${NOT_KNOWN}</span>`)} />`; })}<//><//>`}
   <//>`;

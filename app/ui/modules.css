@@ -33,6 +33,7 @@
 .house .draw__turn { inset-inline-start: calc(var(--gutter) - var(--s3)); }
 .house__tools { position: absolute; inset-block-end: 0; inset-inline-end: 0; display: grid; gap: var(--s1); }
 .house__tools .btn:not([aria-pressed='true']) { background: var(--ground); }
+.house-too { margin-block-start: var(--s7); }
 .house__bar .seg { justify-self: start; }
 .house__bar { display: grid; gap: var(--s2) var(--s5); padding-block: var(--s3); }
 .replay { display: grid; grid-template-columns: auto minmax(0, 1fr) 3.5rem; align-items: center; gap: var(--s2); }

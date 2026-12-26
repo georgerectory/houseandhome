@@ -7,6 +7,9 @@ import { MODULES, SYSTEM } from './registry.js';
 import { go } from './router.js';
 import { say } from './words.js';
 import { rows, add, today } from '../data/store.js';
+import { usePlans } from '../data/plans.js';
+import { goals, viewer } from '../data/mine.js';
+import { jobsOf } from '../home/plans/plan.js';
 import { now } from '../data/now.js';
 import { me } from '../data/session.js';
 import { home, roomName, stateOf } from '../home/runtime.js';
@@ -28,7 +31,7 @@ export function keep(r) {
   const d = add('inbox', { text: r.text, by }); return { text: 'Kept for Claude', undo: d.undo };
 }
 
-function index() {
+function index(plans, road) {
   const h = home.value; const out = [];
   for (const m of [...MODULES, SYSTEM]) out.push({ key: `m-${m.id}`, title: m.title, sub: null, icon: m.icon, href: `#/${m.id}`, words: `${m.title} ${m.about}`, boost: 3 });
   for (const s of h?.house.scenes ?? []) out.push({ key: `s-${s.id}`, title: s.name, sub: 'Scene', icon: 'scenes', run: 'scene', id: s.id, words: `${s.name} scene`, boost: 2 });
@@ -37,8 +40,21 @@ function index() {
   for (const r of rows('recipes')) if (r.status === 'active') out.push({ key: `c-${r.id}`, title: r.name, sub: 'Recipe', icon: 'recipes', href: `#/recipes/${r.id}`, words: `${r.name} ${r.tags.join(' ')} ${r.ingredients.map((i) => i.label).join(' ')}`, boost: 1 });
   for (const p of rows('people')) if (p.status === 'active') out.push({ key: `p-${p.id}`, title: p.name, sub: p.relation ?? 'Household', icon: 'people', href: `#/people/${p.id}`, words: `${p.name} ${p.relation ?? ''}`, boost: 1 });
   for (const c of rows('chores')) if (c.status === 'active') out.push({ key: `j-${c.id}`, title: c.title, sub: 'Job', icon: 'chores', href: `#/chores?job=${c.id}`, words: c.title, boost: 0 });
-  for (const e of rows('events')) if (e.status === 'planned' && e.starts_at > now()) out.push({ key: `e-${e.id}`, title: e.title, sub: say.when(e.starts_at), icon: 'calendar', href: '#/calendar', words: `${e.title} ${e.location ?? ''}`, boost: 0 });
+  for (const e of rows('events')) if (e.status === 'planned' && e.starts_at > now()) out.push({ key: `e-${e.id}`, title: e.title, sub: say.when(e.starts_at), icon: 'calendar', href: `#/calendar?event=${encodeURIComponent(e.id)}`, words: `${e.title} ${e.location ?? ''}`, boost: 0 });
   for (const r of rows('records')) if (r.status === 'active') out.push({ key: `k-${r.id}`, title: r.title, sub: r.kind, icon: 'records', href: `#/records/${r.id}`, words: `${r.title} ${r.kind} ${r.notes ?? ''}`, boost: 0 });
+  for (const r of h?.house.rules ?? []) out.push({ key: `a-${r.id}`, title: r.name, sub: 'Automation', icon: 'automations', href: `#/automations?rule=${encodeURIComponent(r.id)}`, words: `${r.name} automation`, boost: 0 });
+  // Money, goals and plans are for the people who live here, not a wall panel.
+  if (viewer()) {
+    for (const g of goals()) if (g.status === 'active') out.push({ key: `g-${g.id}`, title: g.title, sub: 'Goal', icon: 'goals', href: `#/goals/${g.id}`, words: `${g.title} goal`, boost: 0 });
+    for (const b of rows('bills')) if (b.is_active !== false) out.push({ key: `b-${b.id}`, title: b.name, sub: 'Bill', icon: 'bills', href: '#/bills', words: `${b.name} ${b.provider ?? ''} ${b.category ?? ''} bill`, boost: 0 });
+    for (const l of rows('logins')) if (l.status === 'active') out.push({ key: `l-${l.id}`, title: l.service, sub: 'Login', icon: 'key', href: `#/records/${l.id}`, words: `${l.service} ${l.category ?? ''} login`, boost: 0 });
+    const w = plans ? jobsOf(plans.items) : null;
+    for (const i of w ? [...w.live, ...w.parked] : []) out.push({ key: `w-${i.id}`, title: i.title, sub: ['Project', i.room_name].filter(Boolean).join(', '), icon: 'projects', href: `#/projects/${i.id}`, words: `${i.title} ${i.room_name ?? ''} ${i.trade ?? ''}`, boost: 0 });
+    for (const i of plans?.items ?? []) if (i.kind === 'purchase' && !['done', 'dropped'].includes(i.status)) out.push({ key: `y-${i.id}`, title: i.title, sub: 'To buy for the work', icon: 'buying', href: `#/buying/${i.id}`, words: `${i.title} ${i.room_name ?? ''}`, boost: 0 });
+    for (const m of plans?.theme_book ?? []) if (!['rejected', 'retired'].includes(m.status)) out.push({ key: `m-${m.id}`, title: m.name ?? m.title, sub: 'Material', icon: 'materials', href: `#/materials/${m.id}`, words: `${m.name ?? m.title} ${m.room_name ?? ''} material`, boost: 0 });
+    for (const r of road?.register ?? []) out.push({ key: `r-${r.id}`, title: r.name, sub: `House we looked at, ${r.code}`, icon: 'road', href: `#/road/${r.code}`, words: `${r.name} ${r.code} ${r.address ?? ''}`, boost: 0 });
+    for (const s of plans?.document_sections ?? []) out.push({ key: `h-${s.id}`, title: s.title, sub: 'Handbook', icon: 'handbook', href: `#/handbook/${s.id}`, words: `${s.title} ${s.lede ?? ''}`, boost: -1 });
+  }
   return out;
 }
 export function search(q, list) {
@@ -53,7 +69,7 @@ function Hit({ x }) {
 }
 
 export function Finder() {
-  const [q, setQ] = useState(''); const list = useMemo(index, [home.value]); const hits = search(q, list);
+  const [q, setQ] = useState(''); const { data } = usePlans(viewer() ? 'house' : null); const { data: road } = usePlans(viewer() ? 'road' : null); const list = useMemo(() => index(data, road), [home.value, data, road]); const hits = search(q, list);
   const typed = q.trim() ? read(q, { products: rows('products'), today: today() }) : null; const clear = typed && typed.kind !== 'inbox';
   const put = () => { if (!typed) return; const r = keep(typed); toast(r.text, { undo: r.undo }); setQ(''); };
   const enter = (e) => { e.preventDefault(); if (clear || !hits.length) put(); else { const x = hits[0]; shut(); if (x.device) open(x.device.id); else if (x.href) go(x.href.slice(1)); } };

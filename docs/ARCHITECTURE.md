@@ -33,6 +33,30 @@ Three places the app gets its house and its rows from, chosen by itself:
 rules: a goal is seen by its owner, a present is not seen by the person it
 is for. `99_access.sql` runs last and has the final word on every grant.
 
+## What is joined to what
+
+Every screen reads the same rows from one store in the page
+(`app/data/store.js`, `app/data/plans.js`), so a change made on one shows
+on all of them at once, and on every other signed-in screen within
+moments: `home_changed()` says which rows and which plans moved. Nothing
+that can be worked out is stored a second time.
+
+| Thing | Leads to, and is shown with |
+|---|---|
+| Room | Its devices, jobs, planned work, papers, equipment, stores; its floor on the drawing |
+| Device | Its room, the automations that listen to it or move it, its papers |
+| Job at home | Its rooms, whose turn it is, the round on Today, the days it can move to |
+| Dinner | Its recipe, who cooks, the shopping it needs; an item says which night it is for |
+| Person | Their birthday, presents, cards, jobs, bills and dates |
+| Day | Dates, birthdays, bills, jobs, deliveries, papers ending, dinner; whether it is clear |
+| Planned job | What it waits for, what it needs bought, its room, its materials, its share of the pot |
+| Bill | The meter it pays for, the date it leaves, the diary entry it belongs to |
+| Anything | Find or add |
+
+What belongs with what is worked out in `app/domain/joined.js` and, for
+plans, `app/home/plans/ties.js`; `node tools/check-app.mjs joined` changes
+a thing in one place, looks for it in the others, and follows the links.
+
 ## Three modes
 
 | Mode | When | What the system is about |

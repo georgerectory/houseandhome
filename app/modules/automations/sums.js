@@ -20,7 +20,7 @@ export function dryRun(house, { if: conditions = [], then }, t, state = house.st
     steps: steps(then, house).map((a) => {
       const text = sayAction(a, house); if (a.type === 'tell' || !a.target) return { text, changes: [], same: 0, person: 0, where: false, tell: true }; const target = scoped(a) ? { ...a.target, room: undefined } : a.target;
       const hit = house.devices.filter((d) => d.status === 'in_use' && matches(d, target)); const out = { text, changes: [], same: 0, person: 0, where: scoped(a) };
-      for (const d of hit) { const s = state(d.id); if (Object.entries(a.set ?? {}).every(([k, v]) => s?.[k] === v)) out.same += 1; else if (!ruleMay(d.kind, a.set)) out.person += 1; else out.changes.push({ device: d, was: Object.fromEntries(Object.keys(a.set).map((k) => [k, s?.[k]])) }); }
+      for (const d of hit) { const s = state(d.id); if (Object.entries(a.set ?? {}).every(([k, v]) => s?.[k] === v)) out.same += 1; else if (!ruleMay(d.kind, a.set, s)) out.person += 1; else out.changes.push({ device: d, was: Object.fromEntries(Object.keys(a.set).map((k) => [k, s?.[k]])) }); }
       return out;
     }),
   };

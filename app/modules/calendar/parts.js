@@ -3,7 +3,7 @@
 import { html, useState } from '../../vendor/ui.js';
 import { Button, Icon, Row, Who, say as toast } from '../../ui/kit.js';
 import { say } from '../../shell/words.js';
-import { setQuery } from '../../shell/router.js';
+import { link, setQuery } from '../../shell/router.js';
 import { add, patch, rows, today } from '../../data/store.js';
 import { me, person } from '../../data/session.js';
 import { now } from '../../data/now.js';
@@ -26,7 +26,7 @@ export function Item({ x, k }) {
     const { from, to } = span(x.e); const n = daysBetween(from, to) + 1; const sub = [n > 1 ? `Until ${to === k ? 'tonight' : say.near(to)}` : null, x.e.location, x.b && money(x.b)].filter(Boolean).join(', ');
     return html`<${Row} lead=${html`<span class="calendar-at">${isBins(x.title) ? html`<${Icon} name="bin" class="t-2" />` : x.e.all_day ? html`<${Icon} name="calendar" class="t-2" />` : from < k ? 'Now' : clockOf(x.e.starts_at)}</span>`} title=${x.title} sub=${sub || null} onOpen=${() => setQuery({ event: x.id })} end=${html`${(x.e.people ?? []).map(person).filter(Boolean).map((p) => html`<${Who} key=${p.id} person=${p} />`)}`} />`;
   }
-  const [icon, href, sub, end] = x.kind === 'occasion' ? ['occasions', '#/occasions', null, x.o.turning && x.o.person?.kind !== 'member' ? `Turning ${x.o.turning}` : null] : x.kind === 'bill' ? ['bills', '#/bills', null, money(x.b)] : ['chores', `#/chores?job=${x.id}`, null, say.minutes(x.c.minutes)];
+  const [icon, href, sub, end] = x.kind === 'occasion' ? ['occasions', '#/occasions', null, x.o.turning && x.o.person?.kind !== 'member' ? `Turning ${x.o.turning}` : null] : x.kind === 'delivery' ? ['shopping', '#/shopping', [x.x.late ? 'Expected before today' : null, x.x.order.label].filter(Boolean).join('. ') || null, x.x.order.total ? say.pounds(x.x.order.total) : null] : x.kind === 'ends' ? ['records', link('records', x.id), x.x.record.kind === 'mot' ? null : `${x.x.record.kind[0].toUpperCase()}${x.x.record.kind.slice(1)}`, null] : x.kind === 'dinner' ? ['recipes', x.d.recipe ? link('recipes', x.d.recipe.id) : '#/recipes', x.d.meal.cook ? `${person(x.d.meal.cook)?.name ?? 'Somebody'} cooking` : null, 'Dinner'] : x.kind === 'bill' ? ['bills', '#/bills', null, money(x.b)] : ['chores', `#/chores?job=${x.id}`, null, say.minutes(x.c.minutes)];
   return html`<${Row} lead=${html`<span class="calendar-at"><${Icon} name=${icon} class="t-2" /></span>`} title=${x.title} sub=${sub} href=${href} end=${end && html`<small>${end}</small>`} />`;
 }
 

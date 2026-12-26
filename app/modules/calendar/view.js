@@ -12,6 +12,7 @@ import { home, minute } from '../../home/runtime.js';
 import { goodDays, notInDiary, occasions } from '../../domain/dates.js';
 import { coming } from '../../domain/bills.js';
 import { dueOn } from '../../domain/chores.js';
+import { arrivals, dinners, endings } from '../../domain/joined.js';
 import { dayWeather } from '../../sim/weather.js';
 import { daysBetween } from '../../kernel/time.js';
 import { doable } from '../../home/plans/plan.js';
@@ -47,7 +48,8 @@ export default function Calendar() {
   const jobs = useMemo(() => (data?.work_item_readiness ? notInDiary(doable(data.work_item_readiness, data.items, { minutes: 2400 }), events, k) : []), [data, rows('events'), k]);
   const plan = useMemo(() => fitDays(clear.slice(0, 30), jobs), [clear, jobs]); const months = useMemo(() => year(k, clear), [k, clear]);
   const chores = rows('chores').filter((c) => c.status === 'active' && c.every_days >= 28 && c.kind !== 'admin').map((chore) => ({ chore, on: dueOn(chore, rows('chore_logs'), k) })).filter(({ chore: c, on }) => !c.months?.length || c.months.includes(+on.slice(5, 7)));
-  const diary = (t, days, from = 0) => ahead({ events, occasions: who, bills: coming(rows('bills'), k, 400), jobs: chores, clear, today: t, now: from, days });
+  const arriving = arrivals(rows('orders'), k); const ending = endings(rows('records'));
+  const diary = (t, days, from = 0) => ahead({ events, occasions: who, bills: coming(rows('bills'), k, 400), jobs: chores, arriving, ending, dinner: days === 1 ? dinners(rows('meals'), rows('recipes')) : [], clear, today: t, now: from, days });
   const day = /^\d{4}-\d\d-\d\d$/.test(q.day ?? '') ? q.day : null; const month = /^\d{4}-\d\d$/.test(q.m ?? '') ? q.m : (day ?? k).slice(0, 7); const shown = day ?? k; const [on] = diary(shown, 1, shown === k ? now() : 0);
   const run = q.clear && runsOf(clear).find((r) => r.key <= q.clear && r.to >= q.clear); const event = q.event && find(q.event);
   const all = () => hand(calendar({ events: events.filter((e) => span(e).to >= k), occasions: who, stamp: now() }), fileName('House and Home', now()));

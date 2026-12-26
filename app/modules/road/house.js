@@ -77,5 +77,5 @@ function Found({ x, w }) {
 
 export function HousePage({ x, w, q, today }) {
   const r = x.row; const tab = TABS.some((t) => t.id === q.tab) ? q.tab : 'look'; const View = { look: Look, money: Money, fit: Fit, steps: Steps, found: Found }[tab];
-  return html`<${Page} title=${r.name} lede=${[statusOf(r), r.status_reason, r.code].filter(Boolean).join('. ')} acts=${html`<${Button} icon="left" href=${to(q, null, { tab: 'houses' })}>All houses<//><${WhatIfButton} />`}><${Asked} w=${w} /><div class="scroll-x road-tabs"><${Segmented} label="What to look at" options=${TABS} value=${tab} onChange=${(v) => setQuery({ tab: v === 'look' ? null : v, see: null })} /></div><${View} x=${x} w=${w} q=${q} today=${today} /><//>`;
+  return html`<${Page} title=${r.name} lede=${[statusOf(r), r.status_reason, r.code].filter(Boolean).join('. ')} back=${{ href: to(q, null, { tab: 'houses' }), label: 'Houses' }} acts=${html`<${WhatIfButton} />`}><${Asked} w=${w} /><div class="scroll-x road-tabs"><${Segmented} label="What to look at" options=${TABS} value=${tab} onChange=${(v) => setQuery({ tab: v === 'look' ? null : v, see: null })} /></div><${View} x=${x} w=${w} q=${q} today=${today} /><//>`;
 }

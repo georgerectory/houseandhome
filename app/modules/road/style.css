@@ -196,3 +196,4 @@
 .road-var { display: grid; grid-template-columns: minmax(0, 1fr) minmax(5rem, auto); gap: var(--s3); padding-block: var(--s2); border-block-end: 1px solid var(--rule); } .road-var b { font-weight: 540; } .road-var small { display: block; font-size: var(--size-s); color: var(--ink-2); } .road-var__now { text-align: end; max-width: 12rem; } .road-var small.road-var__key { color: var(--ink-3); overflow-wrap: anywhere; }
 @media (min-width: 1040px) { .road-behind { display: grid; grid-template-columns: 12rem minmax(0, 46rem); gap: var(--s6); } .road-behind__nav { flex-direction: column; align-items: start; position: sticky; top: 5rem; align-self: start; } }
 @media print { .road-sketch--small, .road-find, .road-filters { display: none; } }
+[data-large] .road-three { grid-template-columns: minmax(0, 1fr); }

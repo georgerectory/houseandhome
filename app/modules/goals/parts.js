@@ -5,6 +5,8 @@ import { TimeChart, AsTable } from '../../ui/charts.js';
 import { say } from '../../shell/words.js';
 import { rows, add, patch, close, together, today } from '../../data/store.js';
 import { viewer } from '../../data/mine.js';
+import { EditSheet } from '../../home/edit.js';
+import { diary } from '../../data/diary.js';
 import { now } from '../../data/now.js';
 import { dateKey, fromKey } from '../../kernel/time.js';
 import { logsOf, progress, startOf } from '../../domain/goals.js';
@@ -36,12 +38,14 @@ function Measure({ g }) {
 
 /** What helps with it: dates in the diary, and the screen it is about. */
 function Towards({ g }) {
-  const dates = g.kind === 'avoid' ? [] : datesFor(g, rows('events'), now()).slice(0, 3); const lead = leadOf(g); if (!dates.length && !lead) return null;
+  const dates = g.kind === 'avoid' ? [] : datesFor(g, diary(), now()).slice(0, 3); const lead = leadOf(g); if (!dates.length && !lead) return null;
   return html`<${Section} title="Towards it"><${Schedule}>${dates.map((e) => html`<${Row} key=${e.id} icon="calendar" title=${e.title} sub=${say.near(dateKey(e.starts_at))} href=${`#/calendar?event=${encodeURIComponent(e.id)}`} />`)}${lead && html`<${Row} icon=${lead.icon} title=${lead.title} href=${lead.href} />`}<//><//>`;
 }
 
 export function GoalSheet({ g, year, onClose }) {
+  const [edit, setEdit] = useState(false);
   const t = today(); const p = progress(g, rows('goal_logs'), t); const logs = logsOf(g, rows('goal_logs')); const k = g.kind === 'weekly' ? keptOf(g, p.weeks, t) : null;
+  if (edit) return html`<${EditSheet} list="goals" row=${g} onClose=${() => setEdit(false)} />`;
   return html`<${Sheet} title=${g.title} onClose=${onClose}><div class="stack">
     <p class="sheet__now">${g.kind === 'avoid' ? p.line : sayGoal(g, p, rows('goal_logs'))}</p>
     ${g.kind === 'measure' ? html`<${Measure} g=${g} />` : html`<div><${Months} year=${year} /><${YearLine} goal=${g} year=${year} /></div>`}
@@ -49,7 +53,7 @@ export function GoalSheet({ g, year, onClose }) {
     ${g.kind === 'avoid' && html`<div><${Button} small onClick=${() => { const d = add('goal_logs', { goal_id: g.id, on_date: t, value: 1 }); toast('Noted. Tomorrow is a clear day again.', { undo: d.undo }); }}>It happened today<//></div>`}
     <${Towards} g=${g} />
     ${logs.length > 0 && g.kind !== 'measure' && html`<${Section} title=${g.kind === 'avoid' ? 'When it happened' : 'Lately'}><${Schedule}>${[...logs].reverse().slice(0, 6).map((l) => html`<${Row} key=${l.id} title=${say.near(l.on_date)} sub=${g.kind === 'count' && l.value > 1 ? amount(g, l.value) : null} end=${html`<${Button} kind="quiet" icon="close" label=${`Take ${say.near(l.on_date)} off`} onClick=${() => { const d = undone(l); toast(`${say.near(l.on_date)} taken off`, { undo: d.undo }); }} />`} />`)}<//><//>`}
-    <div><${Button} kind="quiet" icon="bin" onClick=${() => { const d = close('goals', g.id); toast(`${g.title}: let go`, { undo: d.undo }); onClose(); }}>Let this one go<//></div>
+    <div class="flow"><${Button} icon="edit" onClick=${() => setEdit(true)}>Change it<//><${Button} kind="quiet" icon="bin" onClick=${() => { const d = close('goals', g.id); toast(`${g.title}: let go`, { undo: d.undo }); onClose(); }}>Let this one go<//></div>
   </div><//>`;
 }
 

@@ -18,3 +18,4 @@
 .automations__who { position: absolute; inset-inline-start: var(--a); inset-block-start: 0.1rem; transform: translateX(calc(-50% + var(--i) * 2.2rem)); }
 .automations__steps .row__title { font-weight: 480; }
 .automations__say { font-size: var(--size-l); line-height: 1.4; }
+[data-large] .automations__next { grid-template-columns: minmax(0, 1fr); }

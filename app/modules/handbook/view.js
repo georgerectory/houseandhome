@@ -50,5 +50,5 @@ function Reading({ d, id }) {
 export default function Handbook({ route }) {
   const id = route.rest[0]; const q = route.query;
   if (!id) return html`<${HousePage} title="Handbook" lede=${(d) => plural(all(d).length, 'section')}>${(d) => html`<${Contents} d=${d} q=${q} />`}<//>`;
-  return html`<${HousePage} bare title=${(d) => all(d).find((s) => s.id === id)?.title ?? 'Not here'} acts=${html`<${Button} small href="#/handbook">Contents<//><${Button} small onClick=${() => print()}>Print<//>`}>${(d) => html`<${Reading} d=${d} id=${id} />`}<//>`;
+  return html`<${HousePage} bare title=${(d) => all(d).find((s) => s.id === id)?.title ?? 'Not here'} back=${{ href: '#/handbook', label: 'Handbook' }} acts=${html`<${Button} small onClick=${() => print()}>Print<//>`}>${(d) => html`<${Reading} d=${d} id=${id} />`}<//>`;
 }

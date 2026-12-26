@@ -25,8 +25,11 @@ looks and reads. These are the parts that have caused trouble.
 - Focus is a `box-shadow` ring. As an `outline` the token is invalid and
   the ring silently vanishes.
 - Every chart answers a question in words and has its numbers as a table.
-- Presents and goals are read through `app/data/mine.js`, counts and
+- Presents, goals and bills are read through `app/data/mine.js`, counts and
   one-line answers included.
 - A new screen needs example rows, or it opens empty and the check fails.
-- Before calling it done: `node tools/check-app.mjs <module>`, then
+- A list that belongs to the household is shown with or without a house:
+  try `#/buying` with none chosen as well as with one.
+- Before calling it done: `node tools/check-app.mjs <module>`, `node
+  tools/check-app.mjs forms` if a form changed, then
   `npm run look`, and look at it at phone, iPad and wide in both themes.

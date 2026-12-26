@@ -4,7 +4,8 @@ import { html } from '../../vendor/ui.js';
 import { Section, Schedule, Row, Segmented, Button, Icon } from '../../ui/kit.js';
 import { link, setQuery } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
-import { rows, today } from '../../data/store.js';
+import { today } from '../../data/store.js';
+import { diary } from '../../data/diary.js';
 import { mode } from '../../data/session.js';
 import { home } from '../../home/runtime.js';
 import { dayWeather } from '../../sim/weather.js';
@@ -12,7 +13,7 @@ import { fitDays, goodDays, notInDiary } from '../../domain/dates.js';
 import { daysBetween } from '../../kernel/time.js';
 import { upcoming } from '../../engine/diary.js';
 import { doable, stuck, holdingUp, isOpen, readyWord } from '../../home/plans/plan.js';
-import { NotWorkedOut, workedOut, plural } from '../../home/plans/which-house.js';
+import { NotWorkedOut, listed, plural } from '../../home/plans/which-house.js';
 import { Job, Few, howLong, whose, where } from '../../home/plans/parts.js';
 
 const TIMES = [{ id: '30', label: '30 min' }, { id: '120', label: '2 hours' }, { id: '480', label: 'A day' }];
@@ -36,7 +37,7 @@ function Stuck({ d }) {
 /** The same sum as the Calendar, so the two cannot disagree. Nobody
  *  forecasts for a real house yet, so only the example has a sky. */
 function ClearDays({ d }) {
-  const events = rows('events'); const k = today(); const place = home.value?.house.place; const days = goodDays({ events, today: k, days: 366, weather: mode.value === 'example' ? (t) => dayWeather(t, place) : null }).slice(0, 30); const jobs = notInDiary(doable(d.work_item_readiness, d.items, { minutes: 2400 }), events, k); const plan = fitDays(days, jobs);
+  const events = diary(); const k = today(); const place = home.value?.house.place; const days = goodDays({ events, today: k, days: 366, weather: mode.value === 'example' ? (t) => dayWeather(t, place) : null }).slice(0, 30); const jobs = notInDiary(doable(d.work_item_readiness, d.items, { minutes: 2400 }), events, k); const plan = fitDays(days, jobs);
   if (!days.length) return html`<${Section} title="Clear days"><p class="empty">None in the next year.</p><//>`;
   return html`<${Section} title="Clear days" side=${html`<a href="#/calendar">Calendar</a>`}><div class="sched" role="list" aria-label="Clear days and what would fill them">${(plan.length ? plan : days.slice(0, 3).map((x) => ({ ...x, jobs: [], taking: 1 }))).map((x) => html`<div class="projects-day" role="listitem" key=${x.key}><p class="projects-day__name">${say.near(x.key)}${x.taking > 1 ? `, ${x.taking} days` : ''}<small>${Math.round(x.free)} h clear</small></p>${x.jobs.length ? x.jobs.map((j) => html`<a class="projects-day__job" key=${j.id} href=${link('projects', j.id)}><span>${j.title}</span><small>${j.setting === 'outdoor' ? 'outside, ' : ''}${say.minutes(j.duration_max_minutes ?? j.duration_min_minutes)}</small></a>`) : html`<p class="t-s t-2">Nothing ready to fill it</p>`}</div>`)}</div><//>`;
 }
@@ -50,6 +51,6 @@ function Dates({ d }) {
 }
 
 export function Now({ d, q }) {
-  if (!workedOut(d)) return html`<${NotWorkedOut} data=${d} what="What can start, what is stuck and what is dated are worked out" />`;
+  if (!listed(d)) return html`<${NotWorkedOut} data=${d} what="What can start, what is stuck and what is dated are worked out" />`;
   return html`<div class="cols cols--main"><div><${Today} d=${d} q=${q} /><${Stuck} d=${d} /></div><div><${ClearDays} d=${d} /><${Dates} d=${d} /></div></div>`;
 }

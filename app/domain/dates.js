@@ -46,6 +46,10 @@ export function goodDays({ events, today, days = 90, hours = 6, outside = false,
   return out;
 }
 
+/** The next day with nothing in it at all; failing that, the next with
+ *  most of it to itself, which is not the same thing and is said as hours. */
+export const nextClear = (days) => days.find((d) => d.free >= 12) ?? days[0] ?? null;
+
 /**
  * Clear days against the jobs that would fill them. Each day takes jobs
  * in order until about three quarters of its free hours are spoken for;

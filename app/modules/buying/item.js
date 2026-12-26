@@ -19,7 +19,7 @@ const WHERE = { marketplace: 'Marketplace', second_hand: 'Second-hand', reclamat
 
 export function Item({ id }) {
   const find = (d) => d.shopping_list.find((x) => x.id === id) ?? d.items.find((x) => x.id === id && x.kind === 'purchase');
-  return html`<${HousePage} bare title=${(d) => find(d)?.title ?? 'Not here'} lede=${(d) => find(d)?.summary} acts=${html`<${Button} small href="#/buying">All buying<//><${Button} small href=${link('projects', id)}>Everything about it<//>`}>${(d) => {
+  return html`<${HousePage} bare title=${(d) => find(d)?.title ?? 'Not here'} lede=${(d) => find(d)?.summary} back=${{ href: '#/buying', label: 'Buying' }} acts=${html`<${Button} small href=${link('projects', id)}>Everything about it<//>`}>${(d) => {
     const i = find(d); if (!i) return html`<p class="empty">That is not on the list for ${d.property?.name ?? 'this house'}.</p>`;
     const f = funding(i); const p = prices(i, d.price_references, d.mp_line_benchmark, now()); const v = verdict(i, p, money); const jobs = ties(i.id, d.items, d.knowledge_links).usedBy; const own = i.acquisition === 'owned'; const stuff = materialsFor(i, d.theme_book); const hunt = (d.mp_line_benchmark ?? []).some((b) => b.work_item_id === i.id && !b.nothing_outstanding);
     return html`<p class="t-2">${own ? 'Already here' : STATE[i.demand_state] ?? ''}</p>

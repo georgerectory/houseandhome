@@ -41,16 +41,16 @@ function Shelves() {
 }
 function Shelf({ type, q }) {
   const a = useAsk(() => shelf(type), `shelf ${type}`); const w = (q ?? '').toLowerCase().split(/\s+/).filter(Boolean); const list = (a.data ?? []).filter((x) => w.every((k) => `${x.title} ${x.ref}`.toLowerCase().includes(k)));
-  return html`<${Page} title=${many(type)} acts=${html`<${Button} icon="left" href="#/known">${TITLE}<//>`}><${Seek} label=${`Narrow ${many(type).toLowerCase()}`} value=${q ?? ''} onInput=${(v) => setQuery({ q: v || null })} />
+  return html`<${Page} title=${many(type)} back=${{ href: '#/known', label: TITLE }}><${Seek} label=${`Narrow ${many(type).toLowerCase()}`} value=${q ?? ''} onInput=${(v) => setQuery({ q: v || null })} />
     <div class="gap-t">${!a.data ? html`<${Waiting} a=${a} />` : list.length ? html`<${Long} key=${w.join(' ')} list=${list} each=${(x) => html`<${Thing} key=${x.id} x=${x} kind=${false} />`} />` : html`<${Empty}>None of these has those words.<//>`}</div><//>`;
 }
 
 const Facts = ({ list }) => (list.length ? html`<dl class="known-facts">${list.map((f) => html`<div key=${f.k + f.label}><dt>${f.label}</dt><dd>${f.href ? html`<a href=${f.href} target="_blank" rel="noopener noreferrer">${f.value}</a>` : f.day ? say.day(f.day, true) : f.value}</dd></div>`)}</dl>` : null);
 function One({ type, id }) {
-  const a = useAsk(() => one(type, id), `${type} ${id}`); const x = a.data; const back = html`<${Button} icon="left" href=${link('known', type)}>${many(type)}<//>`;
-  if (!x) return html`<${Page} title=${oneOf(type)} acts=${back}>${a.data === null && a.key ? html`<${Empty}>That is not here any more.<//>` : html`<${Waiting} a=${a} />`}<//>`;
+  const a = useAsk(() => one(type, id), `${type} ${id}`); const x = a.data; const back = { href: link('known', type), label: many(type) };
+  if (!x) return html`<${Page} title=${oneOf(type)} back=${back}>${a.data === null && a.key ? html`<${Empty}>That is not here any more.<//>` : html`<${Waiting} a=${a} />`}<//>`;
   const { short, long } = facts(x.row, x.title); const own = ownScreen(x); const body = long.filter((l) => l.k === 'body'); const parts = x.holds.filter((h) => h.type === 'document_section'); const rest = [...new Set(x.holds.filter((h) => h.type !== 'document_section').map((h) => h.type))]; const settled = x.status && !['active', 'current', 'drafted'].includes(x.status);
-  return html`<${Page} title=${plain(x.title)} lede=${[oneOf(type), quotable(x.ref), settled && x.status.replaceAll('_', ' ')].filter(Boolean).join(', ')} acts=${back}><div class="known-one"><div>
+  return html`<${Page} title=${plain(x.title)} lede=${[oneOf(type), quotable(x.ref), settled && x.status.replaceAll('_', ' ')].filter(Boolean).join(', ')} back=${back}><div class="known-one"><div>
       ${own && html`<p><a class="known-own" href=${own.href}>${own.says}</a></p>`}<${Facts} list=${short} />
       ${long.filter((l) => l.k !== 'body').map((l) => html`<${Section} key=${l.k + l.label} title=${l.label}><${Words} of=${l.text} /><//>`)}${body.map((l) => html`<${Words} key="body" of=${l.text} />`)}
       ${parts.length > 0 && html`<${Section} title="What is in it"><${Schedule}>${parts.map((p) => html`<${Row} key=${p.id} title=${plain(p.title)} href=${to(p)} />`)}<//><//>`}

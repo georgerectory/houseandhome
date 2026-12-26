@@ -12,7 +12,8 @@
 // pages. The base tables are filtered by property_id in the query. The
 // derived views (shopping list, review queue, readiness, the diary) are
 // computed in Postgres for the ACTIVE house only, so while a candidate is
-// in view they are emptied rather than shown, and the page says so.
+// in view its rows are left out rather than shown, and the page says so.
+// What belongs to the household and to no house is always there.
 import * as prefs from './prefs.js';
 
 const KEY = 'hh-property';
@@ -48,6 +49,15 @@ export const PROPERTY_KEYS = ['rooms', 'cost_rollup', 'house_facts', 'document_s
 export const ACTIVE_ONLY_VIEWS = ['shopping_list', 'shopping_totals', 'stock_plan', 'review_queue',
   'work_item_readiness', 'whats_next'];
 
+/** What those views say while this house is the one looked at. They are
+ *  worked out for the active house, so for any other its rows are left
+ *  out, never shown against the wrong house. A row marked as nobody's
+ *  house belongs to the household and stays whichever is looked at. */
+export function onlyActive(rows, choice) {
+  if (choice.isDefault) return rows ?? [];
+  return (rows ?? []).filter((r) => (choice.property ? r.property_id === null : r.property_id == null));
+}
+
 /**
  * Scope a whole-household data set (the demo fixture) to one house.
  * Rows carrying a property_id are kept only for that house; rows with
@@ -64,6 +74,6 @@ export function scopeTo(data, choice, defaultId) {
   for (const k of PROPERTY_KEYS) out[k] = (data[k] ?? []).filter(ownedBy);
   out.items = (data.items ?? []).filter((i) => (i.property_id === undefined ? id === defaultId : mine(i)));
   out.bills = (data.bills ?? []).filter(mine);
-  if (!choice.isDefault) for (const k of ACTIVE_ONLY_VIEWS) out[k] = [];
+  for (const k of ACTIVE_ONLY_VIEWS) out[k] = onlyActive(data[k], choice);
   return out;
 }

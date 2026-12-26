@@ -1,5 +1,5 @@
 // one.js - one record, or one login. A login has no place for a password.
-import { html } from '../../vendor/ui.js';
+import { html, useState } from '../../vendor/ui.js';
 import { Page, Section, Schedule, Row, Button, Meter, State, say as toast } from '../../ui/kit.js';
 import { KIND_ICON } from '../../ui/icons.js';
 import { say } from '../../shell/words.js';
@@ -8,6 +8,7 @@ import { patch, close, today } from '../../data/store.js';
 
 import { home, pretend, roomName, stateOf } from '../../home/runtime.js';
 import { open } from '../../home/control.js';
+import { EditSheet, mayEdit } from '../../home/edit.js';
 import { describe } from '../../kernel/capabilities.js';
 import { split, kindOf, left, used, renews, renewal, roomNamed, groupOf, SOON } from './help.js';
 
@@ -17,7 +18,8 @@ export const RecordRow = ({ r }) => { const { name, answer } = split(r.title); c
 
 /** The house on the screen, unless it is an invented one and the records are real. */
 const ours = () => (pretend.value ? null : home.value);
-const Back = html`<${Button} icon="left" href="#/records">Records<//>`;
+const BACK = { href: '#/records', label: 'Records' };
+const Change = ({ list, row }) => { const [edit, setEdit] = useState(false); return mayEdit() && html`<${Button} icon="edit" onClick=${() => setEdit(true)}>Change<//>${edit && html`<${EditSheet} list=${list} row=${row} onClose=${() => setEdit(false)} />`}`; };
 const gone = (table, id, name) => { const d = close(table, id); toast(`${name}: put away`, { undo: d.undo }); go('/records'); };
 const Away = ({ onClick }) => html`<div class="gap-t"><${Button} kind="quiet" icon="bin" onClick=${onClick}>Not needed any more<//></div>`;
 const long = (n) => (n < 0 ? 'Ended' : n < 21 ? `${n} ${n === 1 ? 'day' : 'days'} left` : n < 90 ? `${Math.round(n / 7)} weeks left` : n < 700 ? `${Math.round(n / 30.4)} months left` : `${(n / 365.25).toFixed(1).replace('.0', '')} years left`);
@@ -26,7 +28,7 @@ export function Record({ r, all }) {
   const t = today(); const { name, answer } = split(r.title); const n = left(r, t); const v = used(r, t); const h = ours();
   const device = r.device && h?.house.devices.find((d) => d.id === r.device || d.kind === r.device); const room = h && (roomNamed(`${answer ?? ''} ${r.notes ?? ''}`, h.building.rooms) ?? (device ? h.building.rooms.find((x) => x.id === device.room) : null)); const others = r.device ? all.filter((x) => x.id !== r.id && x.device === r.device) : [];
   const renew = () => { const c = renewal(r); const d = patch('records', r.id, c); toast(`${name}: good until ${say.date(c.ends_on)}`, { undo: d.undo }); };
-  return html`<${Page} title=${name} lede=${groupOf(r) === 'where' || kindOf(r) === name ? null : kindOf(r)} acts=${Back}>
+  return html`<${Page} title=${name} lede=${groupOf(r) === 'where' || kindOf(r) === name ? null : kindOf(r)} back=${BACK} acts=${html`<${Change} list="records" row=${r} />`}>
     ${answer && html`<p class="records-answer">${answer}</p>`}
     ${r.ends_on && html`<div class="records-life"><p class="records-answer">${long(n)}</p>${v === null ? html`<p class="t-2">${n < 0 ? 'It ended' : 'Until'} ${say.day(r.ends_on, true)}</p>` : html`<${Meter} value=${v} label=${`${Math.round(v * 100)}% of its time gone`} /><div class="records-life__ends"><span>${say.date(r.starts_on)}</span><span>${say.day(r.ends_on, true)}</span></div>`}
       ${renews(r) && n <= SOON && html`<div><${Button} icon="check" onClick=${renew}>Renewed for a year<//></div>`}</div>`}
@@ -40,7 +42,7 @@ export function Record({ r, all }) {
 
 export function Login({ l }) {
   const t = today(); const check = () => { const d = patch('logins', l.id, { reviewed_on: t }); toast(`${l.service}: checked`, { undo: d.undo }); };
-  return html`<${Page} title=${l.service} lede=${l.category} acts=${Back}><${Schedule}>
+  return html`<${Page} title=${l.service} lede=${l.category} back=${BACK} acts=${html`<${Change} list="logins" row=${l} />`}><${Schedule}>
     <${Row} icon="people" title=${l.notes ?? 'Not written down'} sub="Signs in as" />
     <${Row} icon="key" title=${l.where_kept ?? 'Not written down'} sub="Where the password is. It is never kept here" />
     <${Row} icon="lock" title=${l.two_step === true ? 'A second step is on' : l.two_step === false ? 'No second step' : 'Second step not known'} sub=${l.two_step === false ? 'Worth turning on in the account' : null} />

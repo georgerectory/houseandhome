@@ -14,7 +14,10 @@ description: Cuts a version of the app - number, changelog, checks, tag and publ
    and pushes it. Nothing goes round it.
 4. **Publish** is a merge to `main`, on the owner's word. GitHub runs the
    same checks and publishes only the files `tools/publish.mjs` lists.
-5. **Look at the live page** on a phone, signed out and signed in.
+5. **Look at the live page** on a phone, signed out and signed in. A
+   device that has the app keeps the version it has, fetches the new one
+   quietly and takes it up the next time it is opened, or when "A newer
+   version" is pressed.
 6. If there is a hub, update it as `hub/README.md` says.
 
 **Putting it back.** Revert the commit on `main` and let it publish.

@@ -26,7 +26,7 @@ export const Job = ({ i, sub, end, lead }) => html`<${Row} lead=${lead} title=${
 /** The first few, and the rest when asked. */
 export function Few({ list, show = 6, row, label }) {
   const [all, setAll] = useState(false); const some = all ? list : list.slice(0, show);
-  return html`<${Schedule} label=${label}>${some.map(row)}<//>${list.length > show && html`<div class="projects-more"><${Button} kind="quiet" small onClick=${() => setAll(!all)}>${all ? 'Show fewer' : `Show all ${list.length}`}<//></div>`}`;
+  return html`<${Schedule} label=${label}>${some.map(row)}<//>${list.length > show && html`<div class="projects-more"><${Button} small icon=${all ? 'up' : 'down'} onClick=${() => setAll(!all)}>${all ? 'Show fewer' : `Show all ${list.length}`}<//></div>`}`;
 }
 
 /** What the work is narrowed to. It lives in the address, so a link says

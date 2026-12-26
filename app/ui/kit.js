@@ -1,15 +1,15 @@
 // kit.js - the pieces. A module composes these and writes no CSS of its
 // own unless it draws something nobody else draws.
-import { html, useEffect, useRef, useState, signal } from '../vendor/ui.js';
+import { html, useEffect, useLayoutEffect, useRef, useState, signal } from '../vendor/ui.js';
 import { Icon } from './icons.js';
 
 export { Icon };
 const cx = (...a) => a.filter(Boolean).join(' ');
 
 /** A page of the set: a title, one plain sentence, what can be done. */
-export function Page({ title, lede, acts, children }) {
+export function Page({ title, lede, back, acts, children }) {
   useEffect(() => { document.title = `${title} - House & Home`; }, [title]);
-  return html`<div class="page__head"><h1 tabindex="-1">${title}</h1>${acts && html`<div class="page__acts">${acts}</div>`}${lede && html`<p class="page__lede">${lede}</p>`}</div>${children}`;
+  return html`${back && html`<a class="page__back" href=${back.href}><${Icon} name="left" />${back.label}</a>`}<div class="page__head"><h1 tabindex="-1">${title}</h1>${acts && html`<div class="page__acts">${acts}</div>`}${lede && html`<p class="page__lede">${lede}</p>`}</div>${children}`;
 }
 export const Section = ({ title, side, note, id, class: c, children }) => html`<section class=${cx('sec', c)} id=${id} aria-label=${title}><div class="sec__head"><h2>${title}</h2>${side && html`<div class="sec__side">${side}</div>`}</div>${note && html`<p class="sec__note">${note}</p>`}${children}</section>`;
 
@@ -47,7 +47,15 @@ export function Range({ value, min = 0, max = 100, step = 1, label, unit = '', t
   return html`<input type="range" class=${cx('range', tint && `t-${tint}`)} min=${min} max=${max} step=${step} value=${blank ? (min + max) / 2 : v} aria-label=${label} aria-valuetext=${blank ? 'Not known' : `${v}${unit}`} style=${{ '--v': blank ? 0 : (v - min) / (max - min) }}
     onInput=${(e) => { held.current = true; set(+e.target.value); onChange?.(+e.target.value); }} onChange=${(e) => { held.current = false; onSettle?.(+e.target.value); }} />`;
 }
-export const Segmented = ({ options, value, onChange, label }) => html`<div class="seg" role="group" aria-label=${label}>${options.map((o) => html`<button type="button" class="seg__opt" key=${o.id} aria-pressed=${o.id === value ? 'true' : 'false'} onClick=${() => onChange(o.id)}>${o.icon && html`<${Icon} name=${o.icon} />`}${o.label}</button>`)}</div>`;
+/** A line of choices that may be longer than the screen. Whichever is
+ *  chosen is brought into view, and an end with more past it fades. */
+export function Along({ class: c, label, now, children }) {
+  const el = useRef(null);
+  useLayoutEffect(() => { const b = el.current; const on = b?.querySelector('[aria-pressed="true"], [aria-current]'); if (on && b.scrollWidth > b.clientWidth + 1) b.scrollLeft = on.offsetLeft - b.offsetLeft - (b.clientWidth - on.offsetWidth) / 2; }, [now]);
+  useEffect(() => { const b = el.current; const look = () => { const far = b.scrollWidth - b.clientWidth; b.dataset.more = far < 2 ? '' : `${b.scrollLeft > 2 ? 'before ' : ''}${b.scrollLeft < far - 2 ? 'after' : ''}`; }; const watch = new ResizeObserver(look); watch.observe(b); b.addEventListener('scroll', look, { passive: true }); return () => { watch.disconnect(); b.removeEventListener('scroll', look); }; }, []);
+  return html`<div class=${cx('along', c)} ref=${el} role="group" aria-label=${label}>${children}</div>`;
+}
+export const Segmented = ({ options, value, onChange, label }) => html`<${Along} class="seg" label=${label} now=${value}>${options.map((o) => html`<button type="button" class="seg__opt" key=${o.id} aria-pressed=${o.id === value ? 'true' : 'false'} onClick=${() => onChange(o.id)}>${o.icon && html`<${Icon} name=${o.icon} />`}${o.label}</button>`)}<//>`;
 
 /**
  * A button for what must not happen by accident. A finger holds it for

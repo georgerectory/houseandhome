@@ -17,7 +17,7 @@ export function hold(id) {
   const d = home.value?.house.device(id); if (!d) return;
   const act = primaryAction(d, stateOf(id));
   if (!act || !holdable(d.kind) || d.status !== 'in_use') { open(id); return; }
-  if (send(id, act.settings)) say(`${d.name}: ${{ 'Turn on': 'on', 'Turn off': 'off', Open: 'opening', Close: 'closing', Play: 'playing', Pause: 'quiet' }[act.label] ?? act.label.toLowerCase()}`, { undo: () => { const back = primaryAction(d, stateOf(id)); if (back) send(id, back.settings); }, ms: 4000 });
+  if (send(id, act.settings)) say(`${d.name}: ${{ 'Turn on': 'on', 'Turn off': 'off', Raise: 'going up', Lower: 'coming down', Open: 'opening', Close: 'closing', Play: 'playing', Pause: 'quiet' }[act.label] ?? act.label.toLowerCase()}`, { undo: () => { const back = primaryAction(d, stateOf(id)); if (back) send(id, back.settings); }, ms: 4000 });
 }
 /** The device whose sheet is open, wherever the reader is. */
 export const opened = signal(null);

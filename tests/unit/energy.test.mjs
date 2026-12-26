@@ -45,7 +45,7 @@ test('what is drawing adds up to the meter', () => {
 
 test('nothing is advised from a house with no whole day behind it', () => {
   assert.deepEqual(savings({ house: { devices: [], history: steady(0, 600) }, tariff: T, t: atClock(TODAY, 600) }), []);
-  const list = savings({ house: { devices: [], history: steady(7, 600) }, tariff: { electricity: T.electricity }, t: atClock(TODAY, 600) }); near(list.find((x) => x.id === 'always').year, 24 * 365 * 0.25, 1);
+  const list = savings({ house: { devices: [], history: steady(7, 600) }, tariff: { electricity: T.electricity }, t: atClock(TODAY, 600) }); near(list.find((x) => x.id === 'always').week, (24 * 365 * 0.25) / 52, 0.05);
 });
 
 test('water that never stops at night is a leak, and no reading is neither', () => {

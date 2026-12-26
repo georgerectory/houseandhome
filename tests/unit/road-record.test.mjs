@@ -108,7 +108,7 @@ test('every change reads in words, on its London day', () => {
   assert.equal(rows[0].on, '2026-10-01', 'half past midnight in London is the next day');
   assert.equal(rows[1].now, 'income.pay_rise_2027 £6,000 a year');
   assert.equal(rows[2].was, '£250,000');
-  assert.equal(rows[3].was, 'Drafted, not yet confirmed');
+  assert.equal(rows[3].was, 'A guess');
   assert.equal(rows[3].now, 'Confirmed');
   assert.equal(rows[3].what, 'Trust');
 });

@@ -61,9 +61,9 @@ export const KINDS = {
   boiler: K('Boiler', 'heat', ['onoff', 'gas', 'power'], 'safety', { watts: 85 }),
   aircon: K('Air conditioner', 'heat', ['onoff', 'thermostat', 'mode', 'power'], 'comfort', { watts: 780 }),
   heater: K('Electric heater', 'heat', ['onoff', 'power'], 'cost', { watts: 1500 }),
-  fan: K('Fan', 'heat', ['onoff', 'level', 'power'], 'benign', { watts: 32 }),
-  purifier: K('Air purifier', 'heat', ['onoff', 'level', 'air', 'power'], 'benign', { watts: 28 }),
-  extractor: K('Extractor', 'heat', ['onoff', 'power'], 'benign', { watts: 24 }),
+  fan: K('Fan', 'heat', ['onoff', 'level', 'power'], 'benign', { watts: 32, tint: 'air' }),
+  purifier: K('Air purifier', 'heat', ['onoff', 'level', 'air', 'power'], 'benign', { watts: 28, tint: 'air' }),
+  extractor: K('Extractor', 'heat', ['onoff', 'power'], 'benign', { watts: 24, tint: 'air' }),
   speaker: K('Speaker', 'sound', ['media', 'power'], 'benign', { watts: 8 }),
   tv: K('Television', 'sound', ['onoff', 'media', 'power'], 'benign', { watts: 95 }),
   fridge: K('Fridge-freezer', 'power', ['climate', 'contact', 'power'], 'safety', { watts: 90 }),
@@ -164,6 +164,8 @@ export function checkSettings(kind, settings) {
   return { settings: out };
 }
 
+/** The colour a kind is drawn in: its layer's, unless it has its own. */
+export const tintOf = (kind) => KINDS[kind].tint ?? KINDS[kind].layer;
 /** Is this device doing something right now: yes, no, or null when it has
  *  not said. The one definition of "on" that the house, the lists and the
  *  counts share. */
@@ -198,7 +200,7 @@ export function primaryAction(device, state) {
   const s = state ?? {};
   switch (device.kind) {
     case 'lock': return s.locked ? { settings: { locked: false }, label: 'Unlock' } : { settings: { locked: true }, label: 'Lock' };
-    case 'blind': return known(s.position) && s.position < 50 ? { settings: { position: 100 }, label: 'Open' } : { settings: { position: 0 }, label: 'Close' };
+    case 'blind': return known(s.position) && s.position < 50 ? { settings: { position: 100 }, label: 'Raise' } : { settings: { position: 0 }, label: 'Lower' };
     case 'gate': case 'garage': return s.position === 0 ? { settings: { position: 100 }, label: 'Open' } : { settings: { position: 0 }, label: 'Close' };
     case 'speaker': return s.playing ? { settings: { playing: false }, label: 'Pause' } : { settings: { playing: true }, label: 'Play' };
     case 'stopcock': return s.open === false ? { settings: { open: true }, label: 'Turn water on' } : { settings: { open: false }, label: 'Shut off water' };
@@ -248,7 +250,7 @@ export function describe(device, state) {
     case 'motion': return all(yes(s.motion, 'Movement', 'Still'), temp, as(s.humidity, (x) => `${Math.round(x)}%`));
     case 'smoke': case 'leak': return s.alert === false ? all('Clear', as(s.battery, (x) => `battery ${Math.round(x)}%`)) : one(s.alert, 'Alarm', 'Clear');
     case 'alarm': return s.triggered ? 'Triggered' : { off: 'Off', home: 'Armed, home', away: 'Armed, away' }[s.armed] ?? NOT_KNOWN;
-    case 'blind': return as(s.position, (x) => (x >= 100 ? 'Open' : x <= 0 ? 'Closed' : `${Math.round(x)}% open`)) ?? NOT_KNOWN;
+    case 'blind': return as(s.position, (x) => (x >= 100 ? 'Up' : x <= 0 ? 'Down' : `${Math.round(x)}% open`)) ?? NOT_KNOWN;
     case 'gate': case 'garage': return as(s.position, (x) => (x > 0 ? 'Open' : 'Closed')) ?? NOT_KNOWN;
     case 'stopcock': return one(s.open, 'Water on', 'Water shut off');
     case 'sprinkler': return as(s.lpm, (x) => (x > 0 ? 'Watering' : 'Off')) ?? NOT_KNOWN;

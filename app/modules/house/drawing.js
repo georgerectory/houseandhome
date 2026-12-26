@@ -14,7 +14,7 @@ export const turning = signal(kept());
 export const setTurning = (on) => { turning.value = on; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* this visit only */ } };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function palette() { const s = getComputedStyle(document.documentElement); const v = (n) => s.getPropertyValue(n).trim(); return { dark: theme.value !== 'light', ground: v('--ground'), ink: v('--ink'), ink2: v('--ink-2'), line: v('--line'), lineFaint: v('--line-faint'), lamp: v('--lamp'), alarm: v('--alarm'), light: v('--light'), heat: v('--heat'), power: v('--power'), water: v('--water'), network: v('--network'), security: v('--security'), sound: v('--sound'), clean: v('--clean'), works: v('--works') }; }
+export function palette() { const s = getComputedStyle(document.documentElement); const v = (n) => s.getPropertyValue(n).trim(); return { dark: theme.value !== 'light', ground: v('--ground'), ink: v('--ink'), ink2: v('--ink-2'), line: v('--line'), lineFaint: v('--line-faint'), lamp: v('--lamp'), alarm: v('--alarm'), light: v('--light'), heat: v('--heat'), air: v('--air'), power: v('--power'), water: v('--water'), network: v('--network'), security: v('--security'), sound: v('--sound'), clean: v('--clean'), works: v('--works') }; }
 const ICONS = Object.fromEntries([...new Set([...Object.values(KIND_ICON), 'info'])].map((n) => [n, iconPath(n)]));
 
 /** People stand near the middle of their room, side by side. */

@@ -18,7 +18,7 @@ const at = (r) => `#/recipes/${encodeURIComponent(r.id)}`;
 
 function Leaf({ recipe, c, tonight }) {
   const s = standing(recipe, c);
-  return html`<article class="recipes-leaf" aria-label=${recipe.name}><a class="recipes-leaf__open" href=${at(recipe)}><${Plate} recipe=${recipe} /><${Dim} recipe=${recipe} /><h3>${recipe.name}</h3></a>
+  return html`<article class="recipes-leaf" aria-label=${recipe.name}><a class="recipes-leaf__open" href=${at(recipe)}><${Plate} recipe=${recipe} /><${Dim} recipe=${recipe} /><h2>${recipe.name}</h2></a>
     <p class="recipes-leaf__say"><span class=${s.need ? '' : 't-2'}>${tonight ? 'Tonight. ' : ''}${s.text}</span></p><${Nights} recipe=${recipe} /></article>`;
 }
 
@@ -42,7 +42,7 @@ function Shelf({ route }) {
   const flip = (id) => setQuery({ only: (on.includes(id) ? on.filter((x) => x !== id) : [...on, id]).join('.') || null });
   return html`<${Page} title="Recipes"><${Running} /><div class="recipes-find"><${Seek} value=${q} label="Name or ingredient" onInput=${(v) => setQuery({ q: v })} /><div class="recipes-filters" role="group" aria-label="Only show">${FILTERS.filter((f) => f.id !== 'liked' || recipes.some((r) => r.liked)).map((f) => html`<button type="button" class="chip" key=${f.id} aria-pressed=${on.includes(f.id) ? 'true' : 'false'} onClick=${() => flip(f.id)}>${f.label}</button>`)}</div></div>
     ${!list.length ? html`<p class="empty">Nothing in the book is all of that.</p>` : q.trim() ? html`<div class="recipes-tiles">${list.map((x) => html`<${Tile} key=${x.recipe.id} recipe=${x.recipe} />`)}</div>` : html`<${Book} list=${list} c=${c} tonight=${meal?.recipe_id} />`}
-    ${!q.trim() && html`<div class="recipes-below"><${Week} />${list.length > 0 && html`<${Section} title=${on.length ? 'These' : 'All of them'} side=${list.length}><div class="recipes-tiles">${[...list].sort((a, b) => a.recipe.name.localeCompare(b.recipe.name)).map((x) => html`<${Tile} key=${x.recipe.id} recipe=${x.recipe} />`)}</div><//>`}</div>`}<//>`;
+    <p class="t-s t-2 gap-t">To add one, give Claude a link, a photo of the page, or say how it goes.</p>${!q.trim() && html`<div class="recipes-below"><${Week} />${list.length > 0 && html`<${Section} title=${on.length ? 'These' : 'All of them'} side=${list.length}><div class="recipes-tiles">${[...list].sort((a, b) => a.recipe.name.localeCompare(b.recipe.name)).map((x) => html`<${Tile} key=${x.recipe.id} recipe=${x.recipe} />`)}</div><//>`}</div>`}<//>`;
 }
 
 export default function Recipes({ route }) {

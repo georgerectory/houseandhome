@@ -54,3 +54,5 @@
   .shopping-usuals { columns: 2; column-gap: clamp(2rem, 4vw, 4rem); }
   .shopping-usuals .row { break-inside: avoid; }
 }
+[data-large] .shopping-row { flex-wrap: wrap; } [data-large] .shopping-row__name { flex-basis: 60%; }
+[data-large] .shopping-order { flex-wrap: wrap; }

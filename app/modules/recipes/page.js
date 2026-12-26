@@ -26,7 +26,7 @@ function Line({ i, state, factor }) {
 export function Recipe({ recipe, route }) {
   const k = today(); const n = servingsOf(recipe, route); const factor = factorFor(recipe, n); const c = cupboard({ products: rows('products'), basket: rows('basket'), today: k }); const main = recipe.ingredients.filter((i) => !i.basic); const basics = recipe.ingredients.filter((i) => i.basic); const buying = toBuy(recipe, c, factor); const had = lastHad(rows('meals'), recipe.id, k);
   const go = `#/recipes/${encodeURIComponent(recipe.id)}/cook?for=${n}`; const like = () => { const d = patch('recipes', recipe.id, { liked: !recipe.liked }); toast(recipe.liked ? `${recipe.name}: no longer a favourite` : `${recipe.name}: a favourite`, { undo: d.undo }); };
-  return html`<a class="recipes-back" href="#/recipes"><${Icon} name="left" />All recipes</a><${Page} title=${recipe.name} acts=${html`<${Button} kind="quiet" icon="star" label="Favourite" pressed=${recipe.liked ? 'true' : 'false'} onClick=${like} /><${Button} kind="main" icon="play" href=${go}>Cook<//>`}>
+  return html`<${Page} title=${recipe.name} back=${{ href: '#/recipes', label: 'Recipes' }} acts=${html`<${Button} kind="quiet" icon="star" label="Favourite" pressed=${recipe.liked ? 'true' : 'false'} onClick=${like} /><${Button} kind="main" icon="play" href=${go}>Cook<//>`}>
     <div class="recipes-one"><div class="recipes-one__pic"><${Plate} recipe=${recipe} crop /><${Dim} recipe=${recipe} parts />
       <div class="recipes-when"><span class="t-2">Have it on</span><${Nights} recipe=${recipe} servings=${n} /></div>
       ${had && html`<p class="t-2">Last had ${say.day(had)}</p>`}</div>

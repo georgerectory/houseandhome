@@ -6,6 +6,7 @@ import { link, go } from '../../shell/router.js';
 import { rows, today } from '../../data/store.js';
 import { goals, shared, viewer } from '../../data/mine.js';
 import { tickGoal } from '../../home/acts.js';
+import { EditSheet } from '../../home/edit.js';
 import { progress, logsOf } from '../../domain/goals.js';
 import { yearOf, sayGoal, KINDS, groupOf, finished } from './help.js';
 import { YearLine, Months, GoalSheet, Paste, oneMore, flip } from './parts.js';
@@ -25,10 +26,10 @@ function Line({ g, p, year, done }) {
 }
 
 export default function Goals({ route }) {
-  const [paste, setPaste] = useState(false); const t = today(); const logs = rows('goal_logs'); const list = goals().sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map((g) => ({ g, p: progress(g, logs, t) })); const year = yearOf(list.map((x) => x.g), t); const live = list.filter((x) => !finished(x.g, x.p)); const done = list.filter((x) => finished(x.g, x.p)); const open = list.find((x) => x.g.id === route.rest[0])?.g;
+  const [paste, setPaste] = useState(false); const [adding, setAdding] = useState(false); const t = today(); const logs = rows('goal_logs'); const list = goals().sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0)).map((g) => ({ g, p: progress(g, logs, t) })); const year = yearOf(list.map((x) => x.g), t); const live = list.filter((x) => !finished(x.g, x.p)); const done = list.filter((x) => finished(x.g, x.p)); const open = list.find((x) => x.g.id === route.rest[0])?.g;
   const weekly = live.filter((x) => x.g.kind === 'weekly'); const kept = weekly.filter((x) => x.p.done).length; const said = [kept ? (kept === weekly.length ? 'Every weekly one full this week' : `${kept} of ${weekly.length} weekly ones full`) : null, done.length ? `${done.length} finished` : null].filter(Boolean).join('. ');
   const Group = ({ title, of, fin }) => of.length > 0 && html`<${Section} title=${title} side=${of.length}><ul class="goals-list">${of.map((x) => html`<${Line} key=${x.g.id} g=${x.g} p=${x.p} year=${year} done=${fin} />`)}</ul><//>`;
-  return html`<${Page} title="Goals" lede=${said || null} acts=${viewer() && html`<${Button} icon="plus" onClick=${() => setPaste(true)}>Paste a list<//>`}>
-    ${!list.length ? html`<${Empty}>${viewer() ? 'Nothing yet. Paste a list, one to a line.' : shared() ? 'Goals are each person\'s own, so none are shown on this screen.' : 'Goals belong to a person, and this account is not joined to one yet. Tell Claude who you are.'}<//>` : html`<div class="goals-all"><${Months} year=${year} />${KINDS.map((k) => Group({ title: k.title, of: live.filter((x) => groupOf(x.g) === k.id) }))}${Group({ title: 'Done', of: done, fin: true })}</div>`}
-    ${open && html`<${GoalSheet} g=${open} year=${year} onClose=${() => go('/goals')} />`}${paste && html`<${Paste} onClose=${() => setPaste(false)} />`}<//>`;
+  return html`<${Page} title="Goals" lede=${said || null} acts=${viewer() && html`<${Button} icon="plus" onClick=${() => setAdding(true)}>Add<//><${Button} icon="copy" onClick=${() => setPaste(true)}>Paste a list<//>`}>
+    ${!list.length ? html`<${Empty}>${viewer() ? 'Nothing yet. Paste a list, one to a line.' : shared() ? 'Goals are each person\'s own, so none are shown on this screen.' : 'Goals belong to a person, and this account is not joined to one yet. Tell Claude who you are.'}<//>` : html`<div class="goals-all"><p class="t-s t-2">Each line is the year. A bar is a week, green when it was full; a rising line is a figure on its way.</p><${Months} year=${year} />${KINDS.map((k) => Group({ title: k.title, of: live.filter((x) => groupOf(x.g) === k.id) }))}${Group({ title: 'Done', of: done, fin: true })}</div>`}
+    ${open && html`<${GoalSheet} g=${open} year=${year} onClose=${() => go('/goals')} />`}${adding && html`<${EditSheet} list="goals" onClose=${() => setAdding(false)} />`}${paste && html`<${Paste} onClose=${() => setPaste(false)} />`}<//>`;
 }

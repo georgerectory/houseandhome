@@ -35,6 +35,14 @@
 
 .bills-each { border-block-start: 1px solid var(--rule); }
 .bills-each > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem var(--s3); align-items: end; padding-block: var(--s2) var(--s3); border-block-end: 1px solid var(--rule); }
+.bills-each dt a { display: block; min-height: var(--target); text-decoration: none; }
 .bills-each dt small { display: block; font-size: var(--size-s); color: var(--ink-2); }
 .bills-each .bills-bar { grid-column: 1 / -1; }
 @media (min-width: 900px) { .bills-stem .is-wide { display: block; } .bills-each { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s6); } .bills-cols { align-items: start; } }
+.bills-facts { display: grid; }
+.bills-facts > div { display: grid; grid-template-columns: minmax(6rem, 10rem) minmax(0, 1fr); gap: var(--s3); padding-block: var(--s3); border-block-end: 1px solid var(--rule); }
+.bills-facts dt { color: var(--ink-2); }
+.bills-facts dd { overflow-wrap: anywhere; }
+[data-large] .bills-facts > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+[data-large] .bills-stem b { font-size: 0.6rem; }
+[data-large] .bills-tick { font-size: 0.6rem; }

@@ -1,5 +1,5 @@
 // frame.js - the title block, the four places, and what floats over them.
-import { html, useEffect, useState, useErrorBoundary, signal } from '../vendor/ui.js';
+import { html, useEffect, useRef, useState, useErrorBoundary } from '../vendor/ui.js';
 import { Icon, Toasts, Who, State, Button, Note } from '../ui/kit.js';
 import { PLACES, MODULES, moduleFor, placeOf } from './registry.js';
 import { route } from './router.js';
@@ -27,13 +27,13 @@ function Folk() { void beat.value; const h = home.value; if (!h || caught.value 
 function Block() {
   return html`<header class="block"><a class="block__cell block__cell--name" href="#/">House & Home</a>${(mode.value === 'example' || pretend.value) && html`<a class="block__cell" href="#/system"><${State} is="simulated">${pretend.value ? 'Example house' : 'Example'}<//></a>`}<span class="block__fill"></span><${Folk} /><${Power} /><${Weather} /><div class="block__cell"><${Clock} /></div>
     <div class="block__cell block__cell--act block__cell--wide"><${Button} kind="quiet" icon="search" label="Find or add" onClick=${() => { finding.value = true; }} /></div>
-    <div class="block__cell block__cell--act block__cell--wide"><${Button} kind="quiet" icon=${theme.value === 'light' ? 'moon' : 'sun'} label=${theme.value === 'light' ? 'Dark' : 'Light'} onClick=${() => setTheme(theme.value === 'light' ? 'dark' : 'light')} /></div></header>`;
+    <div class="block__cell block__cell--act block__cell--wide"><${Button} kind="quiet" icon="contrast" label=${theme.value === 'light' ? 'Dark' : 'Light'} onClick=${() => setTheme(theme.value === 'light' ? 'dark' : 'light')} /></div></header>`;
 }
 function Places() {
   const at = placeOf(route.value.id); const n = caught.value >= 1 ? ourTroubles().filter((t) => t.level !== 'info').length : 0;
   return html`<nav class="places" aria-label="Places"><ul class="places__list">${PLACES.map((p) => html`<li key=${p.id}><a class="places__link" href=${p.id === 'today' ? '#/' : `#/${p.id}`} aria-current=${route.value.id === p.id ? 'page' : at === p.id ? 'true' : null}><${Icon} name=${p.icon} /><span>${p.title}</span>${p.id === 'today' && n > 0 && html`<span class="places__count"><span class="sr">Needs attention: </span>${n}</span>`}</a>
     ${p.id !== 'today' && html`<ul class="places__subs">${MODULES.filter((m) => m.place === p.id).map((m) => html`<li key=${m.id}><a class="places__sub" href=${`#/${m.id}`} aria-current=${route.value.id === m.id ? 'page' : null}>${m.title}</a></li>`)}</ul>`}</li>`)}
-    <li class="places__find"><button type="button" class="places__link" onClick=${() => { finding.value = true; }}><${Icon} name="search" /><span>Find or add</span></button></li></ul></nav>`;
+    <li class="places__sys"><a class="places__link" href="#/system" aria-current=${route.value.id === 'system' ? 'page' : null}><${Icon} name="system" /><span>This system</span></a></li><li class="places__find"><button type="button" class="places__link" onClick=${() => { finding.value = true; }}><${Icon} name="search" /><span>Find or add</span></button></li></ul></nav>`;
 }
 
 const loaded = new Map();
@@ -58,8 +58,20 @@ function Quiet() {
 }
 const Lost = () => html`<div class="page__head"><h1 tabindex="-1">Nothing here</h1><p class="page__lede">That page has moved or never was.</p></div><${Button} href="#/">Back to Today<//>`;
 
-export const overlay = signal(null);
+/** The rail keeps the screen that is open in sight, and what floats over
+ *  a screen goes when the screen does. */
+function useMoves() {
+  const { id, path } = route.value; const was = useRef(path);
+  useEffect(() => { const at = document.querySelector('.places__sub[aria-current]'); const rail = at?.closest('.places'); if (rail && rail.scrollHeight > rail.clientHeight) rail.scrollTop = at.offsetTop - rail.clientHeight / 2; }, [id]);
+  useEffect(() => { if (was.current !== path) { was.current = path; opened.value = null; } }, [path]);
+}
+
+/** Text set very large on a narrow screen: side by side becomes one above
+ *  the other. Seventeen letters-high across is where a line stops fitting. */
+const large = () => { const root = document.documentElement; root.toggleAttribute('data-large', innerWidth / parseFloat(getComputedStyle(root).fontSize) < 17); };
+
 export function Frame() {
+  useMoves(); useEffect(() => { large(); addEventListener('resize', large); return () => removeEventListener('resize', large); }, []);
   useEffect(() => { const k = (e) => { if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.preventDefault(); finding.value = true; } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
   return html`<a class="skip" href="#main" onClick=${(e) => { e.preventDefault(); document.getElementById('main').focus(); }}>Skip to the page</a><div class="app"><${Block} /><${Places} /><main class="app__main" id="main" tabindex="-1"><${Quiet} />${newer.value && html`<${Note} title="There is a newer version" act=${html`<${Button} onClick=${() => location.reload()}>Open it<//>`}><//>`}${trouble.value && mode.value === 'live' && html`<${Note} kind="warn" title="Some lists are missing">${trouble.value}<//>`}${failed.value && html`<${Note} kind="warn" title="The house could not be drawn">${failed.value}<//>`}${pretend.value && (placeOf(route.value.id) === 'house' || route.value.id === 'chores') && html`<p class="pretend"><${State} is="simulated">Example house<//><span>${route.value.id === 'chores' ? 'Your own jobs, on a route round an example house.' : 'Nothing here is real. Yours takes its place once its own computer is connected.'}</span></p>`}<${View} /></main></div>${finding.value && html`<${Finder} />`}${opened.value && html`<${DeviceSheet} id=${opened.value} key=${opened.value} />`}<${HubDoor} /><${Toasts} />`;
 }

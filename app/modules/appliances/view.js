@@ -55,7 +55,7 @@ function Week({ h }) {
 
 function Papers({ h }) {
   const today = dateKey(h.sim.time()); const list = rows('records').filter((r) => ALL.includes(r.device) && r.status === 'active').sort((a, b) => (a.ends_on ?? '9').localeCompare(b.ends_on ?? '9')); if (!list.length) return null;
-  return html`<${Section} title="Papers" side=${html`<a href="#/records">Records</a>`}><${Schedule}>${list.map((r) => { const n = r.ends_on ? daysBetween(today, r.ends_on) : null; return html`<${Row} key=${r.id} icon="records" title=${`${r.title} ${r.kind}`} sub=${n === null ? null : n < 0 ? `Ended ${say.day(r.ends_on, true)}` : `Ends ${say.day(r.ends_on, true)}`} href="#/records" end=${n !== null && n >= 0 && n < 60 && html`<span class="t-warn">${say.inDays(n)}</span>`} />`; })}<//><//>`;
+  return html`<${Section} title="Papers" side=${html`<a href="#/records">Records</a>`}><${Schedule}>${list.map((r) => { const n = r.ends_on ? daysBetween(today, r.ends_on) : null; return html`<${Row} key=${r.id} icon="records" title=${`${r.title} ${r.kind}`} sub=${n === null ? null : n < 0 ? `Ended ${say.day(r.ends_on, true)}` : `Ends ${say.day(r.ends_on, true)}`} href=${`#/records/${encodeURIComponent(r.id)}`} end=${n !== null && n >= 0 && n < 60 && html`<span class="t-warn">${say.inDays(n)}</span>`} />`; })}<//><//>`;
 }
 
 export default function Appliances() {

@@ -10,6 +10,7 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scrollbar-color: var(--rule-strong) transparent;
+  scroll-padding-block: calc(var(--target) + env(safe-area-inset-top) + var(--s3)) calc(var(--bar) + env(safe-area-inset-bottom) + var(--s3));
 }
 body {
   min-height: 100dvh;
@@ -48,6 +49,9 @@ input::placeholder { color: var(--ink-3); }
   border-radius: var(--radius);
 }
 :focus:not(:focus-visible) { outline: 2px solid transparent; }
+/* A title takes the focus so a screen reader starts there. It cannot be
+   pressed, so it is not drawn as though it could be. */
+:is(h1, h2)[tabindex='-1']:focus-visible { box-shadow: none; }
 
 .sr {
   position: absolute;
@@ -78,7 +82,10 @@ input::placeholder { color: var(--ink-3); }
 /* The title block: what a drawing says about itself, kept true. */
 .block {
   position: sticky; top: 0; z-index: 20;
-  display: flex;
+  /* What does not fit, with larger text, wraps out of sight: the last
+     thing goes first, and the page never grows wider than the screen. */
+  display: flex; flex-wrap: wrap; overflow: clip;
+  height: calc(var(--target) + env(safe-area-inset-top) + 1px);
   align-items: stretch;
   padding-top: env(safe-area-inset-top);
   background: var(--ground);
@@ -86,6 +93,7 @@ input::placeholder { color: var(--ink-3); }
 }
 .block__cell {
   display: flex; align-items: center; gap: var(--s2);
+  min-width: 0;
   min-height: var(--target);
   padding: 0 clamp(0.35rem, 2.2vw, var(--s3));
   border-inline-end: 1px solid var(--rule);
@@ -95,7 +103,7 @@ input::placeholder { color: var(--ink-3); }
   text-decoration: none;
 }
 .block__cell b { font-weight: 560; color: var(--ink); }
-.block__cell--name { padding-inline-start: var(--gutter); color: var(--ink); font-weight: 620; font-stretch: 108%; font-size: clamp(0.875rem, 4.2vw, var(--size-m)); }
+.block__cell--name { overflow: hidden; text-overflow: ellipsis; max-width: 48%; padding-inline-start: var(--gutter); color: var(--ink); font-weight: 620; font-stretch: 108%; font-size: clamp(0.875rem, 4.2vw, var(--size-m)); }
 .block__cell--wide { display: none; }
 .block__fill { flex: 1; }
 .block__cell--act { padding: 0; min-width: var(--target); justify-content: center; border-inline-end: 0; }
@@ -107,12 +115,13 @@ input::placeholder { color: var(--ink-3); }
   background: var(--ground);
   border-top: 1px solid var(--rule-strong);
 }
-.places__list { display: grid; grid-template-columns: repeat(5, 1fr); }
+.places__list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.places__list > li { min-width: 0; }
 .places__link {
   width: 100%;
   display: grid; justify-items: center; align-content: center; gap: 0.15rem;
   height: var(--bar);
-  font-size: 0.6875rem;
+  font-size: min(0.6875rem, max(3.4vw, 10px));
   color: var(--ink-2);
   text-decoration: none;
   position: relative;
@@ -123,7 +132,7 @@ input::placeholder { color: var(--ink-3); }
   content: ''; position: absolute; inset-block-start: -1px; inset-inline: 22%;
   height: 3px; background: var(--lamp);
 }
-.places__subs { display: none; }
+.places__subs, .places__sys { display: none; }
 .places__count {
   position: absolute; inset-block-start: 0.35rem; inset-inline-start: calc(50% + 0.55rem);
   min-width: 1.05rem; padding: 0 0.25rem;
@@ -139,7 +148,7 @@ input::placeholder { color: var(--ink-3); }
   .places {
     position: sticky; top: calc(var(--target) + env(safe-area-inset-top) + 1px); align-self: start;
     height: calc(100dvh - var(--target) - env(safe-area-inset-top) - 1px);
-    overflow-y: auto;
+    overflow-y: auto; scrollbar-width: thin;
     border-top: 0; border-inline-end: 1px solid var(--rule-strong);
     padding: var(--s4) 0;
     padding-inline-start: env(safe-area-inset-left);
@@ -155,10 +164,12 @@ input::placeholder { color: var(--ink-3); }
   .places__link .icon { width: 1.3rem; height: 1.3rem; }
   .places__link[aria-current]::before { inset-block: 0.55rem; inset-inline: 0 auto; width: 3px; height: auto; }
   .places__count { position: static; }
+  .places__sys { display: block; border-block-start: 1px solid var(--rule); }
+  .places::after { content: ''; position: sticky; display: block; inset-block-end: calc(var(--s4) * -1); height: 2rem; margin-block-start: -2rem; background: linear-gradient(transparent, var(--ground)); pointer-events: none; }
   .places__subs { display: block; padding: 0 0 var(--s3) calc(var(--s4) + 1.5rem + var(--s3)); }
   .places__sub {
     display: flex; align-items: center; gap: var(--s2);
-    min-height: 2rem;
+    min-height: 1.75rem;
     padding-inline-end: var(--s3);
     font-size: 0.9375rem; color: var(--ink-2); text-decoration: none;
   }
@@ -183,16 +194,18 @@ input::placeholder { color: var(--ink-3); }
   display: flex; flex-wrap: wrap; align-items: end; gap: var(--s2) var(--s4);
   padding: var(--s5) 0 var(--s4);
 }
-.page__head h1 { flex: 1 1 14rem; }
+.page__head h1 { flex: 1 1 min(14rem, 100%); overflow-wrap: anywhere; }
+.page__back { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--target); margin-block-end: calc(var(--s4) * -1); margin-inline-start: -0.3rem; padding-inline-end: var(--s3); color: var(--ink-2); text-decoration: none; }
+@media (hover: hover) { .page__back:hover { color: var(--ink); } }
 .page__lede { flex: 1 1 100%; max-width: none; order: 3; color: var(--ink-2); }
-.page__acts { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.page__acts { display: flex; flex-wrap: wrap; gap: var(--s2); min-width: 0; max-width: 100%; }
 
 /* A section is titled the way a drawing is: a name and a line. */
 .sec { margin-block: var(--s6) 0; min-width: 0; }
 .sec:first-child { margin-block-start: 0; }
 .sec__head { display: flex; align-items: center; gap: var(--s3); min-height: 2rem; margin-block-end: var(--s2); }
 .sec__head::after { content: ''; order: 1; flex: 1; height: 1px; background: var(--rule-strong); }
-.sec__side { order: 2; display: flex; align-items: center; gap: var(--s2); font-size: var(--size-s); color: var(--ink-2); }
+.sec__side { order: 2; min-width: 0; max-width: 100%; display: flex; align-items: center; gap: var(--s2); font-size: var(--size-s); color: var(--ink-2); }
 .sec__note { margin-block-end: var(--s3); color: var(--ink-2); }
 
 .cols { display: grid; gap: 0 clamp(1.5rem, 3vw, 3rem); align-items: start; }

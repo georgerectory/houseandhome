@@ -1,11 +1,12 @@
 // job.js - doing one, putting it off, and what is known about it.
-import { html } from '../../vendor/ui.js';
+import { html, useState } from '../../vendor/ui.js';
 import { Sheet, Schedule, Row, Button, Segmented, Meter, Tick, Who, Figures, Figure, say as toast } from '../../ui/kit.js';
 import { setQuery } from '../../shell/router.js';
 import { say, MONTHS } from '../../shell/words.js';
 import { rows, add, patch, close, today } from '../../data/store.js';
 import { me, members, person } from '../../data/session.js';
 import { doneToday } from '../../home/acts.js';
+import { EditSheet, mayEdit } from '../../home/edit.js';
 import { lastDone, need, sayEvery } from '../../domain/chores.js';
 import { trueRhythm } from './round.js';
 
@@ -28,11 +29,13 @@ export function JobRow({ c }) {
 }
 
 export function JobSheet({ c, onClose }) {
+  const [edit, setEdit] = useState(false);
   const logs = rows('chore_logs').filter((l) => l.chore_id === c.id && !l.undone); const past = logs.filter((l) => !l.skipped).sort((a, b) => (a.done_on < b.done_on ? 1 : -1)); const mine = doneToday(c); const last = lastTime(c); const real = trueRhythm(c, logs); const act = (fn) => () => { fn(); onClose(); };
   const give = (id) => { const d = patch('chores', c.id, { assigned_to: id === 'none' ? null : id }); toast(`${c.title}: ${id === 'none' ? (members.value.length === 2 ? 'either of you' : 'anyone') : person(id).name}`, { undo: d.undo }); };
+  if (edit) return html`<${EditSheet} list="chores" row=${c} onClose=${(gone) => { setEdit(false); if (gone) onClose(); }} />`;
   return html`<${Sheet} title=${c.title} onClose=${onClose}><div class="stack">
-    <${Figures} across=${2}><${Figure} label="Last done" value=${last ? cap(say.near(last.on)) : 'Not known'} /><${Figure} label="Takes" value=${c.minutes} unit="min" note=${cap(sayEvery(c.every_days))} /><//>
-    <div class="flow">${mine ? html`<${Button} onClick=${act(() => undone(c))}>Not done after all<//>` : html`<${Button} kind="main" icon="check" onClick=${act(() => done(c))}>Done<//><${Button} onClick=${act(() => anotherDay(c))}>Another day<//>`}</div>
+    <${Figures} across=${2}><${Figure} label="Last done" value=${last ? say.short(last.on) : 'Not known'} /><${Figure} label="Takes" value=${c.minutes} unit="min" note=${cap(sayEvery(c.every_days))} /><//>
+    <div class="flow">${mine ? html`<${Button} onClick=${act(() => undone(c))}>Not done after all<//>` : html`<${Button} kind="main" icon="check" onClick=${act(() => done(c))}>Done<//><${Button} onClick=${act(() => anotherDay(c))}>Another day<//>`}${mayEdit() && html`<${Button} icon="edit" onClick=${() => setEdit(true)}>Change<//>`}</div>
     ${members.value.length > 1 && html`<div class="field"><span>Usually</span><div><${Segmented} label="Who usually does it" value=${c.assigned_to ?? 'none'} onChange=${give} options=${[...members.value.map((m) => ({ id: m.id, label: m.name })), { id: 'none', label: members.value.length === 2 ? 'Either' : 'Anyone' }]} /></div></div>`}
     ${real && html`<div class="chores-real"><span>Really done ${sayEvery(real)}</span><${Button} small onClick=${() => { const d = patch('chores', c.id, { every_days: real }); toast(`${c.title}: ${sayEvery(real)}`, { undo: d.undo }); }}>Plan it that way<//></div>`}
     ${past.length > 0 && html`<${Schedule} label="Before">${past.slice(0, 5).map((l) => { const p = person(l.done_by); return html`<${Row} key=${l.id} title=${say.near(l.done_on)} end=${p && html`<${Who} person=${p} />`} />`; })}<//>`}</div><//>`;

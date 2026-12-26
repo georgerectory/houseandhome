@@ -84,5 +84,5 @@ function Paper({ d, ctx, drawn, road }) {
 
 export function PrintedPlan({ contextOf }) {
   const road = usePlans('road'); const house = usePlans('house'); const drawn = useDrawn(house.data?.property); const ready = !!house.data && !road.busy && (drawn.none || drawn.stages);
-  return html`<${HousePage} bare title=${(d) => (d.property ? `The plan for ${d.property.name}` : 'The plan')} acts=${() => html`<${Button} small href="#/projects">All projects<//><${Button} small kind="main" disabled=${!ready} onClick=${() => print()}>Print<//>`}>${(d) => html`<${Paper} d=${d} ctx=${contextOf(d)} drawn=${drawn} road=${road} />`}<//>`;
+  return html`<${HousePage} bare title=${(d) => (d.property ? `The plan for ${d.property.name}` : 'The plan')} back=${{ href: '#/projects', label: 'Projects' }} acts=${() => html`<${Button} small kind="main" disabled=${!ready} onClick=${() => print()}>Print<//>`}>${(d) => html`<${Paper} d=${d} ctx=${contextOf(d)} drawn=${drawn} road=${road} />`}<//>`;
 }

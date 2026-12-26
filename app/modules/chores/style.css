@@ -58,3 +58,6 @@
   .chores-no { width: 1.75rem; height: 1.75rem; font-size: 0.875rem; translate: calc(-50% + var(--i) * 1.9rem) -50%; }
   .chores-list > .sec:first-child { margin-block-start: 0; }
 }
+.chores-between { margin-block-start: var(--s6); }
+.chores-key { display: flex; align-items: center; gap: var(--s2); font-size: var(--size-s); color: var(--ink-2); }
+.chores-key .dim { flex: none; width: 3rem; min-width: 0; }

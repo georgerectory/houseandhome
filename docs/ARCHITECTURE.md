@@ -25,7 +25,7 @@ Three places the app gets its house and its rows from, chosen by itself:
 
 | Rows | The app | Claude, in conversation |
 |---|---|---|
-| Household: shopping, jobs, meals, dates, people, presents, goals, records, inbox | Yes, recorded with old and new, and undone from the message that says it happened | Yes |
+| Household: shopping, jobs, meals, dates, people, presents, goals, records, inbox | Yes: added, changed and closed, recorded with old and new, and undone from the message that says it happened | Yes |
 | Devices, rules and scenes | Asks the hub | Writes an offer; somebody at home accepts it |
 | Planning, money, house-finding, second-hand | No: the database refuses | Yes |
 
@@ -59,6 +59,11 @@ that can be worked out is stored a second time.
 What belongs with what is worked out in `app/domain/joined.js` and, for
 plans, `app/home/plans/ties.js`; `node tools/check-app.mjs joined` changes
 a thing in one place, looks for it in the others, and follows the links.
+
+With no connection the app still opens (`sw.js`), shows the lists as last
+read and keeps what is changed until it can be sent. A list that belongs
+to the household and not to one house is shown whether or not a house is
+chosen.
 
 ## Three modes
 

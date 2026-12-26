@@ -2,7 +2,8 @@
 import { html, useState } from '../../vendor/ui.js';
 import { Page, Section, Schedule, Row, Seek, Button, Empty, Who, styles } from '../../ui/kit.js';
 import { say } from '../../shell/words.js';
-import { link, setQuery } from '../../shell/router.js';
+import { go, link, setQuery } from '../../shell/router.js';
+import { EditSheet, mayEdit } from '../../home/edit.js';
 import { rows, today } from '../../data/store.js';
 import { members } from '../../data/session.js';
 import { home, caught, beat, pretend, roomName } from '../../home/runtime.js';
@@ -29,14 +30,15 @@ function Us({ m, all }) {
 }
 
 export default function People({ route }) {
-  const [q, setQ] = useState(''); const id = route.rest[0]; const one = id && rows('people').find((p) => p.id === id && p.status !== 'closed');
+  const [q, setQ] = useState(''); const [adding, setAdding] = useState(false); const id = route.rest[0]; const one = id && rows('people').find((p) => p.id === id && p.status !== 'closed');
   if (one) return html`<${Person} p=${one} where=${one.kind === 'member' ? whereIs(one) : null} />`;
   const h = home.value; const all = duties(h?.building, h?.house.devices); const hits = findPeople(rows('people'), q); const g = Object.groupBy ? Object.groupBy(hits, groupOf) : hits.reduce((a, p) => { (a[groupOf(p)] ??= []).push(p); return a; }, {});
-  return html`<${Page} title="People"><div class="stack"><${Seek} value=${q} onInput=${setQ} label="Find a person, a trade or a number" placeholder="Name, plumber, number" /></div>
+  return html`<${Page} title="People" acts=${mayEdit() && html`<${Button} icon="plus" onClick=${() => setAdding(true)}>Add<//>`}><div class="stack"><${Seek} value=${q} onInput=${setQ} label="Find a person, a trade or a number" placeholder="Name, plumber, number" /></div>
     ${!q && members.value.length > 0 && html`<${Section} title="Us" class="gap-t" side=${html`<${Button} small icon="household" onClick=${() => setQuery({ share: 'rooms' })}>Share out<//>`}><div class="people-both">${members.value.map((m) => html`<${Us} key=${m.id} m=${m} all=${all} />`)}</div><//>`}
     ${q && g.members && html`<${Section} title="Us" class="gap-t"><${Schedule}>${g.members.map((p) => html`<${One} key=${p.id} p=${p} />`)}<//><//>`}
     <div class="cols cols--2">${g.friends && html`<${Section} title="Family and friends" side=${g.friends.length}><${Schedule}>${g.friends.map((p) => html`<${One} key=${p.id} p=${p} />`)}<//><//>`}
       ${g.trades && html`<${Section} title="Trades" side=${g.trades.length}><${Schedule}>${g.trades.map((p) => html`<${One} key=${p.id} p=${p} />`)}<//><//>`}</div>
-    ${!hits.length && html`<${Empty}>${q.trim() ? 'Nobody here matches that.' : 'Nobody is written down yet.'}<//>`}
+    ${!hits.length && html`<${Empty}>${q.trim() ? 'Nobody here matches that.' : 'Nobody is written down yet. Add somebody, or tell Claude.'}<//>`}
+    ${adding && html`<${EditSheet} list="people" onClose=${() => setAdding(false)} onKept=${(p) => go(`/people/${p.id}`)} />`}
     ${route.query.share && html`<${ShareOut} all=${all} tab=${route.query.share} />`}<//>`;
 }

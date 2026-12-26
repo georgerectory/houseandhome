@@ -2,5 +2,5 @@
 import { html } from '../../vendor/ui.js';
 import { Page } from '../../ui/kit.js';
 import { MODULES } from '../../shell/registry.js';
-import { ModuleList } from '../../shell/module-list.js';
-export default () => html`<${Page} title="Household"><${ModuleList} modules=${MODULES.filter((m) => m.place === 'household')} /><//>`;
+import { ModuleList, About } from '../../shell/module-list.js';
+export default () => html`<${Page} title="Household"><${ModuleList} modules=${MODULES.filter((m) => m.place === 'household')} /><${About} /><//>`;

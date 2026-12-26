@@ -13,6 +13,10 @@ export const centre = (room) => { const [x1, y1, x2, y2] = mainRect(room); retur
 export const inRect = ([x1, y1, x2, y2], x, y, pad = 0) => x >= x1 - pad && x <= x2 + pad && y >= y1 - pad && y <= y2 + pad;
 export const roomArea = (room) => room.areaM2 ?? rects(room).reduce((a, r) => a + area(r), 0);
 
+/** What a room can be for, in words. A job or a duty names one of these
+ *  and not one house's room, so it moves house with the household. */
+export const PURPOSES = { kitchen: 'Kitchen', living: 'Living room', dining: 'Dining room', hall: 'Hall', bathroom: 'Bathroom', ensuite: 'En-suite', wc: 'Downstairs loo', bedroom: 'Bedrooms', office: 'Study', utility: 'Utility', store: 'Store' };
+
 /** What a room is for, from its type, or its id and name when the
  *  drawing did not say. */
 export function purpose(room) {

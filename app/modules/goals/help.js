@@ -2,6 +2,8 @@
 import { addDays, daysBetween, dowOf } from '../../kernel/time.js';
 import { logsOf, startOf } from '../../domain/goals.js';
 
+export { beginsOn } from '../../domain/goals.js';
+
 const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const monthOn = (key, n) => { const m = +key.slice(0, 4) * 12 + +key.slice(5, 7) - 1 + n; return `${Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-01`; };
@@ -50,13 +52,17 @@ export const finished = (g, p) => ['once', 'count', 'measure'].includes(g.kind) 
 
 const WORDS = { once: 1, one: 1, twice: 2, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 }; const N = `(\\d+|${Object.keys(WORDS).join('|')})`; const toN = (s) => WORDS[s.toLowerCase()] ?? Number(s);
 const WEEKLY = new RegExp(`[,:]?\\s*\\b${N}\\s*(?:x|times|days|nights|sessions)?\\s*(?:a|per|each|every)\\s*week\\b`, 'i'); const MONTHLY = new RegExp(`[,:]?\\s*\\b${N}\\s*(?:x|times)?\\s*(?:a|per|each|every)\\s*month\\b`, 'i');
+// A line that says what the list is, and is not itself something to do.
+const HEADING = /^(?:(?:my|our|the)\s+)?(?:new year'?s?\s+)?(?:(?:19|20)\d\d\s+)?(?:new year'?s?\s+)?(?:resolutions?|goals|aims|plans?|list|to do|things to do)(?:\s+(?:for\s+)?(?:the\s+)?(?:new year|(?:19|20)\d\d))?\s*:?$|^(?:19|20)\d\d\s*:?$|:$/i;
+const DAYS = '(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?s?'; const ON_DAYS = new RegExp(`\\b(?:every|each|on)\\s+(${DAYS}(?:(?:\\s*,\\s*|\\s+and\\s+|\\s*&\\s*)${DAYS})*)\\b`, 'i');
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 /** One line of a pasted list, read as a goal. When unsure, it is a thing to do once. */
 export function readGoal(line) {
-  const raw = line.replace(/^\s*(?:[-*\u2022]|\d+[.)]|\[[ xX]?\])\s*/, '').trim().replace(/\s+/g, ' ').replace(/[.;]$/, ''); if (raw.length < 2) return null; const cut = (re) => cap(raw.replace(re, '').replace(/^[\s,:]+|[\s,:]+$/g, '')) || cap(raw); let m;
+  const raw = line.replace(/^\s*(?:[-*\u2022\u2013]|\d+[.)]|\[[ xX]?\])\s*/, '').trim().replace(/\s+/g, ' ').replace(/[.;]$/, ''); if (raw.length < 2 || HEADING.test(raw)) return null; const cut = (re) => cap(raw.replace(re, '').replace(/^[\s,:]+|[\s,:]+$/g, '')) || cap(raw); let m;
   if (/^(no|stop|quit|give up|less|fewer|cut (down|out|back)|avoid|never|don'?t)\b/i.test(raw)) { m = /\bfor (\d+) days\b/i.exec(raw); return { kind: 'avoid', title: m ? cut(m[0]) : cap(raw), target: m ? +m[1] : 90 }; }
   if ((m = WEEKLY.exec(raw))) return { kind: 'weekly', title: cut(m[0]), target: Math.min(7, toN(m[1])) };
-  if (/\b(every day|daily|each day)\b/i.test(raw)) return { kind: 'weekly', title: cut(/,?\s*\b(every day|daily|each day)\b/i), target: 7 };
+  if (/\b(every day|daily|each day|a day)\b/i.test(raw)) return { kind: 'weekly', title: cut(/,?\s*\b(every day|daily|each day)\b/i), target: 7 };
+  if ((m = ON_DAYS.exec(raw))) return { kind: 'weekly', title: cap(raw), target: new Set(m[1].toLowerCase().match(/mon|tue|wed|thu|fri|sat|sun/g)).size };
   if (/\b(every week|weekly|each week)\b/i.test(raw)) return { kind: 'weekly', title: cut(/,?\s*\b(every week|weekly|each week)\b/i), target: 1 };
   if ((m = MONTHLY.exec(raw))) return { kind: 'count', title: cut(m[0]), target: 12 * toN(m[1]) };
   if (/\b(every month|monthly|each month)\b/i.test(raw)) return { kind: 'count', title: cut(/,?\s*\b(every month|monthly|each month)\b/i), target: 12 };
@@ -67,7 +73,5 @@ export function readGoal(line) {
   if (/^more\b/i.test(raw)) return /\b(trips?|weekends?|holidays?|breaks?|days out|visits?)\b/i.test(raw) ? { kind: 'count', title: cap(raw), target: 4, unit: null } : { kind: 'weekly', title: cap(raw), target: 1 };
   return { kind: 'once', title: cap(raw), target: 1 };
 }
-/** When a list written today begins. In December it is for the new year. */
-export const beginsOn = (today) => (today.slice(5, 7) === '12' ? `${+today.slice(0, 4) + 1}-01-01` : today);
 export const readList = (text) => text.split(/\n+/).map(readGoal).filter(Boolean);
 export const sayRead = (g) => ({ weekly: `${g.target} a week`, count: `${g.target} this year`, measure: `reach ${amount(g, g.target)}`, once: 'once', avoid: 'leave behind' }[g.kind]);

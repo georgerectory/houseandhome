@@ -12,6 +12,7 @@ import { rows } from '../data/store.js';
 import { rulesOf } from '../domain/joined.js';
 
 const close = () => { opened.value = null; };
+const cls = (d) => (KINDS[d.kind].caps.includes('stream') ? 'watch' : KINDS[d.kind].cls);
 const can = (d, k) => !checkSettings(d.kind, { [k]: k === 'on' || k === 'locked' || k === 'open' || k === 'playing' ? true : 1 }).error;
 
 function Controls({ d, s }) {
@@ -43,7 +44,8 @@ export function DeviceSheet({ id }) {
     <div class="apart">${d.room ? html`<a href=${`#/house?room=${encodeURIComponent(d.room)}`} onClick=${close}>${roomName(d.room)}</a>` : html`<span class="t-2">${roomName(d.room)}</span>`}<${State} is=${!fitted ? 'planned' : d.source === 'simulated' ? 'simulated' : 'live'} /></div>
     ${fitted ? html`<p class="sheet__now">${describe(d, s)}</p><${Controls} d=${d} s=${s} />` : html`<${Note} title="Not fitted" icon="info">${d.why ?? 'A place is kept for it on the drawing.'}<//>`}
     ${fitted && caps.includes('climate') && caught.value >= 1 && d.kind !== 'fridge' && h.house.history.keys?.().includes(`temp:${d.room}`) && html`<${Section} title="Last day"><${TimeChart} label="Temperature" floor=${null} digits=${1} height=${130} from=${t - DAY} to=${t} unit="\u00b0" series=${[{ name: roomName(d.room), tint: 'heat', points: h.house.history.range(`temp:${d.room}`, t - DAY, t) }]} /><//>`}
-    ${fitted && caps.includes('power') && kwh > 0.01 && html`<${Section} title="This week" side=${`${say.kwh(kwh)}, ${say.pounds(kwh * h.tariff.electricity.unit)}`}><${Bars} label="Electricity used" bars=${week} unit=" kWh" tint="power" /><//>`}
+    ${fitted && caps.includes('stream') && html`<${Note} icon="camera" title=${known(s.motion) && s.motion ? 'Somebody is there' : 'Nobody in view'} act=${html`<${Button} href="#/security">All cameras<//>`}>${d.source === 'simulated' ? 'An invented camera, so its view is drawn on Security.' : 'Its picture stays on the house computer.'}<//>`}
+    ${fitted && caps.includes('power') && cls(d) !== 'watch' && kwh > 0.01 && html`<${Section} title="This week" side=${`${say.kwh(kwh)}, ${say.pounds(kwh * h.tariff.electricity.unit)}`}><${Bars} label="Electricity used" bars=${week} unit=" kWh" tint="power" /><//>`}
     ${fitted && caps.includes('battery') && html`<div class="field"><span>Battery ${known(s.battery) ? `${Math.round(s.battery)}%` : 'not known'}</span>${known(s.battery) && html`<${Meter} value=${s.battery / 100} label=${`Battery ${Math.round(s.battery)}%`} />`}</div>`}
     ${uses.length > 0 && html`<${Section} title="By itself"><${Schedule}>${uses.map(({ rule, hears, moves }) => html`<${Row} key=${rule.id} icon="automations" title=${rule.name} sub=${[!rule.enabled && 'Off', moves ? 'Changes it' : hears ? 'Listens to it' : null].filter(Boolean).join('. ')} href=${`#/automations?rule=${encodeURIComponent(rule.id)}`} />`)}<//><//>`}
     ${papers.length > 0 && html`<${Section} title="Papers"><${Schedule}>${papers.map((r) => html`<${Row} key=${r.id} icon="records" title=${`${r.title} ${r.kind}`} sub=${r.ends_on ? `Until ${say.day(r.ends_on, true)}` : null} href=${`#/records/${r.id}`} />`)}<//><//>`}

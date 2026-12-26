@@ -20,7 +20,7 @@ are here. Every real fact is in Supabase or on the house's own computer.
 
 | In the app | In conversation with Claude |
 |---|---|
-| Tick a job, tick a goal, move a date | Plans, scope, design and geometry |
+| Add, change and tick everyday things: jobs, dates, people, presents, recipes, goals | Plans, scope, design and geometry |
 | Switch a device, run a scene, pause an automation | New automations, new devices |
 | Fill the basket, mark it bought | Any cost, estimate, rate, weight or balance |
 | Jot something down for Claude (`inbox`) | Decisions, `confidence`, a property's status |

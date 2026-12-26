@@ -18,7 +18,7 @@ function Full({ r, other, onClose }) {
 
 export function Material({ id }) {
   const [full, setFull] = useState(false); const [by, setBy] = useState(null); const find = (d) => d.theme_book.find((x) => x.id === id);
-  return html`<${HousePage} bare title=${(d) => find(d)?.name ?? 'Not here'} acts=${html`<${Button} small href="#/materials">All materials<//>`}>${(d) => {
+  return html`<${HousePage} bare title=${(d) => find(d)?.name ?? 'Not here'} back=${{ href: '#/materials', label: 'Materials' }}>${(d) => {
     const r = find(d); if (!r) return html`<p class="empty">That is not one of the materials for ${d.property?.name ?? 'this house'}.</p>`;
     const c = colour(r); const near = sitsWith(r, d.theme_book); const seen = near.filter(colour); const other = seen.find((x) => x.id === by) ?? seen[0] ?? null; const n = notes(r); const sure = !!r.is_trusted; const rooms = roomsNamed(goesOn(r), d.rooms).filter((x) => d.items.some((i) => i.room_name === x.name)); const buys = thingsFor(r, d.items);
     const facts = [['Finish', r.finish], ['Goes on', n.where], ['From', r.supplier], ['Price', r.unit_cost != null ? html`<${Price} value=${Number(r.unit_cost)} sure=${sure} />${per(r.unit)}` : null], ['Light', r.kelvin ? `${r.kelvin}K${r.cri ? `, CRI ${r.cri} or more` : ''}` : null]].filter(([, v]) => v);

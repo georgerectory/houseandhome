@@ -12,3 +12,4 @@
 .energy__big { font-size: var(--size-fig); font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
 .energy__meter .legend { justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .energy__hand { transition: none; } }
+[data-large] .energy__dial { overflow: hidden; }

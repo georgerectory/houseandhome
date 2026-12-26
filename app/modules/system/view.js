@@ -5,10 +5,12 @@ import { KIND_ICON } from '../../ui/icons.js';
 import { say } from '../../shell/words.js';
 import { theme, setTheme } from '../../shell/theme.js';
 import { MODULES, PLACES } from '../../shell/registry.js';
+import { kept } from '../../shell/updates.js';
+import { loadPlans } from '../../data/plans.js';
 import { source, missing, pendingWrites, held, readAt, resetExample, today } from '../../data/store.js';
 import { TABLES } from '../../data/tables.js';
 import { mode, me, members, iAm, trouble, signOut } from '../../data/session.js';
-import { copyOfEverything } from '../../data/mine.js';
+import { copyOfEverything, shared } from '../../data/mine.js';
 import { now } from '../../data/now.js';
 import { home, caught, minute, lost, stateOf, roomName, troubles } from '../../home/runtime.js';
 import { hub, hubSignOut, askSaved } from '../../home/from-hub.js';
@@ -41,6 +43,7 @@ function Sources({ h }) {
     <${Row} icon="household" title="The household" sub=${live ? 'Your own people, lists and money' : 'Invented people, lists and money. Changes stay on this device'} end=${html`<${State} is=${live ? 'live' : 'example'} />`} />
     <${Row} icon="system" off=${!k} title="House computer" sub=${!k ? 'Runs the real house, with or without the internet' : k.state === 'out' ? `Version ${k.version}. Nobody is signed in to it here` : `Version ${k.version}${k.state === 'lost' ? '. Not answering, so this is the last it said' : ''}`} end=${html`<${State} is=${!k ? 'planned' : k.state === 'in' ? 'live' : 'attention'}>${!k ? null : k.state === 'in' ? 'Answering' : k.state === 'out' ? 'Signed out' : 'Not answering'}<//>`} />
     <${Row} icon="layers" off=${!live} title="Database" sub=${!live ? 'Not read while the example is showing' : gone.length ? `Did not load: ${gone.join(', ').replaceAll('_', ' ')}` : `All ${lists} lists read ${say.past(readAt.value)}`} end=${html`<${State} is=${!live ? 'example' : gone.length ? 'attention' : 'live'}>${!live ? 'Not in use' : gone.length ? `${gone.length} missing` : 'Answering'}<//>`} />
+    <${Row} icon="phone" off=${!kept.value} title="With no connection" sub=${held.value ? `${n(held.value, 'change')} kept here, waiting to be sent` : kept.value ? 'Opens as it was last read, and keeps what you change' : 'Not ready on this device yet'} end=${html`<${State} is=${held.value ? 'attention' : kept.value ? 'live' : 'planned'}>${held.value ? 'Waiting' : kept.value ? 'Ready' : 'Not yet'}<//>`} />
     ${pendingWrites.value > 0 && html`<${Row} icon="clock" title=${`${n(pendingWrites.value, 'change')} still being saved`} />`}${trouble.value && html`<${Row} icon="alert" tint="warn" title=${trouble.value} />`}
     <${Row} icon="copy" title="Backup" sub=${`${k ? (k.saved ? `The house computer copied its records ${say.past(k.saved)}. ` : 'The house computer has not copied its records yet. ') : ''}${took ? `A copy was saved on this device ${say.past(+took)}` : 'No copy has been saved on this device'}`} /><//><//>`;
 }
@@ -59,8 +62,9 @@ function Device() {
 
 function Copy() {
   const [, again] = useState(0); const example = source.value === 'example';
-  const save = () => { const at = now(); const blob = new Blob([JSON.stringify(copyOf(copyOfEverything(), { at, version: VERSION, source: source.value, missing: missing.value, waiting: held.value }), null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = copyName(today(), source.value); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); keep.set('hh-copied', String(at)); again((x) => x + 1); const gone = Object.keys(missing.value); toast(gone.length ? `Saved, without ${gone.join(', ').replaceAll('_', ' ')}: ${gone.length === 1 ? 'that list' : 'those lists'} did not load` : 'Saved with your downloads', gone.length ? { ms: 15_000 } : {}); };
-  return html`<${Section} title="Keep a copy"><p class="t-2">Every household list, changes included, in one file. What is private to somebody else is never in it.</p><div class="system-acts"><${Button} icon="down" onClick=${save}>Export everything<//>${example && html`<${HoldButton} icon="undo" onDone=${() => { resetExample(); toast('The example is as it was'); }}>Reset the example<//>`}</div><//>`;
+  const [busy, setBusy] = useState(false);
+  const save = async () => { setBusy(true); const at = now(); const plans = {}; if (!shared()) for (const w of ['house', 'road', 'market']) { const p = await loadPlans(w); if (p.data) plans[w] = p.data; } setBusy(false); const blob = new Blob([JSON.stringify({ ...copyOf(copyOfEverything(), { at, version: VERSION, source: source.value, missing: missing.value, waiting: held.value }), plans }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = copyName(today(), source.value); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); keep.set('hh-copied', String(at)); again((x) => x + 1); const gone = Object.keys(missing.value); toast(gone.length ? `Saved, without ${gone.join(', ').replaceAll('_', ' ')}: ${gone.length === 1 ? 'that list' : 'those lists'} did not load` : 'Saved with your downloads', gone.length ? { ms: 15_000 } : {}); };
+  return html`<${Section} title="Keep a copy"><p class="t-2">The household, the plans and the money in one file, changes included. What is private to somebody else is never in it. The research stays in the database, which keeps its own copies; Claude can put any of this back.</p><div class="system-acts"><${Button} icon="down" disabled=${busy} onClick=${save}>${busy ? 'Reading it all' : 'Save a copy'}<//>${example && html`<${HoldButton} icon="undo" onDone=${() => { resetExample(); toast('The example is as it was'); }}>Reset the example<//>`}</div><//>`;
 }
 
 /** Every screen, and whether what it shows is real. */

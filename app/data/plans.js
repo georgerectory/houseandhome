@@ -13,7 +13,7 @@
 // show, never an empty list.
 import { signal, effect, untracked, useEffect } from '../vendor/ui.js';
 import { ROAD_SHAPE, columns } from './road-shape.js';
-import { wantedRef, chooseProperty, scopeTo, ACTIVE_ONLY_VIEWS } from './property-choice.js';
+import { wantedRef, chooseProperty, scopeTo, ACTIVE_ONLY_VIEWS, onlyActive } from './property-choice.js';
 import * as prefs from './prefs.js';
 import { database, mode } from './session.js';
 import { plansMoved } from './store.js';
@@ -202,8 +202,8 @@ async function readHouse(sb) {
     work_notes: notes.data ?? [],
   };
   // Views computed for the active house have nothing to say about a
-  // candidate; emptied, never shown against the wrong house.
-  if (!choice.isDefault) for (const k of ACTIVE_ONLY_VIEWS) out[k] = [];
+  // candidate; left out, never shown against the wrong house.
+  for (const k of ACTIVE_ONLY_VIEWS) out[k] = onlyActive(out[k], choice);
   return out;
 }
 

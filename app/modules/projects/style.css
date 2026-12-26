@@ -127,3 +127,4 @@
 @media (min-width: 900px) { .projects-doc__plans { grid-template-columns: 1fr 1fr; } }
 
 @media print { .projects-paper { display: none; } .projects-doc__plans { grid-template-columns: 1fr 1fr; } .projects-doc a { min-height: 0; } .projects-doc table { break-inside: avoid; } .projects-line__head { position: static; } .projects-line__today { background: currentColor; } }
+[data-large] .projects-day__job { display: block; padding-block: var(--s2); }

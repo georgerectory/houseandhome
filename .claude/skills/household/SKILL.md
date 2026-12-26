@@ -5,7 +5,9 @@ description: Adds and tidies the household's everyday data - people, birthdays, 
 
 # The household
 
-The app shows it and ticks it off. Claude does the filing.
+Everyday things can be added and put right in the app as well as here:
+read the row as it is now before changing it. A long list, a photograph
+or anything about money is quicker in conversation.
 
 1. `select id from households`, then `select home_context('<household>')`.
    Read `home_inbox` where `status = 'open'`: things jotted down in the

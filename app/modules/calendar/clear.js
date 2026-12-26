@@ -4,7 +4,7 @@ import { html, useState } from '../../vendor/ui.js';
 import { Button, Icon, Schedule, Section, Segmented, Sheet } from '../../ui/kit.js';
 import { say } from '../../shell/words.js';
 import { route, setQuery } from '../../shell/router.js';
-import { rows } from '../../data/store.js';
+import { diary } from '../../data/diary.js';
 import { busyWith, fits, place, runsOf } from './sums.js';
 import { putIn, Quick } from './parts.js';
 
@@ -17,8 +17,8 @@ function howBig(run) {
   const n = run.days.length; const sky = run.days.filter((d) => d.weather); const wet = sky.filter((d) => d.weather.dryHours < 5); const on = (l) => (l.length === n ? '' : ` on ${say.weekday(l[0].key)}`);
   return [n > 1 ? `${n} days` : `${Math.round(run.days[0].free)} h`, wet.length ? `wet${on(wet)}` : sky.length ? `dry${on(sky)}` : null].filter(Boolean).join(', ');
 }
-const busy = (run) => run.days.map((d) => ({ d, on: busyWith(rows('events'), d.key) })).filter((x) => x.on.length).map(({ d, on }) => html`<small key=${d.key}>${run.days.length > 1 ? `${say.day(d.key).slice(0, 3)}: ` : ''}${on.join(', ')}</small>`);
-export const putJob = (run, j) => putIn({ title: j.title, kind: 'work', location: j.room_name ?? null, ...place(rows('events'), run, j) });
+const busy = (run) => run.days.map((d) => ({ d, on: busyWith(diary(), d.key) })).filter((x) => x.on.length).map(({ d, on }) => html`<small key=${d.key}>${run.days.length > 1 ? `${say.day(d.key).slice(0, 3)}: ` : ''}${on.join(', ')}</small>`);
+export const putJob = (run, j) => putIn({ title: j.title, kind: 'work', location: j.room_name ?? null, ...place(diary(), run, j) });
 const Job = ({ run, j, day }) => html`<div class="calendar-job" role="listitem"><a href=${`#/projects/${j.id}`}>${j.title}<small>${sayTime(j)}${day ? ` on ${say.weekday(day)}` : ''}</small></a><${Button} small icon="plus" label=${`Put ${j.title} in the diary`} onClick=${() => putJob(run, j)} /></div>`;
 
 export function Clear({ days, plan }) {

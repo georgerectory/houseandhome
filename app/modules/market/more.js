@@ -5,7 +5,7 @@ import { Page, Section, Schedule, Row, Seek, Button, Chip } from '../../ui/kit.j
 import { say } from '../../shell/words.js';
 import { plural } from '../../home/plans/which-house.js';
 import { GRADE, WHEN, TYPES, besides, overAll, pounds, isSet, savings } from './help.js';
-import { Back, FindRow, copy, at } from './look.js';
+import { BACK, FindRow, copy, at } from './look.js';
 
 const round = (v) => pounds(v == null ? v : Math.round(Number(v)));
 const POSITION = { below: 'Below', within: 'Within', above: 'Above' };
@@ -18,7 +18,7 @@ export function Beside({ m }) {
 
 function Sums({ m }) {
   const p = m.position; const x = m.money; const lines = p && [['Second hand', p.sh_steal, p.sh_good, p.sh_fair], [`Bought new, ${plural(p.new_kinds, 'kind')}`, p.new_low, p.new_mid, p.new_high], ['All of it', p.all_in_steal, p.all_in_good, p.all_in_fair]];
-  return html`<${Back} /><${Page} title="The plan"><div class="cols cols--main"><div>
+  return html`<${Page} back=${BACK} title="The plan"><div class="cols cols--main"><div>
     ${p ? html`<${Section} title="The whole list" side=${`${Math.round(p.unconfirmed_share * 100)}% priced by estimate`}><div class="scroll-x"><table class="table market-sums"><thead><tr><th></th><th class="n">Steal</th><th class="n">Good</th><th class="n">Going rate</th></tr></thead><tbody>${lines.map(([name, ...v]) => html`<tr key=${name}><th scope="row">${name}</th>${v.map((n) => html`<td class="n">${round(n)}</td>`)}</tr>`)}</tbody></table></div>
       <p class="t-2 gap-t">The same second-hand things new, about ${round(p.sh_new)}. ${p.aesthetic_share != null ? `${Math.round(p.aesthetic_share * 100)}% of the good price is for looks and not for use.` : ''} For the first night, all in, about ${round(p.day_one_all_in)}.</p><//>` : html`<p class="empty">Nothing is on the list, so there is nothing to add up.</p>`}
     <${Section} title="Beside what others spend"><${Beside} m=${m} /><//></div><div>
@@ -32,7 +32,7 @@ const Search = ({ s, sub, end }) => html`<${Row} title=${s.query} sub=${sub} end
 const upTo = (s) => [s.max_price ? `Up to ${pounds(s.max_price)}` : null, s.radius_km ? `within ${s.radius_km} km` : null].filter(Boolean).join(', ');
 function Where({ m }) {
   const on = m.alerts.filter((a) => a.action !== 'retire'); const off = m.alerts.filter((a) => a.action === 'retire'); const due = m.sweeps.filter((s) => s.due); const bands = m.brief?.travel_bands ?? []; const sales = m.grounds.filter((g) => g.schedule && (g.kind === 'auction' || g.kind === 'fair')); const groups = [...bands.map((b) => ({ id: b.band, title: `Within ${plural(b.minutes_max, 'minute')}`, side: `Worth it to save ${pounds(b.min_saving)}`, use: b.use_for })), { id: 'online', title: 'Online' }].map((g) => ({ ...g, list: m.grounds.filter((x) => (x.band ?? 'online') === g.id) })).filter((g) => g.list.length);
-  return html`<${Back} /><${Page} title="Where to look" lede=${m.brief?.home_base && m.grounds.some((g) => g.drive_minutes != null) ? `Drive times are guesses, from ${m.brief.home_base}.` : null}><div class="cols cols--main"><div>
+  return html`<${Page} back=${BACK} title="Where to look" lede=${m.brief?.home_base && m.grounds.some((g) => g.drive_minutes != null) ? `Drive times are guesses, from ${m.brief.home_base}.` : null}><div class="cols cols--main"><div>
     <${Section} title="Alerts on the phone" side=${`${on.filter((a) => a.action === 'keep').length} of ${on.length} set`}>${!on.length ? html`<p class="empty">No alert is worth setting now.</p>` : html`<${Schedule} label="Alerts">${on.map((a) => html`<${Search} key=${a.id} s=${a} sub=${[a.name, upTo(a)].filter(Boolean).join('. ')} end=${html`<${Chip}>${a.action === 'set' ? 'To set' : 'Set'}<//>`} />`)}<//>`}${off.length > 0 && html`<p class="t-2 gap-t">Turn off: ${off.map((a) => a.query).join(', ')}. That is found, or can wait.</p>`}<//>
     <${Section} title="Looks to have by hand" side=${due.length ? `${due.length} due` : 'None due'} note="Alerts come late, or not at all. Sort by newest.">${!m.sweeps.length ? html`<p class="empty">None set up.</p>` : html`<${Schedule} label="Looks by hand">${m.sweeps.map((s) => html`<${Search} key=${s.id} s=${s} sub=${`${EVERY[s.cadence][0].toUpperCase()}${EVERY[s.cadence].slice(1)}. ${s.days_since === null ? 'Not done yet' : `Last done ${s.days_since === 0 ? 'today' : `${plural(s.days_since, 'day')} ago`}`}.`} end=${s.due ? html`<${Chip}>Due<//>` : null} />`)}<//>`}<//></div><div>
     ${sales.length > 0 && html`<${Section} title="Sales to watch"><${Schedule} label="Sales">${sales.map((g) => html`<${Row} key=${g.id} title=${g.name} sub=${g.schedule} end=${g.buyer_premium_pct != null ? html`<small>They add ${Number(g.buyer_premium_pct)}%</small>` : null} />`)}<//><//>`}
@@ -43,13 +43,13 @@ const STAND = [['seek', 'Look for'], ['acceptable', 'Fine at the right price'], 
 export const Names = ({ list }) => html`<${Schedule} label="Makers">${list.map((k) => html`<${Row} key=${k.id} title=${k.name} sub=${[k.what, k.how_to_tell, k.price_effect].filter(Boolean).join(' ')} end=${html`<span class="market-end"><small>${STAND.find(([s]) => s === k.standing)?.[1]}</small><small>${TYPES[k.category] ?? ''}${isSet({ price_confidence: k.confidence }) ? '' : ', not checked yet'}</small></span>`} />`)}<//>`;
 function Makers({ m }) {
   const [q, set] = useState(''); const want = q.trim().toLowerCase(); const list = m.makers.filter((k) => [k.name, ...(k.aliases ?? [])].join(' ').toLowerCase().includes(want));
-  return html`<${Back} /><${Page} title="Names to know" lede="A name counts once you have seen its mark.">${m.makers.length > 8 && html`<${Seek} value=${q} label="Name on the piece" onInput=${set} />`}${STAND.map(([id, title]) => ({ id, title, of: list.filter((k) => k.standing === id) })).filter((g) => g.of.length).map((g) => html`<${Section} key=${g.id} title=${g.title}><${Names} list=${g.of} /><//>`)}${!list.length && html`<p class="empty">${m.makers.length ? 'Not a name written down yet.' : 'No names written down yet.'}</p>`}<//>`;
+  return html`<${Page} back=${BACK} title="Names to know" lede="A name counts once you have seen its mark.">${m.makers.length > 8 && html`<${Seek} value=${q} label="Name on the piece" onInput=${set} />`}${STAND.map(([id, title]) => ({ id, title, of: list.filter((k) => k.standing === id) })).filter((g) => g.of.length).map((g) => html`<${Section} key=${g.id} title=${g.title}><${Names} list=${g.of} /><//>`)}${!list.length && html`<p class="empty">${m.makers.length ? 'Not a name written down yet.' : 'No names written down yet.'}</p>`}<//>`;
 }
 
 const Paid = ({ list, label }) => html`<${Schedule} label=${label}>${list.map((f) => html`<${Row} key=${f.id} title=${f.title} href=${`#/market/find/${encodeURIComponent(f.id)}`} sub=${[say.date(f.bought_on), f.maker_name, Number(f.haggled_off) > 0 ? `${pounds(f.haggled_off)} talked off` : null, GRADE[f.quality_grade] ?? 'Not judged'].filter(Boolean).join('. ')} end=${html`<span class="market-end"><b>${pounds(f.paid)}</b>${savings(f).map((t) => html`<small key=${t}>${t}</small>`)}</span>`} />`)}<//>`;
 function Taught({ m }) {
   const l = m.lessons; const steps = m.review.reduce((a, r) => a.set(r.name, { ...r, steps: [...(a.get(r.name)?.steps ?? []), r] }), new Map()); const stale = m.kinds.filter((k) => k.rank && k.evidence?.is_stale); const word = { steal: 'steal', good: 'good', fair: 'fair', max: 'most to pay' };
-  return html`<${Back} /><${Page} title="Bought, and learned"><div class="cols cols--main"><div>
+  return html`<${Page} back=${BACK} title="Bought, and learned"><div class="cols cols--main"><div>
     <${Section} title="Bought" side=${m.bought.length ? 'What each saved, once fetched' : null}>${m.bought.length ? html`<${Paid} list=${m.bought} label="Bought" />` : html`<p class="empty">Nothing yet. Tell Claude when you buy something.</p>`}<//>
     ${m.standins.length > 0 && html`<${Section} title="Standing in until the real one"><${Paid} list=${m.standins} label="Standing in" /><//>`}
     ${m.down.length > 0 && html`<${Section} title="Turned down, or gone" note="Kept with the reason, because that trains the eye."><${Schedule} label="Turned down">${m.down.map((f) => html`<${FindRow} key=${f.id} f=${f} />`)}<//><//>`}</div><div>
@@ -60,8 +60,8 @@ function Taught({ m }) {
 
 const RULE = { trip_cost: 'Driving', no_house_yet: 'Before there is a house', offer: 'Offers', never: 'Never', the_bar: 'What is worth having', storage: 'Storage' };
 function Rules({ m }) {
-  const b = m.brief; if (!b) return html`<${Back} /><${Page} title="Our rules"><p class="empty">Nothing written down yet.</p><//>`;
-  return html`<${Back} /><${Page} title="Our rules"><${Section} title="The look"><dl class="market-want"><div><dt>Yes</dt><dd>${b.style_brief}</dd></div><div><dt>No</dt><dd>${b.reject_brief}</dd></div></dl><//>
+  const b = m.brief; if (!b) return html`<${Page} back=${BACK} title="Our rules"><p class="empty">Nothing written down yet.</p><//>`;
+  return html`<${Page} back=${BACK} title="Our rules"><${Section} title="The look"><dl class="market-want"><div><dt>Yes</dt><dd>${b.style_brief}</dd></div><div><dt>No</dt><dd>${b.reject_brief}</dd></div></dl><//>
     ${(b.rules ?? []).length > 0 && html`<${Section} title="How we buy"><${Schedule} label="Rules">${b.rules.map((r) => html`<${Row} key=${r.key} title=${RULE[r.key] ?? `${r.key[0].toUpperCase()}${r.key.slice(1).replace(/_/g, ' ')}`} sub=${[r.rule, r.why].filter(Boolean).join(' ')} />`)}<//><//>`}<//>`;
 }
 

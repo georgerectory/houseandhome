@@ -51,7 +51,7 @@ function Day({ h, q }) {
 function Air({ h }) {
   void minute.value; const t = h.sim.time(); const clean = fitted('purifier').filter((d) => says(d, 'co2') || says(d, 'pm25')); const kit = ofKind('purifier', 'fan', 'aircon', 'heater', 'extractor'); const damp = h.building.rooms.map((r) => ({ r, hours: dampHours(h.house.history, r.id, t) })).filter((x) => x.hours >= 1);
   const fans = html`<${Section} title="Fans, purifiers, cooling"><${Schedule}>${[...kit].sort((a, b) => (a.status === 'in_use' ? 0 : 1) - (b.status === 'in_use' ? 0 : 1)).map((d) => html`<${DeviceRow} key=${d.id} d=${d} where />`)}<//><//>`; if (!clean.length && !damp.length) return kit.length ? fans : null;
-  return html`<${Section} title="Air"><${Schedule}>${clean.map((d) => { const s = stateOf(d.id); return html`<${Row} key=${`air-${d.id}`} icon="air" tint="network" title=${roomName(d.room)} sub=${[known(s.co2) && `${s.co2} ppm carbon dioxide`, known(s.pm25) && `dust ${s.pm25} \u00b5g`].filter(Boolean).join(', ')} end=${known(s.co2) && html`<span class=${s.co2 > 1500 ? 't-warn' : ''}>${airWord(s.co2)}</span>`} />`; })}
+  return html`<${Section} title="Air"><${Schedule}>${clean.map((d) => { const s = stateOf(d.id); return html`<${Row} key=${`air-${d.id}`} icon="air" tint="network" title=${roomName(d.room)} sub=${[known(s.co2) && `${s.co2} ppm carbon dioxide`, known(s.pm25) && `dust ${s.pm25} \u00b5g/m\u00b3`].filter(Boolean).join(', ')} end=${known(s.co2) && html`<span class=${s.co2 > 1500 ? 't-warn' : ''}>${airWord(s.co2)}</span>`} />`; })}
     ${damp.map(({ r, hours }) => html`<${Row} key=${`damp-${r.id}`} icon="water" tint="water" title=${`${r.name}: damp`} sub=${`Over 65% for ${say.minutes(hours * 60)} of the last day`} />`)}<//>
     ${fans}<//>`;
 }

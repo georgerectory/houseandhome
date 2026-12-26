@@ -36,6 +36,9 @@ const words = (s) => new Set(String(s ?? '').toLowerCase().split(/[^a-z]+/).filt
 /** "Dentist" in the diary and "gums at the dentist" on a list are about
  *  the same thing when they share a word that says something. */
 export const alike = (a, b) => { const said = words(b); return [...words(a)].some((w) => said.has(w)); };
+/** Everybody outside the household that a date names, by the whole of
+ *  their name or a first name no two of them share. */
+export function peopleIn(event, people) { const said = ` ${`${event.title} ${event.notes ?? ''}`.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/'s\b/g, '')} `; const others = people.filter((p) => p.kind !== 'member' && p.status !== 'closed'); const first = (p) => p.name.toLowerCase().split(' ')[0]; return others.filter((p) => said.includes(` ${p.name.toLowerCase()} `) || (!p.trade && first(p).length > 2 && said.includes(` ${first(p)} `) && others.filter((o) => first(o) === first(p)).length === 1)); }
 /** What is in the diary towards a goal, soonest first. */
 export const datesFor = (goal, events, now) => events.filter((e) => e.status !== 'cancelled' && (e.ends_at ?? e.starts_at) >= now && alike(goal.title, e.title)).sort((a, b) => a.starts_at - b.starts_at);
 /** The goals a date is towards, out of the ones this person may see. */

@@ -38,6 +38,23 @@ test('every import is a file that is there, by its exact name', () => {
   const there = new Set(readdirSync('app', { recursive: true }).map(String)); const wrong = []; for (const f of files) for (const to of imports(f)) if (!there.has(to)) wrong.push(`${f} -> ${to}`); assert.deepEqual(wrong, []);
 });
 
+// What each file gives, and what each takes. A name used and never brought
+// in breaks a screen only when somebody opens it.
+const given = (f) => { const t = code(f); return new Set([...[...t.matchAll(/(?:^|;\s*)export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+(\w+)/gm)].map((m) => m[1]), ...[...t.matchAll(/(?:^|;\s*)export\s*\{([^}]*)\}/gm)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(/\s+as\s+/).at(-1)).filter(Boolean)), ...[...t.matchAll(/^export\s*\*\s*from\s*['"](\.[^'"]+)['"]/gm)].flatMap((m) => [...given(relative('app', normalize(join('app', dirname(f), m[1]))))])]); };
+test('every name brought in is one that the other file gives', () => {
+  const wrong = []; for (const f of files) for (const m of code(f).matchAll(/^\s*import\s*(?:\w+\s*,\s*)?\{([^}]*)\}\s*from\s*['"](\.[^'"]+)['"]/gm)) { const to = relative('app', normalize(join('app', dirname(f), m[2]))); if (to.startsWith('vendor')) continue; const has = given(to); for (const n of m[1].split(',').map((x) => x.trim().split(/\s+as\s+/)[0]).filter(Boolean)) if (!has.has(n)) wrong.push(`${f}: ${n} from ${to}`); }
+  assert.deepEqual(wrong, []);
+});
+test('a name another file gives is brought in before it is used', () => {
+  const names = new Set(files.flatMap((f) => [...given(f)])); const wrong = [];
+  for (const f of files) {
+    const t = code(f).replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$|\s\/\/ .*$/gm, ''); const used = new Set([...t.matchAll(/(?<![\w.$'"/#-])(\w+)\(|<\$\{(\w+)\}|(?<![\w.$'"/#-])(\w+)\.value\b|(?<![\w.$'"/#-])([A-Z][A-Z_]+)[.[]/g)].map((m) => m[1] ?? m[2] ?? m[3] ?? m[4]).filter((n) => names.has(n)));
+    // Anywhere it is given a meaning: an import, a declaration, an argument.
+    for (const n of used) if (!new RegExp(`(?:const|let|function\\*?|class|as)\\s+${n}\\b|[({,\\[:]\\s*(?:\\.\\.\\.)?${n}\\s*(?:=[^=>]|[,})\\]])|\\b${n}\\s*=>|(?:const|let)\\s[^;]*\\b${n}\\s*=[^=]|(?<![.\\w])${n}\\([^()]*\\)\\s*\\{`).test(t)) wrong.push(`${f}: ${n}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
 test('no two files wait for each other', () => {
   // A screen that waits for its stylesheet, and imports a file that
   // imports it back, never opens once the app is packed into one file.

@@ -68,14 +68,17 @@ export function cheapest(tariff, t, need = 2) {
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 /**
  * What the readings say could be spent less, largest first:
- * [{ id, title, year, week, working, href, device }], in pounds.
+ * [{ id, title, week, working, href, fixed }], in pounds a week. What is
+ * `fixed` is what never sleeps: worth knowing, but it does not all come off.
  * `folk(t)` says who was in, when that is known.
  */
 export function savings({ house, tariff, t, folk = null, rooms = [] }) {
   const out = []; const key = dateKey(t); const unit = tariff.electricity.unit; const week = days(house.history, tariff, key, 8).slice(0, 7).filter((d) => whole(house.history, d.key)); const full = week.length; if (!full) return out;
-  const add = (x) => { if ((x.year ?? 0) >= 3 || (x.week ?? 0) >= 0.3) out.push(x); };
+  // Said by the week throughout: gas follows the cold, so a week of it is
+  // no guide to a year, and two periods in one list cannot be compared.
+  const add = ({ year, ...x }) => { const w = x.week ?? year / 52; if (w >= 0.06) out.push({ ...x, week: w }); };
   const on = alwaysOn(house, t); const p = (v) => `${Math.round(v * 1000) / 10}p`;
-  add({ id: 'always', title: `Always on: ${Math.round(on.kw * 1000)} W`, year: on.kw * 24 * YEAR * unit, href: '#/network', working: `Day and night, at ${p(unit)}. Largest part with a name: ${on.top}. Each 10 W is \u00a3${(0.01 * 24 * YEAR * unit).toFixed(0)}.` });
+  add({ id: 'always', fixed: true, title: `Always on: ${Math.round(on.kw * 1000)} W`, year: on.kw * 24 * YEAR * unit, href: '#/network', working: `Day and night, at ${p(unit)}. Largest part with a name: ${on.top}. Each 10 W left on is \u00a3${(0.01 * 24 * YEAR * unit).toFixed(0)} a year.` });
   const off = house.devices.filter((d) => d.status === 'in_use' && KINDS[d.kind].caps.includes('power') && !['fridge', 'boiler', 'vacuum', 'camera', 'router', 'access_point', 'hub', 'nas'].includes(d.kind) && activity(d, house.state(d.id)) === false).map((d) => ({ d, w: house.state(d.id).watts ?? 0 })).filter((x) => x.w > 0.3); const standby = off.reduce((a, x) => a + x.w, 0);
   if (off.length) add({ id: 'standby', title: `Switched off, still drawing ${standby.toFixed(0)} W`, year: (standby / 1000) * 24 * YEAR * unit, working: `${off.length} things. The most: ${[...new Map([...off].sort((a, b) => b.w - a.w).map((x) => [x.d.name, x])).values()].slice(0, 3).map((x) => `${x.d.name.toLowerCase()} at ${x.w.toFixed(1)} W`).join(', ')}.` });
   const inside = mean(rooms.map((r) => mean(house.history.range(`temp:${r.id}`, t - 7 * DAY, t).map((q) => q[1]).filter((v) => v !== null))).filter((v) => v !== null)); const outside = mean(house.history.range('outside', t - 7 * DAY, t).map((q) => q[1]).filter((v) => v !== null)); const gas = (mean(week.map((d) => d.gas).filter(known)) ?? 0) * 7;
@@ -83,7 +86,7 @@ export function savings({ house, tariff, t, folk = null, rooms = [] }) {
   if (folk && tariff.gas) { let empty = 0; let hrs = 0; for (const [at, kw] of house.history.range('gas', t - 7 * DAY, t)) if (kw !== null && !folk(at).some((q) => q.home)) { empty += kw / 4; hrs += 0.25; } if (hrs > 1) add({ id: 'empty', title: 'Heating while nobody is in', week: empty * tariff.gas.unit, href: '#/automations', working: `${Math.round(empty)} kWh of gas in the ${Math.round(hrs)} hours the house was empty.` }); }
   const rails = house.devices.filter((d) => d.kind === 'towel_rail' && d.status === 'in_use'); const rail = rails.reduce((a, d) => a + week.reduce((b, w) => b + (house.history.daily(`device:${d.id}`).get(w.key) ?? 0), 0), 0); const hour = rails.reduce((a, d) => a + (d.watts ?? 0), 0) / 1000;
   if (rail > 1 && hour > 0) add({ id: 'rails', title: 'Towel rails, an hour less', year: hour * YEAR * unit, href: '#/automations', working: `${rails.length} rails, on ${(rail / full / hour).toFixed(1)} hours a day. An hour of them all is ${hour.toFixed(2)} kWh.` });
-  return out.sort((a, b) => (b.year ?? b.week * 52) - (a.year ?? a.week * 52));
+  return out.sort((a, b) => b.week - a.week);
 }
 /** Whether any water ran in the small hours: a slow leak never sleeps. */
 export function nightWater(history, key) { const from = atClock(key, 60); const v = history.range('lpm', from, from + 4 * HOUR).map((p) => p[1]).filter((x) => x !== null); return v.length ? Math.min(...v) : null; }

@@ -42,8 +42,9 @@
   --alarm-ground: #5a1712;
 
   --light: #f7c65b;
-  --heat: #ff8d78;
-  --power: #eda268;
+  --heat: #f59a6a;
+  --air: #a3cbd9;
+  --power: #e6b487;
   --water: #83bdf5;
   --network: #5fd3b3;
   --security: #b0adfa;
@@ -110,8 +111,9 @@
   --alarm-ground: #fbdcd7;
 
   --light: #8a5b00;
-  --heat: #b03424;
-  --power: #964a15;
+  --heat: #a8481a;
+  --air: #2f6477;
+  --power: #7f5528;
   --water: #1b5c99;
   --network: #0d6e5a;
   --security: #4a45ad;
@@ -131,4 +133,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root { --quick: 1ms; }
+  *, ::before, ::after, ::backdrop { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }

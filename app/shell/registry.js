@@ -23,6 +23,7 @@ export const MODULES = [
   M('household', 'people', 'People', 'people', 'contacts phone numbers trades family'),
   M('household', 'goals', 'Goals', 'goals', 'resolutions habits year'),
   M('household', 'records', 'Records', 'records', 'manuals warranties documents logins passwords where'),
+  M('household', 'notes', 'Kept for Claude', 'mail', 'notes inbox ask thoughts ideas'),
   M('plans', 'projects', 'Projects', 'projects', 'roadmap backlog renovation jobs timeline'),
   M('plans', 'buying', 'Buying for the work', 'buying', 'materials shopping list trips stockpile'),
   M('plans', 'money', 'Money', 'money', 'budget funds deposit allocation savings pot'),

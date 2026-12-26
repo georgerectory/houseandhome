@@ -10,7 +10,7 @@ import { daysBetween } from '../../kernel/time.js';
 import { byShop, readList, guess, split, waiting, gotToday, names, pack, asItems } from './sums.js';
 import { buy, back, laterProduct, got, ungot, order, inOrder, arrived, didNotBuy, share, askLess } from './acts.js';
 import { Item, Off } from './row.js';
-import { Usuals, Product } from './usuals.js';
+import { Usuals, Product, Line } from './usuals.js';
 
 await styles(import.meta.url);
 const live = (t) => rows(t).filter((x) => x.status !== 'closed');
@@ -59,7 +59,7 @@ function Low({ low }) {
 
 function Later({ list }) {
   const k = today();
-  return html`<${Section} title="Not now" class="shopping-later">${list.length ? html`<div role="list" aria-label="Not now">${list.map((it) => html`<${Off} key=${it.id} title=${it.label} sub=${it.until ? `Asks again ${say.inDays(daysBetween(k, it.until))}` : 'Kept until you want it'} add=${() => back(it)} onOpen=${() => back(it)} left=${{ text: 'Buy', go: () => back(it) }} />`)}</div>` : html`<p class="shopping-none">Slide a line across, or press its name.</p>`}<//>`;
+  return html`<${Section} title="Not now" class="shopping-later">${list.length ? html`<div role="list" aria-label="Not now">${list.map((it) => html`<${Off} key=${it.id} title=${it.label} sub=${it.until ? `Asks again ${say.inDays(daysBetween(k, it.until))}` : 'Kept until you want it'} add=${() => back(it)} onOpen=${() => back(it)} left=${{ text: 'Buy', go: () => back(it) }} />`)}</div>` : html`<p class="shopping-none">Slide a line across, or open it.</p>`}<//>`;
 }
 
 function Coming() {
@@ -68,9 +68,9 @@ function Coming() {
 }
 
 export default function Shopping({ route }) {
-  const k = today(); const basket = rows('basket'); const list = basket.filter((b) => onList(b, k)); const low = likely({ products: live('products'), basket, today: k, within: 3 }); const usual = route.query.tab === 'usuals'; const open = rows('products').find((p) => p.id === route.query.item);
+  const k = today(); const basket = rows('basket'); const list = basket.filter((b) => onList(b, k)); const low = likely({ products: live('products'), basket, today: k, within: 3 }); const usual = route.query.tab === 'usuals'; const open = rows('products').find((p) => p.id === route.query.item); const line = basket.find((b) => b.id === route.query.line && b.state === 'wanted');
   const acts = html`<${Button} icon=${usual ? 'left' : 'clock'} onClick=${() => setQuery({ tab: usual ? null : 'usuals' })}>${usual ? 'The list' : 'Usuals'}<//>`;
   return html`<${Page} title=${usual ? 'Usuals' : 'Shopping'} lede=${usual ? `${live('products').filter((p) => p.is_staple).length} things, soonest out first` : null} acts=${acts}>
     ${usual ? html`<${Usuals} products=${live('products').filter((p) => p.is_staple).map((p) => ({ p, left: daysLeft(p, k) }))} />` : html`<${Add} /><div class="shopping"><${Buying} list=${list} /><div class="shopping-side"><${Low} low=${low} /><${Later} list=${waiting(basket, k)} /><${Coming} /></div></div>`}
-    ${open && html`<${Product} key=${open.id} p=${open} onClose=${() => setQuery({ item: null })} />`}<//>`;
+    ${open && html`<${Product} key=${open.id} p=${open} onClose=${() => setQuery({ item: null })} />`}${line && html`<${Line} key=${line.id} it=${line} onClose=${() => setQuery({ line: null })} />`}<//>`;
 }

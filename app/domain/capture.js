@@ -1,23 +1,27 @@
 // capture.js - one box for everything. What it can place, it places and
 // says where; what it cannot, it keeps for the next conversation.
-import { readLine } from './when.js';
+import { readLine, readWhen } from './when.js';
 
 const CHORE = /^(clean|hoover|vacuum|mop|dust|wipe|wash|change|empty|descale|bleed|sweep|mow|water|defrost|tidy)\b/i;
 const EVERY = /\bevery\s+(day|week|fortnight|month|year|(\d+)\s+(days|weeks|months))\b/i;
 const BUY = /^(buy|get|need|order|add|more)\s+/i;
+// "Jo's birthday 3 March 1985": the year only if it was said.
+const BORN = /^(.+?)(?:'s|s'|\u2019s)?\s+birthday(?:\s+(?:is|on|is on))?[\s,:]+(\d{1,2}(?:st|nd|rd|th)?\s+[a-z]+)(?:\s+(\d{4}))?$/i;
 const DAYS = { day: 1, week: 7, fortnight: 14, month: 30, year: 365, days: 1, weeks: 7, months: 30 };
 
 /** { kind, ...fields } from what was typed. Never guesses at money. */
 export function read(text, { products = [], today, at = 0 }) {
   const raw = text.trim().replace(/\s+/g, ' '); if (!raw) return null;
-  const every = EVERY.exec(raw);
+  const born = BORN.exec(raw); if (born) { const w = readWhen(born[2], today); if (w && !w.title.replace(born[2], '').trim()) return { kind: 'birthday', name: cap(born[1]), birthday: `${born[3] ?? '1900'}${w.key.slice(4)}`, year: born[3] ? +born[3] : null }; }
+  const every = EVERY.exec(raw); const diary = readLine(raw, { today, at });
+  if (diary?.repeats && !diary.need && (diary.minutes !== null || (!CHORE.test(raw) && !every))) return { kind: 'event', ...diary };
+  if (diary?.repeats && CHORE.test(raw) && !every) return { kind: 'chore', title: diary.title, every_days: { day: 1, week: 7, fortnight: 14, month: 30, year: 365 }[diary.repeats] };
   if (every) { const n = every[2] ? +every[2] * DAYS[every[3].toLowerCase()] : DAYS[every[1].toLowerCase()]; return { kind: 'chore', title: cap(raw.replace(EVERY, '').trim()), every_days: n }; }
   const buying = BUY.test(raw); const body = raw.replace(BUY, '').replace(/^(some|a|an|the)\s+/i, '');
   const list = several(body, products, buying); if (list) return { kind: 'basket', product: null, label: list.map((x) => x.label).join(', '), quantity: 1, items: list };
   const { product: hit, label, quantity } = thing(body, products);
   if (hit && (buying || body.split(' ').length <= 4)) return { kind: 'basket', product: hit, label, quantity };
-  const when = readLine(raw, { today, at });
-  if (when && !when.need) return { kind: 'event', ...when };
+  if (diary && !diary.need) return { kind: 'event', ...diary };
   if (buying) return { kind: 'basket', product: null, label, quantity };
   if (CHORE.test(raw)) return { kind: 'chore', title: cap(raw), every_days: null };
   return { kind: 'inbox', text: raw };
@@ -44,4 +48,4 @@ export function several(text, products, sure = false) {
   return got.length > 1 ? got : null;
 }
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
-export const sayRead = (r, clock) => (!r ? '' : r.kind === 'basket' ? `Shopping: ${r.quantity > 1 ? `${r.quantity} x ` : ''}${r.label}` : r.kind === 'event' ? `Calendar: ${r.title}, ${clock(r)}` : r.kind === 'chore' ? `Job: ${r.title}` : 'Keep for Claude');
+export const sayRead = (r, clock) => (!r ? '' : r.kind === 'basket' ? `Shopping: ${r.quantity > 1 ? `${r.quantity} x ` : ''}${r.label}` : r.kind === 'event' ? `Calendar: ${r.title}, ${clock(r)}` : r.kind === 'chore' ? `Job: ${r.title}` : r.kind === 'birthday' ? `Birthday: ${r.name}, ${clock({ key: r.birthday, minutes: null })}` : 'Keep for Claude');

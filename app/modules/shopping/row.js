@@ -5,6 +5,7 @@ import { rows, today } from '../../data/store.js';
 import { me } from '../../data/session.js';
 import { bigger, pack, priceOf } from './sums.js';
 import { got, later, quantity, switchPack } from './acts.js';
+import { setQuery } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
 import { dinnerFor } from '../../domain/joined.js';
 
@@ -41,12 +42,12 @@ export function Bigger({ product }) {
 /** Why it is here, when that is not simply that you put it there. */
 const why = (it) => { if (it.source === 'recipe') { const d = dinnerFor(it.product_id, rows('meals'), rows('recipes'), today()); return d ? `for ${d.recipe.name.toLowerCase()}, ${say.near(d.on).toLowerCase()}` : 'for a recipe'; } const p = it.added_by !== me.value?.id && rows('people').find((x) => x.id === it.added_by); return p ? `${p.name} asked` : null; };
 
-/** One thing to buy. Tick it in the shop; slide or press it for later. */
+/** One thing to buy. Tick it in the shop, slide it for later, press it to open. */
 export function Item({ it }) {
   const p = rows('products').find((x) => x.id === it.product_id); const price = priceOf(it, rows('products')); const n = it.quantity ?? 1; const sub = [pack(p), price !== null && `${say.pounds(price * n, true)}${n > 1 ? ` for ${n}` : ''}`, why(it)].filter(Boolean).join(', ');
   return html`<${Slide} right=${{ text: 'Not now', go: () => later(it) }}><div class="shopping-row" role="listitem">
     <${Tick} on=${false} label=${`Got ${it.label}`} onChange=${() => got([it])} />
-    <button type="button" class="shopping-row__name" aria-label=${`${it.label}: not now`} onClick=${() => later(it)}><span class="row__title">${it.label}</span>${sub && html`<span class="row__sub">${sub}</span>`}</button>
+    <button type="button" class="shopping-row__name" onClick=${() => setQuery(it.product_id ? { item: it.product_id } : { line: it.id })}><span class="row__title">${it.label}</span>${sub && html`<span class="row__sub">${sub}</span>`}</button>
     <span class="shopping-row__n">${n > 1 && html`<button type="button" class="shopping-step" aria-label=${`One fewer ${it.label}`} onClick=${() => quantity(it, n - 1)}><${Icon} name="minus" /></button>`}<b class="num" aria-label=${`Quantity ${n}`}>${n}</b><button type="button" class="shopping-step" aria-label=${`One more ${it.label}`} onClick=${() => quantity(it, n + 1)}><${Icon} name="plus" /></button></span>
     <span class="shopping-row__grip" aria-hidden="true"><${Icon} name="grip" /></span></div><${Bigger} product=${p} /><//>`;
 }

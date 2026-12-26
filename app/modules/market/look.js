@@ -10,7 +10,7 @@ import { held, keep, drop } from './hand.js';
 import { Drawn } from './drawn.js';
 import { PriceLine } from './line.js';
 
-export const Back = ({ to = '#/market', children = 'Second-hand' }) => html`<a class="market-back" href=${to}><${Icon} name="left" />${children}</a>`;
+export const BACK = { href: '#/market', label: 'Second-hand' };
 export async function copy(text, done) { try { await navigator.clipboard.writeText(text); toast(done); } catch { toast('This browser would not copy it'); } }
 export const at = (kind) => `#/market/${encodeURIComponent(kind.key)}`; export const atFind = (f) => `#/market/find/${encodeURIComponent(f.id)}`;
 const PLACE = { facebook_marketplace: 'Facebook Marketplace', ebay: 'eBay', gumtree: 'Gumtree', auction: 'an auction', charity_shop: 'a charity shop', car_boot: 'a car boot sale', antiques_centre: 'an antiques centre', reclamation: 'a reclamation yard', private: 'a private seller' };
@@ -56,7 +56,7 @@ export function Look({ kind, find, m }) {
   const say1 = j.act === 'leave' ? j : fixed ? { head: BAND[find.price_band] ?? null, text: find.status === 'bought' ? `Paid ${pounds(find.paid)}${Number(find.travel_cost) ? ` and ${pounds(find.travel_cost)} to fetch it` : ''}, ${say.date(find.bought_on)}. ${[savings(find).join(' and '), GRADE[find.quality_grade] ?? 'Not judged'].filter(Boolean).join('. ')}.` : find.status === 'lost' ? 'Gone to somebody else.' : 'Turned down.' }
     : find && !hand.touched ? { head: BAND[find.price_band] ?? null, text: `${find.waits.who === 'house' ? 'Too early to buy' : WHO[find.waits.who]}. ${find.waits.text}` } : find?.status === 'agreed' ? { ...j, text: j.open.length ? `${plural(j.open.length, 'check')} to do before you pay.` : 'Pay what was agreed.' } : j;
   const type = (e) => { setText(e.target.value); hand.set({ price: e.target.value }); }; const again = () => { hand.clear(); setText(find?.asking_price == null ? '' : String(Number(find.asking_price))); };
-  return html`<${Back} /><${Page} title=${find?.title ?? kind.name} lede=${lede}>
+  return html`<${Page} back=${BACK} title=${find?.title ?? kind.name} lede=${lede}>
     ${line && html`<p class="market-line"><span class="t-2">For</span> ${line}</p>`}
     ${!find && kind.fallbackDue && html`<div class="market-waited"><${Note} kind="warn" title="Waited long enough">${kind.fallback} Then keep looking for the real one.<//></div>`}
     <div class="market-look"><div class="market-look__price">
@@ -83,4 +83,4 @@ export function FindRow({ f }) {
   return html`<${Row} lead=${html`<${Drawn} kind=${f.kind ?? {}} have=${f.status === 'bought'} small />`} title=${f.title} sub=${sub} href=${atFind(f)} end=${html`<span class="market-end"><b>${f.asking_price == null ? 'No price' : pounds(f.asking_price)}</b><small>${BAND[f.price_band] ?? 'Not judged'}</small></span>`} />`;
 }
 /** A listing of something nobody has a kind for yet. */
-export const Unknown = ({ f }) => html`<${Back} /><${Page} title=${f.title} lede=${f.asking_price == null ? null : `They want ${pounds(f.asking_price)}`}><p class="market-say"><b>${WHO[f.waits.who]}</b></p><p>${f.waits.text}</p><${Told} f=${f} /><//>`;
+export const Unknown = ({ f }) => html`<${Page} back=${BACK} title=${f.title} lede=${f.asking_price == null ? null : `They want ${pounds(f.asking_price)}`}><p class="market-say"><b>${WHO[f.waits.who]}</b></p><p>${f.waits.text}</p><${Told} f=${f} /><//>`;

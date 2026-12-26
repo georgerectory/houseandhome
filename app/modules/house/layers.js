@@ -1,6 +1,6 @@
 // layers.js - what each layer of the drawing shows, worked out from the
 // running house. Returns plain lists; the drawing knows no devices.
-import { KINDS, isActive, known } from '../../kernel/capabilities.js';
+import { KINDS, tintOf, isActive, known } from '../../kernel/capabilities.js';
 import { KIND_ICON } from '../../ui/icons.js';
 import { rects } from '../../kernel/places.js';
 import { roomNeed } from '../../domain/chores.js';
@@ -27,7 +27,7 @@ export function thingsOn(layer, house, state, C, { tidy = false, room = null } =
     // On its own layer a router that is working is not news: only what
     // has changed from the usual is filled in.
     const steady = ['router', 'access_point', 'hub', 'nas', 'elec_meter'].includes(d.kind);
-    return { id: d.id, room: d.room, level: d.level, x: d.x, y: d.y, h: d.h, icon: KIND_ICON[d.kind] ?? 'info', show, on: alert || (on && !steady) || (layer === 'network' && steady && on), off: !fitted, lit, spin: SPIN[d.kind] ?? 0, colour: alert ? C.alarm : lit ? glowOf(s?.kelvin) : C[k.layer] ?? C.lamp, glow: lit && on && ['all', 'light'].includes(layer) ? 0.35 + 0.65 * ((s.level ?? 100) / 100) : 0, glowColour: glowOf(s?.kelvin) };
+    return { id: d.id, room: d.room, level: d.level, x: d.x, y: d.y, h: d.h, icon: KIND_ICON[d.kind] ?? 'info', show, on: alert || (on && !steady) || (layer === 'network' && steady && on), off: !fitted, lit, spin: SPIN[d.kind] ?? 0, colour: alert ? C.alarm : lit ? glowOf(s?.kelvin) : C[tintOf(d.kind)] ?? C.lamp, glow: lit && on && ['all', 'light'].includes(layer) ? 0.35 + 0.65 * ((s.level ?? 100) / 100) : 0, glowColour: glowOf(s?.kelvin) };
   });
 }
 

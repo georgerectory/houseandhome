@@ -10,10 +10,10 @@ import { isTrusted, provenance } from '../../engine/format.js';
 await styles(import.meta.url, './which-house.css');
 
 /** Which house, and one line about it. Nothing to press when there is
- *  only one. */
+ *  only one, unless it is still only a candidate: then none is a choice. */
 export function WhichHouse({ data, children }) {
-  const list = data?.properties ?? []; const now = data?.property; const pick = list.length > 1 || (!now && list.length > 0);
-  return html`<div class="which">${pick ? html`<label class="which__pick"><span class="sr">Which house</span><select value=${now?.ref ?? ''} onChange=${(e) => chooseHouse(e.target.value)}>${!now && html`<option value="" disabled selected>No house chosen yet</option>`}${list.map((p) => html`<option key=${p.ref} value=${p.ref} selected=${p.ref === now?.ref}>${p.name ?? p.ref}</option>`)}</select><${Icon} name="right" /></label>` : html`<b>${now ? now.name : 'No house chosen yet'}</b>`}${children && html`<span class="which__say">${children}</span>`}</div>`;
+  const list = data?.properties ?? []; const now = data?.property; const free = !list.some((p) => p.status !== 'candidate'); const pick = list.length > (free ? 0 : 1);
+  return html`<div class="which">${pick ? html`<label class="which__pick"><span class="sr">Which house</span><select value=${now?.ref ?? ''} onChange=${(e) => chooseHouse(e.target.value)}>${(free || !now) && html`<option value="" disabled=${!free} selected=${!now}>${now ? 'No house' : 'No house chosen yet'}</option>`}${list.map((p) => html`<option key=${p.ref} value=${p.ref} selected=${p.ref === now?.ref}>${p.name ?? p.ref}</option>`)}</select><${Icon} name="right" /></label>` : html`<b>${now ? now.name : 'No house chosen yet'}</b>`}${children && html`<span class="which__say">${children}</span>`}</div>`;
 }
 
 /**
@@ -21,9 +21,9 @@ export function WhichHouse({ data, children }) {
  * here. A read that failed says so and offers to try again: it never
  * looks like an empty list.
  */
-export function HousePage({ title, lede, acts, bare, children }) {
+export function HousePage({ title, lede, back, acts, bare, children }) {
   const { data, error, busy } = usePlans('house'); const told = (x) => (typeof x === 'function' ? data && x(data) : x);
-  return html`<${Page} title=${told(title) ?? 'Projects'} lede=${bare ? told(lede) : null} acts=${told(acts)}>
+  return html`<${Page} title=${told(title) ?? 'Projects'} lede=${bare ? told(lede) : null} back=${back} acts=${told(acts)}>
     ${data && !bare && html`<${WhichHouse} data=${data}>${told(lede)}<//>`}
     ${error ? html`<${Note} kind="alarm" title="Could not read the plans" act=${html`<${Button} onClick=${() => loadPlans('house', { again: true })}>Try again<//>`}>${error}<//>` : !data ? html`<div class="wait" role="status">${busy ? 'Reading the plans' : ''}</div>` : children(data)}<//>`;
 }
@@ -40,6 +40,9 @@ export function ItsDrawings({ test }) {
  *  shown as nothing. */
 export const NotWorkedOut = ({ what, data }) => html`<p class="empty">${data.property ? `${what} for the house being worked on, not for ${data.property.name}.` : 'There is no house to work on yet, so this waits until there is.'}</p>`;
 export const workedOut = (data) => !!data.property && data.propertyIsDefault !== false;
+/** Lists that are kept whether or not there is a house: what belongs to
+ *  the household and goes wherever it goes. */
+export const listed = (data) => workedOut(data) || (!data.property && data.items.some((i) => !i.property_id));
 
 /** A line that opens where it stands to show what is behind it. */
 export function Fold({ title, sub, end, open = false, onOpen, children }) {

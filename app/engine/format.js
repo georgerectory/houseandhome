@@ -40,12 +40,12 @@ export const TRUSTED = new Set(['quoted', 'confirmed', 'actual']);
 export const isTrusted = (c) => TRUSTED.has(c);
 
 const PROV_LABEL = {
-  carried_over: 'Carried over, unverified',
-  drafted: 'Drafted, not yet confirmed',
-  researched: 'Researched, not confirmed',
-  quoted: 'Quoted in writing',
+  carried_over: 'From before, not checked',
+  drafted: 'A guess',
+  researched: 'Looked up, not confirmed',
+  quoted: 'Quoted',
   confirmed: 'Confirmed',
-  actual: 'Actual',
+  actual: 'Paid or measured',
 };
 
 /** The visible half of the rule the database enforces: an unconfirmed

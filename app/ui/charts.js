@@ -26,12 +26,16 @@ function useWidth(ref) {
  */
 /** With nothing measured there is no chart, and it says so. */
 export const TimeChart = (props) => (props.series.some((s) => s.points.some((p) => Number.isFinite(p[1]))) ? html`<${TimeLines} ...${props} />` : html`<p class="t-2">No record yet.</p>`);
+/** Room for the longest figure on the side, which is the one that says
+ *  what is being measured. */
+const room = (text) => Math.max(38, 12 + Math.ceil(text.length * 7));
 function TimeLines({ series, unit = '', height = 190, floor = 0, digits = 0, label, area = true, line, from, to }) {
   const box = useRef(null); const w = useWidth(box); const [at, setAt] = useState(null);
-  const pad = { l: 38, r: 10, t: 12, b: 22 }; const pts = series.flatMap((s) => s.points);
+  const pts = series.flatMap((s) => s.points);
   const t0 = from ?? pts[0]?.[0] ?? 0; const t1 = to ?? pts.at(-1)?.[0] ?? 1;
   const vals = pts.map((p) => p[1]).filter((v) => v !== null && Number.isFinite(v)); if (line) vals.push(line.value);
   const lo = floor === null ? Math.floor(Math.min(...vals) - 0.5) : floor; const hi = floor === null ? Math.ceil(Math.max(...vals) + 0.5) : nice(Math.max(...vals, 0));
+  const top = `${tick(hi)}${unit}`; const pad = { l: room(top), r: 10, t: 12, b: 22 };
   const X = (t) => pad.l + ((t - t0) / (t1 - t0 || 1)) * Math.max(1, w - pad.l - pad.r); const Y = (v) => pad.t + (1 - (v - lo) / (hi - lo || 1)) * (height - pad.t - pad.b);
   const ticks = [lo, lo + (hi - lo) / 2, hi]; const hours = (t1 - t0) / 3600e3; const step = hours > 60 ? 24 : hours > 13 ? (w < 420 ? 6 : 3) : hours > 5 ? 2 : 1;
   // Past three weeks it is the months a reader wants, not the days; past
@@ -47,7 +51,7 @@ function TimeLines({ series, unit = '', height = 190, floor = 0, digits = 0, lab
   const last = series.map((s) => `${s.name} ${num(near(s.points, t1)?.[1], digits)}${unit}`).join(', ');
   return html`<figure class="chart" ref=${box}>
     ${w > 0 && html`<svg viewBox=${`0 0 ${w} ${height}`} height=${height} role="img" aria-label=${`${label}. Latest: ${last}. Highest ${num(Math.max(...vals), digits)}${unit}.`} onPointerMove=${move} onPointerDown=${move} onPointerLeave=${() => setAt(null)}>
-      ${ticks.map((v, i) => html`<line class=${i ? 'grid' : 'base'} x1=${pad.l} x2=${w - pad.r} y1=${Y(v)} y2=${Y(v)} /><text x=${pad.l - 6} y=${Y(v) + 4} text-anchor="end">${tick(v)}</text>`)}
+      ${ticks.map((v, i) => html`<line class=${i ? 'grid' : 'base'} x1=${pad.l} x2=${w - pad.r} y1=${Y(v)} y2=${Y(v)} /><text x=${pad.l - 6} y=${Y(v) + 4} text-anchor="end">${v === hi ? top : tick(v)}</text>`)}
       ${xt.map((t) => html`<text x=${X(t)} y=${height - 5} text-anchor="middle">${years ? local(t).y : long ? MONTHS[local(t).m - 1] : step === 24 ? DAYS[local(t).dow] : clock(t)}</text>`)}
       ${line && html`<line class="base dash" x1=${pad.l} x2=${w - pad.r} y1=${Y(line.value)} y2=${Y(line.value)} /><text x=${w - pad.r} y=${Y(line.value) - 5} text-anchor="end">${line.label}</text>`}
       ${series.map((s, i) => { const d = path(s.points); const f = s.points.find((p) => p[1] !== null)?.[0]; const l = s.points.findLast((p) => p[1] !== null)?.[0]; return html`<g class=${s.tint ? `s-${s.tint}` : `s${i + 1}`}>${area && series.length === 1 && d && html`<path class="area" d=${`${d}L${X(l).toFixed(1)} ${Y(lo)}L${X(f).toFixed(1)} ${Y(lo)}Z`} />`}<path class="mark" d=${d} /></g>`; })}
@@ -64,9 +68,9 @@ export const Legend = ({ items }) => html`<ul class="legend">${items.map((s, i) 
  *  the bar whose number is shown until another is touched. */
 export function Bars({ bars, unit = '', digits = 1, tint, label, height = 170, line, at = bars.length - 1 }) {
   const box = useRef(null); const w = useWidth(box); const [on, set] = useState(null);
-  const pad = { l: 38, r: 4, t: 18, b: 22 }; const hi = nice(Math.max(...bars.map((b) => b.value), line?.value ?? 0)); const bw = Math.max(1, w - pad.l - pad.r) / bars.length; const Y = (v) => pad.t + (1 - v / hi) * (height - pad.t - pad.b); const every = Math.ceil(34 / Math.max(1, bw));
+  const hi = nice(Math.max(...bars.map((b) => b.value), line?.value ?? 0)); const top = `${tick(hi)}${unit}`; const pad = { l: room(top), r: 4, t: 18, b: 22 }; const bw = Math.max(1, w - pad.l - pad.r) / bars.length; const Y = (v) => pad.t + (1 - v / hi) * (height - pad.t - pad.b); const every = Math.ceil(34 / Math.max(1, bw));
   return html`<figure class=${`chart ${tint ? `s-${tint}` : 's1'}`} ref=${box}>${w > 0 && html`<svg viewBox=${`0 0 ${w} ${height}`} height=${height} role="img" aria-label=${`${label}. ${bars.map((b) => `${b.label} ${num(b.value, digits)}${unit}`).join(', ')}`} onPointerLeave=${() => set(null)}>
-    ${[0, hi / 2, hi].map((v, i) => html`<line class=${i ? 'grid' : 'base'} x1=${pad.l} x2=${w - pad.r} y1=${Y(v)} y2=${Y(v)} /><text x=${pad.l - 6} y=${Y(v) + 4} text-anchor="end">${tick(v)}</text>`)}
+    ${[0, hi / 2, hi].map((v, i) => html`<line class=${i ? 'grid' : 'base'} x1=${pad.l} x2=${w - pad.r} y1=${Y(v)} y2=${Y(v)} /><text x=${pad.l - 6} y=${Y(v) + 4} text-anchor="end">${v === hi ? top : tick(v)}</text>`)}
     ${bars.map((b, i) => { const x = pad.l + i * bw; const bar = Math.min(34, bw * 0.68); const y = Y(b.value); return html`<g onPointerEnter=${() => set(i)} onPointerDown=${() => set(i)}><rect x=${x} y=${pad.t} width=${bw} height=${height - pad.t - pad.b} fill="transparent" /><path class=${`bar ${b.faint ? 'bar--faint' : ''}`} d=${bar > 0 && b.value > 0 ? `M${x + (bw - bar) / 2} ${Y(0)}V${Math.min(Y(0), y + 3)}q0 -3 3 -3h${Math.max(0, bar - 6)}q3 0 3 3V${Y(0)}Z` : ''} />${i % every === 0 && html`<text x=${x + bw / 2} y=${height - 5} text-anchor="middle">${b.label}</text>`}${(on === i || (on === null && i === at)) && html`<text x=${Math.min(w - 20, x + bw / 2)} y=${y - 5} text-anchor="middle" style="--x:0;font-weight:640;fill:var(--ink)">${num(b.value, digits)}${unit}</text>`}</g>`; })}
     ${line && html`<line class="base dash" x1=${pad.l} x2=${w - pad.r} y1=${Y(line.value)} y2=${Y(line.value)} />`}
   </svg>`}</figure>`;
@@ -74,8 +78,8 @@ export function Bars({ bars, unit = '', digits = 1, tint, label, height = 170, l
 
 /** What makes up a total, longest first, with its share said in words. */
 export function Shares({ parts, unit = '', digits = 1, total, tint }) {
-  const sum = total ?? parts.reduce((a, p) => a + p.value, 0); const top = Math.max(...parts.map((p) => p.value), 1e-9);
-  return html`<div class="sched" role="list">${parts.map((p) => html`<div class="row row--plain" role="listitem" key=${p.name}><span class="row__body"><span class="apart"><span class="row__title">${p.name}</span><span class="t-s t-2">${sum ? Math.round((p.value / sum) * 100) : 0}%</span></span><span class=${`dim t-${p.tint ?? tint ?? 'power'}`} style=${{ '--v': p.value / top }} aria-hidden="true"><span class="dim__fill"></span></span></span><span class="row__fig">${num(p.value, digits)}<small class="t-2"> ${unit}</small></span></div>`)}</div>`;
+  const sum = total ?? parts.reduce((a, p) => a + p.value, 0);
+  return html`<div class="sched" role="list">${parts.map((p) => html`<div class="row row--plain" role="listitem" key=${p.name}><span class="row__body"><span class="apart"><span class="row__title">${p.name}</span><span class="t-s t-2">${sum ? Math.round((p.value / sum) * 100) : 0}%</span></span><span class=${`dim t-${p.tint ?? tint ?? 'power'}`} style=${{ '--v': sum ? p.value / sum : 0 }} aria-hidden="true"><span class="dim__fill"></span></span></span><span class="row__fig">${num(p.value, digits)}<small class="t-2"> ${unit}</small></span></div>`)}</div>`;
 }
 
 /** When things were on: a line each, the hours left to right.

@@ -38,6 +38,12 @@ export default function Bills({ route }) {           // route: { id, rest: [], q
   `patch`, `close`, `together` from `data/store.js`. Each returns
   `{ undo }`; pass it to `say('Milk added', { undo })`. Reading `rows()`
   while rendering subscribes.
+- **The diary**: `diary()` from `data/diary.js`, never the rows behind it:
+  what comes round again is written out on each of its days there.
+- **Presents, goals and bills**: through `data/mine.js`, counts included.
+- **A form**: `home/edit.js` says what can be asked about each everyday
+  thing; `ui/form.js` draws it and `kernel/fields.js` turns the answers
+  into a row, sending only what was changed. A new field goes there.
 - **Plans rows** (projects, money, Road Ahead, Marketplace): `usePlans('house' | 'road' | 'market')`
   from `data/plans.js`. Read only, always.
 - **The house**: `home`, `stateOf(id)`, `beat`, `minute`, `caught` from
@@ -53,6 +59,14 @@ export default function Bills({ route }) {           // route: { id, rest: [], q
 - Old engines that return HTML strings (they escape for themselves) go
   through `<${Html} of=${string} />`. Nothing else may.
 
+## With no connection
+
+`sw.js` keeps one whole version of the app on the device and nothing
+else. `data/kept.js` keeps the lists as last read, and changes wait in
+line until there is a connection. `shell/updates.js` says when a newer
+version is ready. Only the published site does this, so it is tried by
+`node tools/check-offline.mjs` and not by opening the page here.
+
 ## How it looks and reads
 
 - A measured drawing: hairlines and rows, not cards. No shadows, no
@@ -63,6 +77,8 @@ export default function Bills({ route }) {           // route: { id, rest: [], q
   `vh`, no static inline style (a custom property is fine).
 - Colour means something: yellow is on, or yours to press. Red is only
   for danger. Never colour alone.
+- At twice the text size the frame sets `data-large` on the page: a row
+  that would be squeezed stacks. The check opens every screen that way.
 - Targets 44px, never under 24. Everything works by keyboard. Anything
   dragged can also be done by pressing.
 - Words: name, state, number. British English, sentence case, no full

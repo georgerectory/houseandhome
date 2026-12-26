@@ -1,5 +1,5 @@
 // help.js - finding a person, reaching them, and who looks after what.
-import { purpose } from '../../kernel/places.js';
+import { PURPOSES, purpose } from '../../kernel/places.js';
 
 const open = (p) => p.status !== 'closed';
 export const groupOf = (p) => (p.kind === 'member' ? 'members' : p.trade ? 'trades' : 'friends');
@@ -23,14 +23,13 @@ export function workBy(p, events) {
 // Who looks after what. A room is a purpose, not one house's room, and a
 // machine is a kind, so all of it moves house with the household. Jobs
 // are kept on the job itself.
-const ROOMS = { kitchen: 'Kitchen', living: 'Living room', dining: 'Dining room', hall: 'Hall', bathroom: 'Bathroom', ensuite: 'En-suite', wc: 'Downstairs loo', bedroom: 'Bedrooms', office: 'Study', utility: 'Utility', store: 'Store' };
 const MACHINES = { boiler: 'Boiler', router: 'Network', washer: 'Washing machine', dishwasher: 'Dishwasher', fridge: 'Fridge-freezer', oven: 'Oven', coffee: 'Coffee machine', vacuum: 'Robot vacuum', purifier: 'Air purifiers', camera: 'Cameras', nas: 'File store', solar: 'Solar panels', charger: 'Car charger' };
 const LISTS = { shopping: 'Shopping', meals: 'Meals', bills: 'Bills', cards: 'Cards and presents', calendar: 'Calendar', papers: 'Papers', car: 'The car' };
 const pick = (kind, names, only) => Object.entries(names).filter(([id]) => !only || only.has(id)).map(([id, label]) => ({ key: `${kind}:${id}`, label }));
 /** [{ id, title, icon, items: [{ key, label }] }] for this house. */
 export function duties(building, devices) {
   const rooms = building ? new Set([...building.rooms.map(purpose)]) : null; const kinds = devices?.length ? new Set(devices.filter((d) => d.status === 'in_use').map((d) => d.kind)) : null;
-  return [{ id: 'rooms', title: 'Rooms', icon: 'door', items: [...pick('room', ROOMS, rooms), { key: 'room:garden', label: 'Garden' }] }, { id: 'machines', title: 'Machines', icon: 'appliances', items: pick('device', MACHINES, kinds) }, { id: 'lists', title: 'Lists', icon: 'household', items: pick('list', LISTS) }];
+  return [{ id: 'rooms', title: 'Rooms', icon: 'door', items: [...pick('room', PURPOSES, rooms), { key: 'room:garden', label: 'Garden' }] }, { id: 'machines', title: 'Machines', icon: 'appliances', items: pick('device', MACHINES, kinds) }, { id: 'lists', title: 'Lists', icon: 'household', items: pick('list', LISTS) }];
 }
 export const keeperOf = (key, members) => members.find((m) => m.looks_after?.includes(key))?.id ?? null;
 /** The changes that hand one thing to somebody, or to nobody. */

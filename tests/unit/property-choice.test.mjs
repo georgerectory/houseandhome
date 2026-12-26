@@ -2,7 +2,7 @@
 // house may appear on another's pages.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseProperty, scopeTo, switchable, ACTIVE_ONLY_VIEWS } from '../../app/data/property-choice.js';
+import { chooseProperty, scopeTo, switchable, ACTIVE_ONLY_VIEWS, onlyActive } from '../../app/data/property-choice.js';
 
 const houses = [
   { id: 'a', ref: 'P-001', status: 'archived' },
@@ -53,4 +53,9 @@ test('search mode: with no active house nothing is the default, and the active-o
   const out = scopeTo(data, c, null);
   assert.deepEqual(out.rooms.map((r) => r.key), ['k2']);
   for (const k of ACTIVE_ONLY_VIEWS) assert.deepEqual(out[k], [], k);
+});
+
+test('what belongs to the household is there with no house, and with a candidate in view', () => {
+  const none = { property: null, isDefault: false, properties: [] }; const rows = [{ id: 'sofa', property_id: null }, { id: 'boiler', property_id: 'b' }, { id: 'total' }];
+  assert.deepEqual(onlyActive(rows, none).map((r) => r.id), ['sofa', 'total']); assert.deepEqual(onlyActive(rows, { property: { id: 'c' }, isDefault: false }).map((r) => r.id), ['sofa']); assert.equal(onlyActive(rows, { property: { id: 'b' }, isDefault: true }), rows); assert.deepEqual(onlyActive(undefined, none), []);
 });

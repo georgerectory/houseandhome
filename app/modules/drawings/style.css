@@ -86,3 +86,4 @@
 @media print {
   .drawings-tabs, .drawings-how, .drawings-paper__foot .btn, .drawings-print { display: none; } .drawings-paper { margin: 0; } .drawings-paper__sheet { max-height: 17cm; overflow: hidden; --z: 1 !important; } .drawings-plan { display: block; } .drawings-plan__left { position: static; }
 }
+.note + .drawings-version { margin-block-start: var(--s2); }

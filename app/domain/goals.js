@@ -25,5 +25,7 @@ export function progress(goal, logs, today) {
     default: { const n = mine.length > 0 || goal.status === 'done'; return { done: n, value: n ? 1 : 0, line: n ? 'Done' : 'To do', doneToday: n, weeks: null }; }
   }
 }
+/** When a list written today begins. In December it is for the new year. */
+export const beginsOn = (today) => (today.slice(5, 7) === '12' ? `${+today.slice(0, 4) + 1}-01-01` : today);
 /** What to press today, if anything. */
 export const wantsToday = (goals, logs, today) => goals.filter((g) => g.status === 'active' && ['weekly'].includes(g.kind)).map((g) => ({ goal: g, p: progress(g, logs, today) })).filter((x) => !x.p.done && !x.p.doneToday && !x.p.soon);

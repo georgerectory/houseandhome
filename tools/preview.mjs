@@ -14,6 +14,7 @@ const front = 'index.html'; const used = [...reach([front])].filter((f) => f.sta
 const drawn = (id) => existsSync(`app/modules/${id}/view.js`) && !(process.env.SKIP ?? '').split(',').includes(id);
 for (const f of used) if (f.endsWith('.js')) {
   let s = readFileSync(f, 'utf8'); s = s.replace(/styles\(import\.meta\.url[^)]*\)/g, 'null').replaceAll('import.meta.url', `new URL(${JSON.stringify(f)}, document.baseURI).href`).replace(/import\('[^']*vendor\/supabase[^']*'\)/g, 'Promise.reject(new Error("Example only."))');
+  if (f.endsWith('data/session.js')) s = s.replace(/url: 'https:[^']*', key: '[^']*'/, "url: '', key: ''");
   if (f.endsWith('shell/registry.js')) { s = s.split('\n').filter((l) => { const m = /^\s*M\('\w+', '(\w+)'/.exec(l); return !m || drawn(m[1]); }).join('\n').replace(/view: \(\) => import\(`\.\.\/modules\/\$\{id\}\/view\.js`\)/, 'view: SCREENS[id]'); }
   if (f.endsWith('shell/frame.js')) s = s.replace(/\(\) => import\(`\.\.\/modules\/\$\{id\}\/view\.js`\)/, 'SCREENS[id]');
   if (/SCREENS\[id\]/.test(s)) s = `const SCREENS = { ${readdirSync('app/modules').filter(drawn).map((id) => `${id}: () => import('../modules/${id}/view.js')`).join(', ')} };\n${s}`;

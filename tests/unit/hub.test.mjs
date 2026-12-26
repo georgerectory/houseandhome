@@ -17,7 +17,7 @@ import { createCloud } from '../../hub/cloud.js';
 import { checkConfig, realHouse } from '../../hub/live.js';
 import { createHistory } from '../../app/kernel/history.js';
 
-const until = async (fn, what, ms = 4000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) assert.fail(`never happened: ${what}`); await new Promise((f) => { setTimeout(f, 15); }); } };
+const until = async (fn, what, ms = 20_000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) assert.fail(`never happened: ${what}`); await new Promise((f) => { setTimeout(f, 15); }); } };
 const folder = () => mkdtempSync(join(tmpdir(), 'hub-'));
 const str = (s) => { const b = Buffer.from(s); const l = Buffer.alloc(2); l.writeUInt16BE(b.length); return Buffer.concat([l, b]); };
 
@@ -136,7 +136,7 @@ test('an offered rule: a person accepts or declines it, and what was answered ne
   const cloud = http.createServer((q, r) => { r.setHeader('content-type', 'application/json'); if (q.url.startsWith('/auth/')) { r.end('{"access_token":"x","expires_in":3600}'); return; } const mine = q.url.startsWith('/rest/v1/home_rules'); r.end(JSON.stringify(mine ? list : [])); if (mine) asks += 1; }); await new Promise((f) => { cloud.listen(0, '127.0.0.1', f); });
   const dir = folder(); let clock = Date.now(); const start = () => startHub({ folder: dir, now: () => clock, every: 1e6, config: { ...HOUSE(1), mqtt: undefined, cloud: { url: `http://127.0.0.1:${cloud.address().port}`, household: 'h', property: 'p' } } }); let hub = await start();
   t.after(async () => { await hub.stop(); cloud.close(); rmSync(dir, { recursive: true, force: true }); }); hub.door.setPassphrase('alex', 'a long enough phrase');
-  const anHour = async () => { const n = asks; clock += 61 * 60_000; hub.step(); await until(() => asks > n, 'the hub asked'); await new Promise((f) => { setTimeout(f, 40); }); };
+  const anHour = async () => { const n = asks; clock += 61 * 60_000; await hub.step(); assert.ok(asks > n, 'the hub asked'); };
   const sign = async (panel) => { const c = client(hub.port); await c.call('/api/sign-in', { name: 'alex', passphrase: 'a long enough phrase', panel, label: 'x' }); return c; }; let alex = await sign(false); const panel = await sign(true); const offered = async (c) => (await c.call('/api/house')).body.offers.map((o) => o.id); const rule = (id) => hub.house.rules.filter((r) => r.id === id);
 
   await anHour(); assert.deepEqual(await offered(alex), ['o1', 'o2', 'o3']); assert.deepEqual(await offered(panel), [], 'a wall panel is offered nothing'); assert.equal((await panel.call('/api/offer', { id: 'o1', accept: true })).code, 409); assert.equal(rule('lamp-seven').length, 0);

@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 
 globalThis.location ??= { search: '' };
 let copies = 0; const phone = () => import(`../../app/data/store.js?phone=${++copies}`);
-const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+// So many turns, not so much time: on a busy machine the pretend database
+// and the test slow down together, and nothing overtakes anything.
+const wait = async (turns) => { for (let i = 0; i < turns; i++) await new Promise((r) => { setTimeout(r, 1); }); };
 /** A database two phones can share. `fail` and `slow` are asked per call. */
 function shared(start, { fail = () => false, slow = () => 0 } = {}) {
   const lists = structuredClone(start); const log = []; const TABLE = { basket: 'home_basket', events: 'scheduled_events' };

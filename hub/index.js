@@ -77,7 +77,8 @@ export async function startHub({ folder, config = readConfig(folder), now = () =
     if (!cloud || t - asked < 60 * MIN) return; asked = t; const dealt = new Set(keep.get('dealt', []));
     try { offered = (await cloud.offers()).filter((o) => !dealt.has(o.id)); keep.set('offers', offered); desk.tell({ topic: 'rules', rules: house.rules, scenes: house.scenes, offers: offered }); const y = addDays(dateKey(t), -1); if (!live.example && keep.get('left') !== y) { const d = (k) => house.history.daily(k).get(y); await cloud.leave(y, { electricity_kwh: d('kwh'), gas_kwh: d('gas'), water_l: d('litres') }); keep.set('left', y); } } catch (e) { say('cloud:', e.message); }
   };
-  const step = () => { const t = now(); try { live.tick(); const m = Math.floor(t / MIN); if (m !== minute) { minute = m; flush(t); errands(t); } const d = dateKey(t); if (d !== day) { day = d; keep.tidy(t); } copy(t, d); } catch (e) { say('tick:', e.message); } };
+  /** Once a minute's worth. What it gives back is done when any errand is. */
+  const step = () => { const t = now(); let gone = null; try { live.tick(); const m = Math.floor(t / MIN); if (m !== minute) { minute = m; flush(t); gone = errands(t); } const d = dateKey(t); if (d !== day) { day = d; keep.tidy(t); } copy(t, d); } catch (e) { say('tick:', e.message); } return gone; };
   const timer = setInterval(step, every); await new Promise((ok, no) => { desk.server.once('error', no); desk.server.listen(config.port, config.host ?? '0.0.0.0', ok); });
   return { house, live, door, keep, desk, step, port: desk.server.address().port, async stop() { clearInterval(timer); unwatch(); mqtt?.close(); if (dirty.size) keep.saveStates([...dirty]); desk.close(); desk.server.closeAllConnections?.(); keep.close(); } };
 }

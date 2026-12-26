@@ -94,6 +94,8 @@ do $$ begin
   perform want('find that by changing it', 'update home_present_budgets set status = ''closed'' where amount > 100', '0');
   perform want('set one for themselves', 'insert into home_present_budgets (household_id, person_id, amount) values (''aaaaaaaa-0000-0000-0000-000000000001'',''a0000000-0000-0000-0000-000000000002'',5)', 'refused');
   if (home_changed('aaaaaaaa-0000-0000-0000-000000000001', now() - interval '1 hour') -> 'tables') ? 'home_gifts' is not true then perform fail('changes', 'the one present they may see did not count'); end if;
+  if not (home_changed('aaaaaaaa-0000-0000-0000-000000000001', now() - interval '1 hour') -> 'plans') ? 'house' then perform fail('changes', 'a change to a bill did not reach Plans'); end if;
+  if home_changed('aaaaaaaa-0000-0000-0000-000000000001', null) -> 'plans' <> '[]'::jsonb then perform fail('changes', 'the first look named parts of Plans'); end if;
   perform count_is('the money it would add', 'select coalesce(sum(price),0)::bigint from home_gifts', 32);
   perform want('find it by changing it', 'update home_gifts set state = ''bought'' where price > 50', '0');
   perform count_is('someone else''s private goal', 'select count(*) from home_goals where private', 0);
@@ -132,6 +134,7 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000e';
 do $$ begin
   perform count_is('the hub sees no bills', 'select count(*) from bills', 0);
   perform want('the hub adds a day''s meter totals', 'insert into home_days (household_id, property_id, on_date, electricity_kwh) values (''aaaaaaaa-0000-0000-0000-000000000001'',''d0000000-0000-0000-0000-000000000001'',''2027-01-14'',7.2)', '1');
+  if home_changed('aaaaaaaa-0000-0000-0000-000000000001', now() - interval '1 hour') -> 'plans' <> '[]'::jsonb then perform fail('changes', 'told the hub that plans had moved'); end if;
   if home_changed('aaaaaaaa-0000-0000-0000-000000000001', now() - interval '1 hour') -> 'tables' ?| array['bills','home_gifts','home_goals','home_present_budgets'] then perform fail('changes', 'told the hub about money or presents'); end if;
   perform want('the hub ticks nobody''s jobs', 'insert into home_chore_logs (household_id, chore_id) values (''aaaaaaaa-0000-0000-0000-000000000001'',''c0000000-0000-0000-0000-000000000001'')', 'refused');
   perform pass('access: the hub adds meter totals and reads the register, and nothing else');

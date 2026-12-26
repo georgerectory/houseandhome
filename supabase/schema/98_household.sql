@@ -588,10 +588,13 @@ end $$;
 -- have changed, and reads only those. It runs with the caller's rights,
 -- so a present somebody may not see does not show up as a change. The
 -- twenty seconds cover a change that was being saved during the last look.
+-- `plans` names the parts of Plans that moved, which only a conversation
+-- changes: the house and its money, the search for one, the second-hand
+-- hunt. A wall panel and the hub are not told: Plans is not theirs.
 -- ---------------------------------------------------------------
 create or replace function public.home_changed(hh uuid, since timestamptz)
 returns jsonb language plpgsql stable security invoker set search_path = public as $$
-declare t text; hit boolean; out text[] := '{}';
+declare t text; part text; hit boolean; out text[] := '{}'; plans text[] := '{}';
 begin
   if since is not null then
     foreach t in array array['home_people','consumables','home_prices','home_basket','home_orders','recipes','home_meals','home_chores','home_chore_logs',
@@ -599,8 +602,19 @@ begin
       execute format('select exists (select 1 from public.%I where household_id = $1 and updated_at > $2)', t) into hit using hh, since - interval '20 seconds';
       if hit then out := out || t; end if;
     end loop;
+    for part, t in select v.part, unnest(v.tables) from (values
+        ('house',  array['properties','rooms','work_items','work_notes','house_facts','assets','storage_locations','inventory_items','stock_targets','stock_acquisitions',
+                         'quotes','bills','pots','accounts','knowledge_links','document_sections','palettes','milestones','scheduled_events','building_stages','mp_finds']),
+        ('road',   array['ra_variables','ra_scenarios','ra_roads','ra_rules','ra_listings','ra_comparables','ra_evidence','ra_pipeline_steps','ra_auction_houses',
+                         'ra_auction_calendar','ra_auction_results','ra_playbook','ra_signals','decisions','contradictions','scheduled_events']),
+        ('market', array['mp_brief','mp_profiles','mp_finds','mp_searches','mp_grounds','mp_makers','mp_checks','mp_price_obs','mp_new_buys','mp_benchmarks','properties'])) v(part, tables)
+    loop
+      exit when not public.is_household_member(hh); continue when part = any (plans);
+      execute format('select exists (select 1 from public.%I where household_id = $1 and updated_at > $2)', t) into hit using hh, since - interval '20 seconds';
+      if hit then plans := plans || part; end if;
+    end loop;
   end if;
-  return jsonb_build_object('at', now(), 'tables', to_jsonb(out));
+  return jsonb_build_object('at', now(), 'tables', to_jsonb(out), 'plans', to_jsonb(plans));
 end $$;
 revoke execute on function public.home_changed(uuid, timestamptz) from public, anon;
 grant execute on function public.home_changed(uuid, timestamptz) to authenticated;

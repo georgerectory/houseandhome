@@ -49,3 +49,7 @@ test('a list that did not load is named, and is asked for again', async () => {
   const s = await phone(); const d = shared(MILK); let down = true; const read = d.api.read; d.api.read = async (t, id) => { if (down && t === 'basket') throw new Error('timeout'); return read(t, id); }; await s.openLive(d.api); assert.deepEqual(Object.keys(s.missing.value), ['basket']);
   down = false; await s.catchUp(); assert.deepEqual(s.missing.value, {}); assert.equal(s.rows('basket').length, 1);
 });
+test('a plan changed in conversation is named, and the lists are left alone', async () => {
+  const s = await phone(); const d = shared(MILK); let plans = []; let read = 0; const api = { ...d.api, read: async (t, id) => { read += 1; return d.api.read(t, id); }, changed: async (x) => ({ ...(await d.api.changed(x)), plans }) };
+  await s.openLive(api); assert.deepEqual(s.plansMoved.value, []); read = 0; plans = ['house']; assert.equal(await s.catchUp(), true); assert.deepEqual(s.plansMoved.value, ['house']); assert.equal(read, 0);
+});

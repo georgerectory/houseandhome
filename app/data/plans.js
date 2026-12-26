@@ -11,11 +11,12 @@
 // Example mode reads the invented sets in data/fixtures; live mode reads
 // Supabase. The shapes are the same, and a failed read is an error to
 // show, never an empty list.
-import { signal, useEffect } from '../vendor/ui.js';
+import { signal, effect, untracked, useEffect } from '../vendor/ui.js';
 import { ROAD_SHAPE, columns } from './road-shape.js';
 import { wantedRef, chooseProperty, scopeTo, ACTIVE_ONLY_VIEWS } from './property-choice.js';
 import * as prefs from './prefs.js';
 import { database, mode } from './session.js';
+import { plansMoved } from './store.js';
 
 const sets = { house: signal({ busy: false, data: null, error: null }), road: signal({ busy: false, data: null, error: null }), market: signal({ busy: false, data: null, error: null }) };
 const fixture = async (name) => { const r = await fetch(new URL(`../../data/fixtures/${name}.json`, import.meta.url)); if (!r.ok) throw new Error(`The example did not load (${r.status}).`); return r.json(); };
@@ -28,9 +29,18 @@ export async function loadPlans(which, { again = false } = {}) {
   const s = sets[which]; if (!again && (s.value.busy || s.value.data)) return s.value; s.value = { busy: true, data: s.value.data, error: null };
   try { s.value = { busy: false, data: await reading[which](), error: null }; } catch (e) { s.value = { busy: false, data: null, error: e.message }; } return s.value;
 }
+/** What was changed in conversation while a page is open is read again
+ *  behind it. If that fails, what is on the screen stays and the next
+ *  look, or the next visit, tries again. */
+const stale = new Set();
+async function again(which) {
+  const s = sets[which]; if (!s.value.data || s.value.busy) return; const was = s.value;
+  try { const data = await reading[which](); if (s.value === was) s.value = { busy: false, data, error: null }; stale.delete(which); } catch { stale.add(which); }
+}
+effect(() => { const moved = plansMoved.value; untracked(() => { for (const w of new Set([...moved, ...stale])) if (sets[w]) again(w); }); });
 /** Which house Plans is about. Remembered on this device. */
 export function chooseHouse(ref) { prefs.set('hh-property', ref); loadPlans('house', { again: true }); }
-export function usePlans(which) { const s = sets[which]; useEffect(() => { loadPlans(which); }, [which]); return s.value.busy || s.value.data || s.value.error ? s.value : { busy: true, data: null, error: null }; }
+export function usePlans(which) { const s = sets[which]; useEffect(() => { if (stale.has(which)) again(which); else loadPlans(which); }, [which]); return s.value.busy || s.value.data || s.value.error ? s.value : { busy: true, data: null, error: null }; }
 
 async function readHouse(sb) {
   // THE HOUSE. Exactly one property is active, committed or owned, and

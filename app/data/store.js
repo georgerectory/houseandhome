@@ -22,6 +22,8 @@ export const source = signal('example');
 /** Collections the database could not give us, by name, with why. */
 export const missing = signal({});
 export const pendingWrites = signal(0);
+/** Which parts of Plans the database says have moved, for plans.js. */
+export const plansMoved = signal([]);
 /** When these rows were last read, so a screen can say how old they are. */
 export const readAt = signal(null);
 let backend = null; let edits = {};
@@ -69,7 +71,7 @@ let looking = null;
  *  lists that changed are read, so it can be asked every minute. */
 export function catchUp() {
   if (!backend?.changed) return Promise.resolve(false);
-  looking ??= (async () => { try { const { at, tables } = await backend.changed(since); const names = Object.keys(TABLES).filter((t) => tables.includes(TABLES[t].table) || missing.value[t]); if (!names.length) readAt.value = now(); if (!names.length || await reread(names)) since = at; return names.length > 0; } catch { return false; } finally { looking = null; } })();
+  looking ??= (async () => { try { const { at, tables, plans = [] } = await backend.changed(since); if (plans.length) plansMoved.value = plans; const names = Object.keys(TABLES).filter((t) => tables.includes(TABLES[t].table) || missing.value[t]); if (!names.length) readAt.value = now(); if (!names.length || await reread(names)) since = at; return names.length + plans.length > 0; } catch { return false; } finally { looking = null; } })();
   return looking;
 }
 

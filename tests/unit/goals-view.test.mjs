@@ -1,8 +1,8 @@
 // Goals on the screen: a pasted list, a year on one scale, and no scolding.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readGoal, readList, yearOf, marks, sayGoal, running, keptOf, finished, groupOf, sayRead } from '../../app/modules/goals/help.js';
-import { progress } from '../../app/domain/goals.js';
+import { readGoal, readList, yearOf, marks, sayGoal, running, keptOf, finished, groupOf, sayRead, beginsOn } from '../../app/modules/goals/help.js';
+import { progress, wantsToday } from '../../app/domain/goals.js';
 
 const is = (line, want) => { const g = readGoal(line); for (const [k, v] of Object.entries(want)) assert.equal(g[k], v, `${line}: ${k}`); };
 test('a pasted line is read as the sort of goal it is', () => {
@@ -26,4 +26,15 @@ test('weeks kept are out of the weeks it has been going', () => {
 test('nothing said to anybody is a telling-off', () => {
   const g = { id: 'w', kind: 'weekly', target: 3, starts_on: '2026-11-01' }; assert.equal(sayGoal(g, progress(g, [], '2027-01-14'), []), '0 of 3 this week'); const a = { id: 'a', kind: 'avoid', target: 60, starts_on: '2027-01-14' }; assert.doesNotMatch(sayGoal(a, progress(a, [], '2027-01-14'), []), /fail|broke|lost|reset|missed/i);
   assert.ok(!finished(g, { done: true })); assert.ok(finished({ kind: 'once' }, { done: true })); assert.equal(groupOf({ kind: 'measure' }), 'reach'); assert.equal(sayRead(readGoal('Save \u00a32,000')), 'reach \u00a32,000');
+});
+test('a list written in December begins on 1 January, and asks nothing before', () => {
+  assert.equal(beginsOn('2026-12-28'), '2027-01-01'); assert.equal(beginsOn('2027-01-02'), '2027-01-02');
+  const w = { id: 'w', kind: 'weekly', target: 2, year: 2027, starts_on: '2027-01-01', status: 'active' }; const p = progress(w, [], '2026-12-28'); assert.ok(p.soon && !p.done); assert.equal(sayGoal(w, p, []), 'From 1 January'); assert.equal(wantsToday([w], [], '2026-12-28').length, 0); assert.equal(wantsToday([w], [], '2027-01-01').length, 1);
+  const a = { id: 'a', kind: 'avoid', target: 60, starts_on: '2027-01-01' }; assert.ok(progress(a, [], '2026-12-28').soon); assert.equal(progress(a, [], '2027-01-04').line, '3 clear days');
+  const y = yearOf([w], '2026-12-28'); assert.equal(y.from, '2027-01-01'); assert.equal(y.now, 0); assert.equal(progress({ id: 'o', kind: 'once', starts_on: '2027-01-01' }, [], '2026-12-28').line, 'To do');
+});
+test('a target with no starting figure starts from the first reading, up or down', () => {
+  is('Get down to 70 kg', { kind: 'measure', start_value: null, target: 70, unit: 'kg' }); is('Get to 40 lengths', { kind: 'measure', target: 40, unit: 'lengths' }); is('More walks', { kind: 'weekly', target: 1 }); is('More weekends away', { kind: 'count', target: 4 });
+  const g = { id: 'm', kind: 'measure', target: 70, start_value: null, unit: 'kg' }; const at = (...v) => progress(g, v.map((value, i) => ({ id: i, goal_id: 'm', on_date: `2027-01-0${i + 1}`, value })), '2027-01-09');
+  assert.equal(sayGoal(g, at(), []), 'Not measured yet, aiming for 70 kg'); assert.ok(!at().done); assert.ok(!at(80).done); assert.equal(at(80, 75).value, 0.5); assert.ok(at(80, 69).done); assert.ok(at(70).done);
 });

@@ -13,6 +13,7 @@ import { YearLine, Months, GoalSheet, Paste, oneMore, flip } from './parts.js';
 await styles(import.meta.url);
 /** What a tap does depends on what sort of thing it is. */
 function Act({ g, p, done, open }) {
+  if (p.soon) return null;
   if (g.kind === 'avoid') return html`<span class="goals-days" aria-hidden="true">${p.line.split(' ')[0]}</span>`;
   if (g.kind === 'weekly') return html`<${Tick} on=${p.doneToday} label=${`${g.title}, today`} onChange=${() => tickGoal(g)} />`;
   if (g.kind === 'once') return html`<${Tick} on=${p.done} label=${g.title} onChange=${() => flip(g)} />`;
@@ -20,7 +21,7 @@ function Act({ g, p, done, open }) {
 }
 function Line({ g, p, year, done }) {
   const open = () => go(link('goals', g.id).slice(1)); const on = done && logsOf(g, rows('goal_logs')).at(-1)?.on_date;
-  return html`<li class="goals-row" data-done=${done ? 'true' : null} data-bare=${g.kind === 'once' && !done ? 'true' : null}><span class="goals-row__act"><${Act} g=${g} p=${p} done=${done} open=${open} /></span><span class="goals-row__body"><button type="button" class="goals-row__title" onClick=${open}>${g.kind === 'avoid' && html`<span class="sr">${p.line}: </span>`}${g.title}</button><span class="row__sub">${done && on ? `Done ${say.date(on)}` : sayGoal(g, p, rows('goal_logs'))}${!g.owner ? '. Both of us' : ''}</span></span><span class="goals-row__year"><${YearLine} goal=${g} year=${year} /></span></li>`;
+  return html`<li class="goals-row" data-done=${done ? 'true' : null} data-bare=${g.kind === 'once' && !done ? 'true' : null}><span class="goals-row__act"><${Act} g=${g} p=${p} done=${done} open=${open} /></span><span class="goals-row__body"><button type="button" class="goals-row__title" onClick=${open}>${g.kind === 'avoid' && !p.soon && html`<span class="sr">${p.line}: </span>`}${g.title}</button><span class="row__sub">${done && on ? `Done ${say.date(on)}` : sayGoal(g, p, rows('goal_logs'))}${!g.owner ? '. Both of us' : ''}</span></span><span class="goals-row__year"><${YearLine} goal=${g} year=${year} /></span></li>`;
 }
 
 export default function Goals({ route }) {

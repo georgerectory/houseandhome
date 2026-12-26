@@ -19,7 +19,7 @@
 .costs b { font-weight: 620; }
 @media (min-width: 900px) {
   .hub { display: grid; grid-template: 'house needs' auto 'house day' 1fr / minmax(0, 1.35fr) minmax(19rem, 1fr); gap: 0 clamp(1.5rem, 3vw, 3rem); align-items: start; }
-  .hub__needs { grid-area: needs; } .hub__day { grid-area: day; }
+  .hub__needs { grid-area: needs; } .hub__needs:not(:empty) { margin-block-end: var(--s6); } .hub__day { grid-area: day; }
   .hub__house { grid-area: house; position: sticky; top: calc(var(--target) + var(--s4)); }
   .hub__house .draw { height: calc(100dvh - 21rem); min-height: 22rem; margin-inline: 0; }
   .hub__house .draw__turn { inset-inline-start: 0; }

@@ -17,6 +17,6 @@
     "fixtures": "node tools/build-fixtures.mjs && node tools/build-road-fixture.mjs && node tools/build-marketplace-fixture.mjs"
   },
   "devDependencies": {
-    "playwright": "1.49.1"
+    "playwright": "1.63.0"
   }
 }

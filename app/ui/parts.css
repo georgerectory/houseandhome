@@ -60,7 +60,7 @@
   padding: 0 var(--s4);
   border: 1px solid var(--rule-strong); border-radius: var(--radius);
   font-weight: 560; text-decoration: none; white-space: nowrap;
-  position: relative; overflow: hidden;
+  position: relative; overflow: hidden; flex-shrink: 0;
   transition: background var(--quick), transform var(--quick);
   -webkit-user-select: none; user-select: none;
 }

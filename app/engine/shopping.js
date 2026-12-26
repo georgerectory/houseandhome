@@ -14,11 +14,12 @@
 // carries whether it can be trusted, so the page cannot accidentally
 // present a drafted sum as a budget.
 
-const TRUSTED = new Set(['confirmed', 'actual']);
 
 /** The axes a shopping run is actually organised by. `field` is read off
  *  the item; `fallback` is the group an item with no value lands in -
  *  never dropped, because an uncategorised purchase is still money. */
+import { TRUSTED } from './format.js';
+
 export const TRIP_AXES = [
   { key: 'room', label: 'Room', field: 'room_name', fallback: 'No room set' },
   { key: 'theme', label: 'Intent', field: 'theme', fallback: 'Unclassified' },
@@ -146,11 +147,6 @@ export const readyToBuy = (items) =>
   items.filter((i) => funding(i).funded)
     .sort((a, b) => (targetCost(b) ?? 0) - (targetCost(a) ?? 0));
 
-/** The next run: the highest-priority items still to buy. Priority, not
- *  affordability - what to save toward, not what is already paid for. */
-export const nextUp = (items, n = 8) =>
-  [...items].sort((a, b) => (a.priority ?? 1e9) - (b.priority ?? 1e9)).slice(0, n);
-
 // --- Benchmark prices ------------------------------------------------
 
 export const STALE_DAYS = 180;
@@ -168,19 +164,4 @@ export function benchmarks(item, refs, now) {
       return { ...r, ageDays, stale: ageDays == null || ageDays > STALE_DAYS };
     })
     .sort((a, b) => (a.ageDays ?? 1e9) - (b.ageDays ?? 1e9));
-}
-
-/** Does the estimate sit inside what the benchmarks say it should? An
- *  estimate outside every reference is the single most useful thing this
- *  page can point at, because it is a number that is probably wrong. */
-export function estimateCheck(item, refs, now) {
-  const marks = benchmarks(item, refs, now).filter((r) => !r.stale);
-  const target = targetCost(item);
-  if (!marks.length || target == null) return null;
-  const low = Math.min(...marks.map((r) => r.price_low ?? r.price_typical ?? Infinity));
-  const high = Math.max(...marks.map((r) => r.price_high ?? r.price_typical ?? -Infinity));
-  if (!Number.isFinite(low) || !Number.isFinite(high)) return null;
-  if (target < low) return { verdict: 'under', low, high };
-  if (target > high) return { verdict: 'over', low, high };
-  return { verdict: 'within', low, high };
 }

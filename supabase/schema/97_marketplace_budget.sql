@@ -158,7 +158,7 @@ with sh as (
     round(sum(p.wanted_qty * coalesce(p.price_good, 0))
       filter (where p.purpose = 'aesthetic'), 2)                                as aesthetic_good,
     round(sum(p.wanted_qty * coalesce(p.price_good, 0))
-      filter (where coalesce(p.price_confidence, '') not in ('researched','confirmed','actual')), 2) as unconfirmed_good,
+      filter (where coalesce(p.price_confidence, '') not in ('researched','quoted','confirmed','actual')), 2) as unconfirmed_good,
     round(sum(p.wanted_qty * coalesce(p.price_good, 0))
       filter (where p.tier = 'day_one'), 2)                                     as day_one_good
   from public.mp_profiles p

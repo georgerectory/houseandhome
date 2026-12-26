@@ -12,9 +12,9 @@
 //   confidence  the portal's ladder, where only confirmed and actual
 //               are trusted
 
+import { TRUSTED } from '../format.js';
 import { keysUsedBy } from './registry.js';
 
-const TRUSTED = new Set(['confirmed', 'actual']);
 const SOFT = new Set(['ESTIMATE', 'CHECK']);
 
 const APPRAISAL_PROFIT = [

@@ -75,33 +75,6 @@ export const itemsOf = (details) =>
   parseDetails(details).filter((b) => b.kind === 'list').flatMap((b) => b.items);
 
 /**
- * The checklist sections for a tag, in the order they were authored.
- *
- * `sort_order` rather than priority: a checklist has a reading order
- * that has nothing to do with what the priority engine thinks is most
- * valuable. Walking a house top to bottom is not the same question as
- * what to spend money on first.
- */
-export function checklistFor(items, tag) {
-  return (items ?? [])
-    .filter((i) => (i.tags ?? []).includes(tag) && i.status !== 'dropped')
-    .sort((a, b) => (a.sort_order ?? 100) - (b.sort_order ?? 100)
-      || String(a.title).localeCompare(String(b.title)))
-    .map((i) => ({
-      id: i.id,
-      title: i.title,
-      summary: i.summary ?? '',
-      blocks: parseDetails(i.details),
-      count: itemsOf(i.details).length,
-      tags: i.tags ?? [],
-    }));
-}
-
-/** How many lines there are to tick, across the whole checklist. */
-export const totalItems = (sections) =>
-  (sections ?? []).reduce((n, s) => n + s.count, 0);
-
-/**
  * The tier a section belongs to, from its `tier:` tag.
  *
  * Tiers are how a checklist says which lines stop a purchase and which

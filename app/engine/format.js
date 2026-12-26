@@ -10,15 +10,6 @@ export function money(v, { pence = false } = {}) {
   return pence ? GBP2.format(Number(v)) : GBP.format(Number(v));
 }
 
-/** Sub-penny allocations are real and must not render as "£0.00". */
-export function preciseMoney(v) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return '—';
-  if (n === 0) return '£0.00';
-  if (n < 0.01) return `${(n * 100).toFixed(2)}p`;
-  return GBP2.format(n);
-}
-
 export function duration(min, max) {
   if (min == null && max == null) return '—';
   const fmt = (m) => (m < 60 ? `${m}m` : m % 60 === 0 ? `${m / 60}h` : `${Math.floor(m / 60)}h ${m % 60}m`);
@@ -42,11 +33,10 @@ export function pct(part, whole) {
  * allocation of real money. Everything else is a guess wearing a
  * decimal point.
  *
- * EXPORTED because it had four copies - here, in engine/shopping.js,
- * and twice inline in core/store.js - and four copies of the rule that
- * decides which money counts is three too many. One home.
+ * The one home of this rule in the app, as confidence_levels.is_trusted is
+ * in the database. A written quote counts: somebody is holding that price.
  */
-export const TRUSTED = new Set(['confirmed', 'actual']);
+export const TRUSTED = new Set(['quoted', 'confirmed', 'actual']);
 export const isTrusted = (c) => TRUSTED.has(c);
 
 const PROV_LABEL = {

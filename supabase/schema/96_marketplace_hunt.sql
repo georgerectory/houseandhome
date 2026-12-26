@@ -410,7 +410,7 @@ select
   round(sum(b.wanted_qty * b.price_new), 2)             as cost_if_new,
   round(sum(b.spent), 2)                                as spent,
   bool_and(b.wanted_qty = 0 or b.qty_outstanding = 0)   as nothing_outstanding,
-  bool_or(b.price_confidence not in ('researched','confirmed','actual')) as is_unconfirmed
+  bool_or(b.price_confidence not in ('researched','quoted','confirmed','actual')) as is_unconfirmed
 from public.mp_board b
 where b.work_item_id is not null and b.status not in ('dropped','idea')
 group by b.household_id, b.work_item_id;
@@ -699,7 +699,7 @@ select
   round(coalesce(sum(b.spent), 0), 2)                   as spent,
   round(coalesce(sum(b.budget_outstanding), 0), 2)      as outstanding_good,
   round(coalesce(sum(b.wanted_qty * b.price_good)
-        filter (where b.price_confidence not in ('researched','confirmed','actual')), 0), 2)
+        filter (where b.price_confidence not in ('researched','quoted','confirmed','actual')), 0), 2)
                                                         as unconfirmed_budget
 from public.mp_board b
 where b.status not in ('dropped','idea')

@@ -109,7 +109,7 @@ export function plotHtml(plot, b, envelope) {
   // to the LINE is what a planning drawing wants; the clear distance to
   // the HEDGE is what tells you whether the west side takes a path and
   // the bins. The handbook's own headline is the second one - "about 2m
-  // to the Pine Close hedge" - so a drawing that only showed 2.7 would
+  // to the Mill Close hedge" - so a drawing that only showed 2.7 would
   // not obviously be describing the same gap.
   const d0 = plot.hedge?.depthM ?? 0;
   const m = (v) => (d0 > 0

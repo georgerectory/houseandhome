@@ -22,6 +22,8 @@
 //   Parked    = status 'dropped', or horizon 'someday'
 //   Active    = the rest, from horizon to end_horizon
 
+import { titleCase } from './format.js';
+
 export const BANDS = [
   { key: 'previously', label: 'Previously done' },
   { key: 'recently', label: 'Recently done' },
@@ -33,24 +35,6 @@ export const BANDS = [
 export const ACTIVE_MAX = 4;
 export const PARKED = 5;
 export const RECENT_DAYS = 90;
-
-/** Levels are WHAT is on the board; layouts are how it is drawn. */
-export const LEVELS = [
-  { key: 'projects', label: 'Projects' },
-  { key: 'trades', label: 'Trades' },
-  { key: 'work', label: 'Work items' },
-  { key: 'backlog', label: 'Backlog' },
-];
-export const LAYOUTS = [
-  { key: 'timeline', label: 'Timeline' },
-  { key: 'cascade', label: 'Cascade' },
-];
-
-const PRESENTATION = {
-  current: 'Current focus', ongoing: 'Ongoing',
-  wind: 'Wrapping up', bridge: 'Next horizon', sequenced: '',
-};
-export const presentationLabel = (p) => PRESENTATION[p] || '';
 
 /** Tag each done item recent or historic. "now" is injected once here so
  *  every placement builder below stays deterministic and testable. */
@@ -81,10 +65,6 @@ export function colEnd(i) {
 export const isParked = (i) => colStart(i) === PARKED;
 export const isActive = (i) => { const s = colStart(i); return s >= 2 && s <= ACTIVE_MAX; };
 
-/** An item belongs to its START band, so collapsing a band drops
- *  everything that begins in it - a now-to-later span leaves with Now. */
-export const bandVisible = (i, hidden) => !hidden || !hidden[BANDS[colStart(i)].key];
-
 // --- Membership ------------------------------------------------------
 
 /** Only top-level, non-step rows are drawn as bars. A step is
@@ -108,8 +88,6 @@ export function stepsOf(parent, ctx) {
   return kids.filter((k) => k.level === 'step');
 }
 
-export const isDoneOrActive = (i) => i.status === 'done' || isActive(i);
-export const workList = (items) => items.filter(isDoneOrActive);
 
 /** A standalone quick job: no project above it, not a project itself, and
  *  of a maintenance-flavoured kind. The equivalent of the source
@@ -188,20 +166,6 @@ export function byOrder(a, b) {
 export const childOrder = (a, b) =>
   (colStart(a) - colStart(b)) || (colEnd(a) - colEnd(b)) || byOrder(a, b);
 
-/** Board order: start band, quick jobs last in the band, then span
- *  length so work finishing in this band sits above a run spilling into
- *  the next, then priority, projects winning ties, then theme so the
- *  parked stack reads grouped rather than scattered. */
-export function timelineOrder(a, b) {
-  return (a._s - b._s)
-    || (a._quick - b._quick)
-    || ((a._e - a._s) - (b._e - b._s))
-    || (a._pri - b._pri)
-    || ((a._project ? 0 : 1) - (b._project ? 0 : 1))
-    || (a._themeSo - b._themeSo)
-    || (a._so - b._so);
-}
-
 // --- Context ---------------------------------------------------------
 
 /** One pass over the dataset, so no builder below has to walk it again:
@@ -233,29 +197,8 @@ export const themeOf = (i, ctx) => ctx.themeByKey.get(i.theme) ?? null;
 export const themeLabel = (i, ctx) => themeOf(i, ctx)?.label ?? 'General';
 export const bandLabel = (i) => BANDS[colStart(i)].label;
 export const endBandLabel = (i) => BANDS[colEnd(i)].label;
-export const themeClass = (t) => (t ? ` rm-theme-${t.key}` : '');
 
-/** Coarse progress snapped to checkpoints. The raw number is never shown
- *  on the board - progress there is a quiet signal, not a metric. */
-const PROG_STOPS = [0, 25, 50, 75, 90, 100];
-const PROG_LABELS = {
-  0: 'Not started', 25: 'Started', 50: 'Halfway',
-  75: 'Well underway', 90: 'Nearly done', 100: 'Complete',
-};
-export function progressOf(item) {
-  const raw = item.status === 'done' ? 100
-    : Math.max(0, Math.min(100, parseInt(item.progress, 10) || 0));
-  let bucket = PROG_STOPS[0];
-  for (const s of PROG_STOPS) if (Math.abs(s - raw) < Math.abs(bucket - raw)) bucket = s;
-  return { pct: raw, bucket, label: PROG_LABELS[bucket] };
-}
-
-export function childStats(item, ctx) {
-  const kids = ctx.childrenByParent[item.id] ?? [];
-  return { total: kids.length, done: kids.filter((k) => k.status === 'done').length };
-}
-
-export const groupBy = (items, keyFn) => {
+const groupBy = (items, keyFn) => {
   const out = {};
   for (const i of items) {
     const k = keyFn(i) || 'none';
@@ -263,3 +206,28 @@ export const groupBy = (items, keyFn) => {
   }
   return out;
 };
+
+/** A trade owns an item; associated trades are deliberately NOT counted
+ *  here. The trade filter widens to associations because there the
+ *  question is "show me everything electrical touches"; a roll-up must
+ *  not, because an item counted under three trades makes the totals lie. */
+const tradeKey = (i) => i.trade || 'none';
+
+export function tradeGroups(live, ctx) {
+  const byTrade = groupBy(live, tradeKey);
+  const keys = Object.keys(byTrade).filter((k) => k !== 'none').sort();
+  if (byTrade.none) keys.push('none');
+  return keys.map((k) => {
+    const items = byTrade[k];
+    const byTheme = groupBy(items, (i) => (themeOf(i, ctx) ? i.theme : 'none'));
+    const themes = ctx.themeSorted.filter((t) => byTheme[t.key])
+      .map((t) => ({ theme: t, items: byTheme[t.key] }));
+    if (byTheme.none) themes.push({ theme: null, items: byTheme.none });
+    return {
+      key: k,
+      label: k === 'none' ? 'No trade set' : titleCase(k),
+      items,
+      themes,
+    };
+  });
+}

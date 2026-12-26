@@ -85,15 +85,6 @@ export function travelBand(brief, miles, minutes) {
   return hit ? hit.band : 'beyond';
 }
 
-const REFUSALS = {
-  grade_x: 'A must-pass check failed, or the maker is one to avoid. The only verdict is pass.',
-  wrong_for_house: 'A style fit of 1 or 2 is wrong for the house at any price. The only verdict is pass.',
-  no_profile: 'There is no profile, so no checks and no grade. Research a profile first.',
-  fit: 'Buying needs a style fit of 4 or 5. Watch it, or look again at the fit.',
-  unproven: 'A must-pass check is unseen. Buying unproven is allowed only at the steal price, close to home, '
-    + 'with every open check settled on the doorstep.',
-};
-
 /** The guard as a code, or null when the verdict is allowed. The same
  *  rule, in the same order, as mp_verdict_refusal(). */
 export function verdictRefusal(verdict, gradeLetter, fit, priceBand, travel, doorstep) {
@@ -108,12 +99,6 @@ export function verdictRefusal(verdict, gradeLetter, fit, priceBand, travel, doo
   if (gradeLetter === 'A' || gradeLetter === 'B') return null;
   if (priceBand === 'steal' && travel === 'A' && doorstep === true) return null;
   return 'unproven';
-}
-
-/** The guard, with the refusal in words the page can show. */
-export function verdictAllowed(verdict, gradeLetter, priceBand, travel, { fit = null, doorstep = false } = {}) {
-  const code = verdictRefusal(verdict, gradeLetter, fit, priceBand, travel, doorstep);
-  return { allowed: code == null, code, why: code ? REFUSALS[code] : null };
 }
 
 /** What a trip leaves after the car: the margin, never a yes or no.

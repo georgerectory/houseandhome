@@ -25,7 +25,7 @@
 -- money figure cannot change without a reason. A session sets it once
 -- per transaction:
 --
---   select set_config('house.change_why', 'Dorset 8yd skips from £420', true);
+--   select set_config('house.change_why', 'County 8yd skips from £420', true);
 --   select set_config('house.change_source', 'The Waste Group, Sep 2026', true);
 --
 -- property_id cascades, so a purged building's history goes with it.
@@ -638,7 +638,7 @@ begin
       message = format('%s cannot go from %s to %s', p_ref, v_p.status, p_status),
       hint = case when p_status = 'active' then 'Use make_active().'
                   when p_status = 'owned' then 'Use finalise_property().'
-                  else 'See the lifecycle in docs/RENOVATION-SYSTEM.md, S3.' end;
+                  else 'candidate, active, committed, owned, sold, archived: see the renovation skill.' end;
   end if;
 
   perform set_config('house.change_why', p_reason, true);

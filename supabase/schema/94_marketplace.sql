@@ -354,7 +354,7 @@ select
   round(coalesce(sum(b.spent), 0), 2)                   as spent,
   round(coalesce(sum(b.budget_outstanding), 0), 2)      as outstanding_good,
   round(coalesce(sum(b.wanted_qty * b.price_good)
-        filter (where b.price_confidence not in ('confirmed','actual')), 0), 2)
+        filter (where b.price_confidence not in ('quoted','confirmed','actual')), 0), 2)
                                                         as unconfirmed_budget
 from public.mp_board b
 where b.status not in ('dropped','idea')

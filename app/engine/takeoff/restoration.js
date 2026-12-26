@@ -4,6 +4,7 @@
 // built; this is what comes off the existing house and what goes back
 // on it.
 import { RATES, line, round } from './newbuild.js';
+import { roomFaces } from './rooms.js';
 
 // ------------------------------------------------------------------
 // STRIPPING BACK TO BRICK.
@@ -21,7 +22,6 @@ import { RATES, line, round } from './newbuild.js';
 
 const rectsOf = (r) => r.rects ?? [r.rect];
 const rectArea = (q) => (q[2] - q[0]) * (q[3] - q[1]);
-const rectPerimeter = (q) => 2 * ((q[2] - q[0]) + (q[3] - q[1]));
 
 /** Floor area of a set of rooms, in square metres. */
 export function floorAreaM2(stage, roomIds = null) {
@@ -39,6 +39,9 @@ export function floorAreaM2(stage, roomIds = null) {
  * strip-out the difference is well inside the wastage allowance, and
  * the error is in the safe direction.
  */
+export const internalFaceM2 = (stage) => roomFaces(stage).reduce((sum, r) => sum + r.wallM2, 0);
+
+/** Every ceiling in the house, which is every floor in it. */
 export function ceilingAreaM2(stage) {
   // Every room has a ceiling, and on a full strip every one of them
   // comes down. Lath and plaster overhead is the dirtiest half of the
@@ -67,12 +70,6 @@ export function beadM(stage, building) {
   }, 0);
 }
 
-export function internalFaceM2(stage) {
-  const height = Object.fromEntries(
-    (stage?.levels ?? []).map((l) => [l.id, l.ceilingHeight ?? 2.4]));
-  return (stage?.rooms ?? []).reduce((sum, r) => sum
-    + rectsOf(r).reduce((s, q) => s + rectPerimeter(q), 0) * (height[r.level] ?? 2.4), 0);
-}
 
 /**
  * Plaster to put the house back, after it has been taken to brick.

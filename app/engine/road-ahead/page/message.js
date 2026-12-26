@@ -52,7 +52,7 @@ export function judgementMessage(listing, maths) {
 export function assessMessage(pasted) {
   const text = String(pasted ?? '').trim();
   return [
-    'Please assess this listing for Road Ahead, following docs/road-ahead/ASSESS_PROPERTY.md.',
+    'Please assess this listing for Road Ahead, using the find-a-house skill.',
     'Search the register for it first; if it is new, give it the next L-code.',
     '',
     'The listing, as I pasted it:',
@@ -68,7 +68,7 @@ export function sitDownMessage() {
   return [
     'Let\'s sit down with Road Ahead and make it more accurate.',
     'Ground first: road_ahead_context, then road_ahead_agenda for my household.',
-    'Work the agenda in its order (docs/road-ahead/CALIBRATION.md): the dated actions, the open questions, '
+    'Work the agenda in its order (the sit-down skill): the dated actions, the open questions, '
       + 'where the model and my records disagree, the figures to confirm first, my judgements due a second look, '
       + 'my words not yet taken in, and what has moved.',
     'One question at a time, as choices I can click. Write each answer as I give it and read it back.',
@@ -87,7 +87,7 @@ export function rebaseMessage({ start, model, ledger, asOf, thisMonth }) {
     'Please re-base Road Ahead to my own records.',
     `The model starts in ${month(start)} with ${money(model)} in cash; my confirmed accounts say ${money(ledger)}`
       + `${asOf ? ` on ${asOf}` : ''}.`,
-    'Follow "Re-basing to today" in docs/road-ahead/CALIBRATION.md: '
+    'Follow "Re-basing to today" in the sit-down skill: '
       + `timeline.start to ${month(thisMonth)} and cash.start_cash to my confirmed balance, each with its reason and source.`,
     'Then re-run the roads and show me every figure that moves by £1k or more. Accept the new runs only when I say so.',
   ].join('\n');

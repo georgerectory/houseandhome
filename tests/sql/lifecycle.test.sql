@@ -17,7 +17,7 @@ insert into households (id, name) values
 
 insert into properties (id, household_id, name, status, address_line, region) values
   ('c1000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000001',
-   'Main House','active','1 Main Road, Town','Dorset');
+   'Main House','active','1 Main Road, Town','Northshire');
 
 insert into work_items (id, household_id, property_id, title, kind, cost_expected)
 values ('c2000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000001',
@@ -51,7 +51,7 @@ do $$
 declare v uuid; n int;
 begin
   v := new_property('c0000000-0000-0000-0000-000000000001', 'Test Cottage',
-                    '9 Test Lane, Elsewhere', 'AB1 2CD', 'Wiltshire Council', 'Wiltshire', 'P-TEST');
+                    '9 Test Lane, Elsewhere', 'AB1 2CD', 'Southshire Council', 'Southshire', 'P-TEST');
   if (select status from properties where id = v) <> 'candidate' then
     perform fail('lifecycle: new', 'a new property is not a candidate');
   end if;
@@ -187,7 +187,7 @@ begin
   insert into price_references (household_id, item_label, channel, price_typical, region,
                                 package_key, researched_during_property_id)
     values ('c0000000-0000-0000-0000-000000000001', 'Cob repair per m2', 'benchmark', 90,
-            'Wiltshire', 'cob_repair', v);
+            'Southshire', 'cob_repair', v);
   insert into stock_targets (household_id, property_id, name, category, spec, unit, quantity_needed)
     values ('c0000000-0000-0000-0000-000000000001', v, 'Reclaimed oak boards', 'timber',
             'Oak, 150mm wide, 22mm thick', 'm2', 20) returning id into s;

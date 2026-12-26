@@ -83,9 +83,6 @@ export function fmt0(x) {
 /** [y, m] as a single ordinal, so months compare with < and ===. */
 export const monthIndex = ([y, m]) => y * 12 + (m - 1);
 
-/** Negative, zero or positive, as the tuple comparison would be. */
-export const cmpMonth = (a, b) => monthIndex(a) - monthIndex(b);
-
 /** [y, m] plus k months (k may be negative). */
 export function addMonths([y, m], k) {
   const t = y * 12 + (m - 1) + k;

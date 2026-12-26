@@ -7,9 +7,9 @@
 //
 // Two implementations of one rule is exactly the duplication this
 // project avoids elsewhere, so it is held honest mechanically:
-// `npm run test:parity` (tools/parity-check.mjs) provisions a real
-// Postgres from supabase/schema/, runs both against the same inputs and
-// fails if a single micro-pound differs.
+// tools/parity-check.mjs provisions a real Postgres from
+// supabase/schema/, runs both against the same inputs and fails if a
+// single micro-pound differs.
 //
 // The rule:
 //   * every open, fundable, costed item gets a share of every deposit
@@ -18,8 +18,11 @@
 //   * an equal floor share is distributed across all items, which is
 //     what guarantees nothing ever reaches zero - a pure geometric tail
 //     underflows to nothing once the list gets long
+//   * nothing is given more than it still needs: what a cheap thing at
+//     the top cannot use goes to the rest, by the same weights
 //   * shares sum to the deposit EXACTLY, settled in integer
-//     micro-pounds by largest remainder
+//     micro-pounds by largest remainder. Only when everything on the
+//     list is paid for is any of it left over
 
 export const DEFAULTS = Object.freeze({ decay: 0.85, floorShare: 0.10 });
 
@@ -55,22 +58,27 @@ export function allocate(items, amount, opts = {}) {
   const n = items.length;
   if (!n || !(amount > 0)) return [];
 
-  const totalMicro = Math.round(amount * MICRO);
+  let left = Math.round(amount * MICRO);
+  const rows = items.map((item, i) => ({
+    item, rank: i + 1, weight: weightForRank(i + 1, n, decay, floorShare), base: 0,
+    need: item.targetCost == null ? Infinity : Math.max(0, Math.round((item.targetCost - (item.allocatedBalance ?? 0)) * MICRO)),
+  }));
 
-  const rows = items.map((item, i) => {
-    const rank = i + 1;
-    const weight = weightForRank(rank, n, decay, floorShare);
-    const exact = weight * totalMicro;
-    const base = Math.floor(exact);
-    return { item, rank, weight, base, frac: exact - base };
-  });
+  // Whoever would be given more than they need gets what they need and
+  // leaves the queue. That raises everybody else's share, so look again.
+  let open = rows.filter((r) => r.need > 0);
+  for (;;) {
+    const all = open.reduce((s, r) => s + r.weight, 0);
+    for (const r of open) r.exact = (left * r.weight) / all;
+    const full = open.filter((r) => r.need <= r.exact); if (!full.length) break;
+    for (const r of full) { r.base = r.need; left -= r.need; }
+    open = open.filter((r) => !full.includes(r));
+  }
 
   // Largest-remainder settlement. Without it the floors lose up to n
   // micro-pounds and the ledger stops reconciling to the deposit.
-  const assigned = rows.reduce((s, r) => s + r.base, 0);
-  let leftover = totalMicro - assigned;
-  const byFrac = [...rows].sort((a, b) => (b.frac - a.frac) || (a.rank - b.rank));
-  for (let i = 0; i < byFrac.length && leftover > 0; i++, leftover--) byFrac[i].base += 1;
+  for (const r of open) { r.base = Math.floor(r.exact); r.frac = r.exact - r.base; left -= r.base; }
+  for (const r of [...open].sort((a, b) => (b.frac - a.frac) || (a.rank - b.rank))) { if (left <= 0) break; r.base += 1; left -= 1; }
 
   return rows.map((r) => {
     const amt = r.base / MICRO;

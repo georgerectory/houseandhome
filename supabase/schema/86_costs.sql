@@ -52,10 +52,10 @@ select household_id,
        sum(cost_expected)                           as cost_base,
        sum(cost_worst)                              as cost_high,
        coalesce(sum(cost_expected) filter (
-         where coalesce(cost_confidence, 'drafted') not in ('confirmed', 'actual')), 0)
+         where coalesce(cost_confidence, 'drafted') not in ('quoted','confirmed','actual')), 0)
                                                     as cost_base_unconfirmed,
        round(coalesce(sum(cost_expected) filter (
-         where coalesce(cost_confidence, 'drafted') not in ('confirmed', 'actual')), 0)
+         where coalesce(cost_confidence, 'drafted') not in ('quoted','confirmed','actual')), 0)
          / nullif(sum(cost_expected), 0), 3)        as unconfirmed_share
   from d
  group by household_id, property_id, dim, key;

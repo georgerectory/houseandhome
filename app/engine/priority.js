@@ -78,15 +78,3 @@ export function rank(items) {
     .sort((a, b) => (b.score - a.score) || String(a.id).localeCompare(String(b.id)))
     .map((i, idx) => ({ ...i, priority: i.priority_override ?? (idx + 1) }));
 }
-
-/** Turn an explain payload into one plain sentence. */
-export function explainInWords(explain = {}) {
-  if (!explain.base) return 'Not yet scored.';
-  const parts = [
-    `room ${explain.room_weight}/5 x theme ${explain.theme_weight}/5 x benefit ${explain.benefit_weight}/5 = ${explain.base}`,
-  ];
-  if (explain.unblocks) parts.push(`+${explain.unblocks_bonus} for unblocking ${explain.unblocks} item(s)`);
-  if (explain.decay_pressure) parts.push(`+${explain.decay_pressure} for age (preservation work)`);
-  if (explain.blocked_by) parts.push(`${explain.blocked_penalty} because ${explain.blocked_by} item(s) block it`);
-  return parts.join(', ');
-}

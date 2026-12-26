@@ -25,6 +25,3 @@ export function ticks(lo, hi, count = 4) {
 /** '£418k', the kit's way of saying a big round figure. */
 export const kilo = (v) => (v == null || !Number.isFinite(v) ? '—'
   : `${v < 0 ? '-' : ''}£${Math.round(Math.abs(v) / 1000).toLocaleString('en-GB')}k`);
-
-/** Each road's colour in the series, by its order: 1 to 5, then round again. */
-export const seriesOf = (roads) => new Map(roads.map((r, i) => [r.code, (i % 5) + 1]));

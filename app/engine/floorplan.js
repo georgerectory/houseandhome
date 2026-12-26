@@ -73,23 +73,6 @@ export function gridRef(x, y, building) {
   return `${columnName(c.col)}${c.row + 1}`;
 }
 
-/** The metric bounds of a reference, for drawing or for hit-testing.
- *  The inverse of gridRef, so the two can be tested against each other. */
-export function refBounds(ref, building) {
-  const m = /^([A-Z]+)(\d+)$/i.exec(String(ref ?? '').trim());
-  if (!m) return null;
-  const col = columnIndex(m[1]);
-  const row = parseInt(m[2], 10) - 1;
-  if (col < 0 || row < 0) return null;
-  const g = gridOf(building);
-  return {
-    x1: g.originX + col * g.cell,
-    y1: g.originY + row * g.cell,
-    x2: g.originX + (col + 1) * g.cell,
-    y2: g.originY + (row + 1) * g.cell,
-  };
-}
-
 // --- The building ----------------------------------------------------
 
 export const levels = (building) => building?.levels ?? [];
@@ -143,33 +126,6 @@ export function wallThickness(wall, building) {
 export function openingsOn(building, levelId) {
   const ids = new Set(wallsOn(building, levelId).map((w) => w.id));
   return (building?.openings ?? []).filter((o) => ids.has(o.wall));
-}
-
-/** An opening is positioned ALONG its wall by the distance to its
- *  CENTRE, not to its near edge - so a 0.74m door recorded at 4.85 runs
- *  4.48 to 5.22. Getting this backwards shifts every window and door by
- *  half its own width, which looks almost right and is not.
- *
- *  Returns null for an orphan rather than drawing it at the origin. */
-export function openingSegment(opening, building) {
-  const wall = (building?.walls ?? []).find((w) => w.id === opening?.wall);
-  if (!wall) return null;
-  const [ax, ay] = wall.a;
-  const [bx, by] = wall.b;
-  const len = Math.hypot(bx - ax, by - ay);
-  if (!len) return null;
-  const ux = (bx - ax) / len;
-  const uy = (by - ay) / len;
-  const width = opening.width ?? 0;
-  const start = Math.max(0, Math.min(len, (opening.at ?? 0) - width / 2));
-  const end = Math.max(start, Math.min(len, (opening.at ?? 0) + width / 2));
-  return {
-    id: opening.id,
-    type: opening.type,
-    a: [ax + ux * start, ay + uy * start],
-    b: [ax + ux * end, ay + uy * end],
-    wall,
-  };
 }
 
 /** The extent of one level, padded, so a renderer can size a viewBox
@@ -369,14 +325,6 @@ export function spreadInferred(placements) {
     });
   }
   return out;
-}
-
-/** Template rooms with no footprint in this building. Surfaced rather
- *  than hidden: an item in a room the plan does not have is not an
- *  error, and pretending otherwise would put it in the wrong square. */
-export function roomsNotOnPlan(roomKeys, building) {
-  const known = new Set((building?.rooms ?? []).map((r) => r.roomKey).filter(Boolean));
-  return (roomKeys ?? []).filter((k) => !known.has(k));
 }
 
 // --- Grid axis -------------------------------------------------------

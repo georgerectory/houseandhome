@@ -18,10 +18,10 @@ import { escape } from '../format.js';
 const n = (v) => (Object.is(Number(v), -0) ? '0' : Number(v).toFixed(3).replace(/\.?0+$/, '')) || '0';
 
 export const SIDES = [
-  { id: 'south', label: 'Front, from Ameysford Road' },
+  { id: 'south', label: 'Front, from Larch Lane' },
   { id: 'north', label: 'Back, from the garden' },
-  { id: 'west', label: 'West side, towards Pine Close' },
-  { id: 'east', label: 'East side, towards No. 46' },
+  { id: 'west', label: 'West side, towards Mill Close' },
+  { id: 'east', label: 'East side, towards the neighbour' },
 ];
 
 /**

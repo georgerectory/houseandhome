@@ -48,14 +48,3 @@ export function upcoming(rows, { withinDays = null } = {}) {
   }).sort((a, b) => a.days_until - b.days_until);
 }
 
-/** A count of days as somebody would say it. */
-export function whenLabel(days) {
-  if (days == null) return 'no date';
-  if (days < 0) return 'passed';
-  if (days === 0) return 'today';
-  if (days === 1) return 'tomorrow';
-  if (days < 14) return `in ${days} days`;
-  if (days < 60) return `in ${Math.round(days / 7)} weeks`;
-  if (days < 730) return `in ${Math.round(days / 30)} months`;
-  return `in ${(days / 365).toFixed(1)} years`;
-}

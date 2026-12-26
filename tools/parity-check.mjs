@@ -92,7 +92,10 @@ const CASES = [
   { name: 'awkward amount', n: 17, amount: 333.33 },
   { name: 'single item takes everything', n: 1, amount: 75 },
   { name: 'tiny deposit across many items', n: 60, amount: 5 },
+  { name: 'cheap things at the top fill, and the rest is shared on', n: 30, amount: 500, cost: (g) => (g <= 4 ? 5 + g * 3.33 : 400) },
+  { name: 'everything paid for, with some left over', n: 6, amount: 500, cost: (g) => g * 11.5 },
 ];
+const price = (c, g) => (c.cost ? Math.round(c.cost(g) * 100) / 100 : 1000);
 
 let failures = 0;
 
@@ -108,8 +111,7 @@ for (const c of CASES) {
         delete from work_items where household_id='11111111-1111-1111-1111-111111111111';
         commit;`);
   psql(`insert into work_items (household_id, title, kind, cost_expected, cost_confidence, priority)
-        select '11111111-1111-1111-1111-111111111111', 'P'||g, 'renovation', 1000, 'confirmed', g
-          from generate_series(1,${c.n}) g;`);
+        values ${Array.from({ length: c.n }, (_, i) => `('11111111-1111-1111-1111-111111111111', 'P${i + 1}', 'renovation', ${price(c, i + 1)}, 'confirmed', ${i + 1})`).join(', ')};`);
 
   const raw = psql(`select work_item_id, rank, amount from allocation_preview('11111111-1111-1111-1111-111111111111', ${c.amount}) order by rank;`);
   const sqlRows = raw ? raw.split('\n').map((l) => {
@@ -119,7 +121,7 @@ for (const c of CASES) {
 
   const order = psql(`select id from work_items where household_id='11111111-1111-1111-1111-111111111111' and funding_stream = 'pot' and status not in ('done','dropped') order by priority, id;`);
   const ids = order ? order.split('\n') : [];
-  const jsRows = allocate(ids.map((id) => ({ id, targetCost: 1000, allocatedBalance: 0 })), c.amount);
+  const jsRows = allocate(ids.map((id, i) => ({ id, targetCost: price(c, i + 1), allocatedBalance: 0 })), c.amount);
 
   const sqlTotal = sqlRows.reduce((s, r) => s + r.amount, 0);
   const jsTotal = jsRows.reduce((s, r) => s + r.amount, 0);
@@ -138,7 +140,7 @@ for (const c of CASES) {
     }
   }
 
-  const exact = Math.abs(sqlTotal - c.amount) < 1e-9 && Math.abs(jsTotal - c.amount) < 1e-9;
+  const due = Math.min(c.amount, ids.reduce((s, _, i) => s + price(c, i + 1), 0)); const exact = Math.abs(sqlTotal - due) < 1e-9 && Math.abs(jsTotal - due) < 1e-9 && jsRows.every((r) => r.amount <= r.targetCost);
   const noZero = sqlRows.every((r) => r.amount > 0) && jsRows.every((r) => r.amount > 0);
 
   if (diffs === 0 && exact && noZero) {

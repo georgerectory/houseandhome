@@ -8,6 +8,8 @@
 // One column list feeds both formats, so CSV and JSON can never drift
 // into describing different things.
 
+import { themeLabel, bandLabel, endBandLabel, barKids, stepsOf, colStart, colEnd } from './roadmap-model.js';
+
 const COLUMNS = [
   ['priority', 'Priority'], ['title', 'Title'], ['kind', 'Kind'],
   ['room_name', 'Room'], ['trade', 'Trade'], ['theme', 'Intent'],
@@ -39,4 +41,47 @@ export function toJSON(items) {
   return JSON.stringify(
     items.map((i) => Object.fromEntries(COLUMNS.map(([f]) => [f, i[f] ?? null]))),
     null, 2);
+}
+
+/** The same item as data, for handing to a person or another tool. Blank
+ *  fields are dropped so the file stays readable. */
+export function itemExport(item, ctx) {
+  const out = {
+    title: item.title,
+    summary: item.summary,
+    details: item.details,
+    kind: item.kind,
+    level: item.level,
+    room: item.room_name,
+    trade: item.trade,
+    also_touches: (item.associated_trades ?? []).length ? item.associated_trades : null,
+    intent: themeLabel(item, ctx),
+    status: item.status,
+    board_placement: colEnd(item) > colStart(item)
+      ? `${bandLabel(item)} through ${endBandLabel(item)}` : bandLabel(item),
+    priority: item.priority,
+    priority_score: item.priority_score,
+    priority_explain: item.priority_explain,
+    benefit_type: item.benefit_type,
+    house_benefit: item.house_benefit,
+    benefit_status: item.benefit_status,
+    cost_best: item.cost_best,
+    cost_expected: item.cost_expected,
+    cost_worst: item.cost_worst,
+    cost_confidence: item.cost_confidence,
+    allocated_balance: item.allocated_balance,
+    duration_min_minutes: item.duration_min_minutes,
+    duration_max_minutes: item.duration_max_minutes,
+    tools_required: (item.tools_required ?? []).length ? item.tools_required : null,
+    setting: item.setting,
+    physical_demand: item.physical_demand,
+    posture: (item.posture ?? []).length ? item.posture : null,
+    weather_needs: (item.weather_needs ?? []).length ? item.weather_needs : null,
+    season_window: (item.season_window ?? []).length ? item.season_window : null,
+    resolution: item.resolution,
+    jobs: barKids(item, ctx).map((k) => ({ title: k.title, status: k.status })),
+    steps: stepsOf(item, ctx).map((k) => ({ title: k.title, status: k.status })),
+  };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) =>
+    v != null && v !== '' && !(Array.isArray(v) && !v.length)));
 }

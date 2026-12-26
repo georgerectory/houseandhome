@@ -144,29 +144,6 @@ export function sinceAccepted(runs, live, scenarioKey) {
   });
 }
 
-/** A list as a sentence says it: 'A, B and C'. */
-export const andList = (items) => (items.length < 2 ? items.join('')
-  : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
-
-/**
- * The answers an input moves, in words, ready to stand before 'by up to
- * £Xk': 'the forever budget of GE and H1', or with several kinds of
- * answer 'the forever budget of GE and H1, and the walk-away of L03,'.
- * @param {string[]} moves outputs as the sensitivity snapshot names them, 'H1 forever budget'
- */
-export function movesText(moves) {
-  const by = new Map();
-  for (const m of moves ?? []) {
-    const [who, ...rest] = String(m).split(' ');
-    const what = rest.join(' ') || who;
-    if (!by.has(what)) by.set(what, []);
-    by.get(what).push(who);
-  }
-  const phrases = [...by].map(([what, who]) =>
-    `the ${what} of ${andList(who.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })))}`);
-  return phrases.length > 1 ? `${phrases.slice(0, -1).join(', ')}, and ${phrases[phrases.length - 1]},` : phrases.join('');
-}
-
 /** A judgement's figure in words. */
 export function judgementText(j) {
   const n = Number(j.value);

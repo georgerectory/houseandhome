@@ -22,7 +22,7 @@
 --   * A variable never changes silently: change_log records old, new,
 --     why and source, and refuses a change without a reason.
 --   * The owner's judgement sits BESIDE the maths, never over it
---     (docs/road-ahead/CALIBRATION.md).
+--     (the sit-down skill).
 -- ------------------------------------------------------------------
 
 -- ---------------------------------------------------------------

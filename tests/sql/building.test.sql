@@ -22,11 +22,11 @@ insert into household_members (household_id, user_id) values
 
 insert into building_stages (id, household_id, building_key, stage_key, name, status, sequence)
 values ('11111111-0000-0000-0000-000000000001','cccccccc-0000-0000-0000-000000000001',
-        '48-ameysford-road','as-bought','Day one - as bought','existing',10);
+        'larch-house','as-bought','Day one - as bought','existing',10);
 
 insert into building_stages (id, household_id, building_key, stage_key, name, status, sequence, derived_from_id)
 values ('11111111-0000-0000-0000-000000000002','cccccccc-0000-0000-0000-000000000001',
-        '48-ameysford-road','post-extension','After the extension','planned',20,
+        'larch-house','post-extension','After the extension','planned',20,
         '11111111-0000-0000-0000-000000000001');
 
 insert into building_changes
@@ -52,7 +52,7 @@ do $$
 begin
   begin
     insert into building_stages (household_id, building_key, stage_key, name)
-    values ('cccccccc-0000-0000-0000-000000000001','48-ameysford-road','as-bought','Again');
+    values ('cccccccc-0000-0000-0000-000000000001','larch-house','as-bought','Again');
     perform fail('building_stages uniqueness','the same stage key was accepted twice');
   exception when unique_violation then
     perform pass('building: one row per stage key per building');
@@ -63,7 +63,7 @@ do $$
 begin
   begin
     insert into building_stages (household_id, building_key, stage_key, name, status)
-    values ('cccccccc-0000-0000-0000-000000000001','48-ameysford-road','loft','Loft','imagined');
+    values ('cccccccc-0000-0000-0000-000000000001','larch-house','loft','Loft','imagined');
     perform fail('building_stages status','an unknown status was accepted');
   exception when check_violation then
     perform pass('building: a stage is existing, planned or built and nothing else');

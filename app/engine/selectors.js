@@ -7,8 +7,9 @@
 // be tested from disk.
 //
 // The rule they all serve: only TRUSTED confidence may reach a total, a
-// projection or an allocation. See docs/DECISIONS.md.
+// projection or an allocation. See the renovation skill.
 
+import { TRUSTED } from './format.js';
 export const openItems = (d) => d.items.filter((i) => !['done', 'dropped'].includes(i.status));
 
 export const fundable = (d) =>
@@ -21,21 +22,6 @@ export const fundable = (d) =>
       targetCost: i.cost_expected ?? i.cost_best,
       allocatedBalance: i.allocated_balance ?? 0,
     }));
-
-export const byHorizon = (d, h) =>
-  openItems(d).filter((i) => i.horizon === h).sort((a, b) => a.priority - b.priority);
-
-export const totalOutstanding = (d) =>
-  fundable(d).reduce((s, i) => s + Math.max(0, (i.targetCost ?? 0) - i.allocatedBalance), 0);
-
-/** How much of what is on screen has actually been checked by a human.
- *  Surfaced prominently rather than buried, because early on the honest
- *  answer is "none of it". */
-export function confidenceSummary(d) {
-  const rows = openItems(d);
-  const trusted = rows.filter((i) => ['confirmed', 'actual'].includes(i.cost_confidence)).length;
-  return { total: rows.length, trusted, unconfirmed: rows.length - trusted };
-}
 
 /**
  * What is actually held, netted.
@@ -50,7 +36,7 @@ export function confidenceSummary(d) {
  */
 export function houseFunds(d) {
   const rows = (d.accounts ?? []).filter((a) => a.is_active !== false);
-  const trusted = rows.filter((a) => ['confirmed', 'actual'].includes(a.confidence));
+  const trusted = rows.filter((a) => TRUSTED.has(a.confidence));
   const sum = (list, f) => list.reduce((s, a) => s + f(a), 0);
   const assets = trusted.filter((a) => !a.is_liability);
   const debts = trusted.filter((a) => a.is_liability);
@@ -71,6 +57,6 @@ export function houseFunds(d) {
     undrawnFacilities: sum(trusted, undrawn),
     availableToDraw: net + sum(trusted, undrawn),
     accounts: rows,
-    unconfirmed: rows.filter((a) => !['confirmed', 'actual'].includes(a.confidence)),
+    unconfirmed: rows.filter((a) => !TRUSTED.has(a.confidence)),
   };
 }

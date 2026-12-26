@@ -68,6 +68,12 @@ create table if not exists public.properties (
   unique (household_id, ref)
 );
 
+-- Where it is on a map: the listing's own pin, never a surveyed point.
+-- Here and not in the drawing, because the drawings are public.
+alter table public.properties
+  add column if not exists map_lat numeric check (map_lat between -90 and 90),
+  add column if not exists map_lon numeric check (map_lon between -180 and 180);
+
 -- "The house" is exactly one property, or none. Active, committed and
 -- owned are three names for that one slot at different moments, so one
 -- index covers all three: two of them at once would be two houses.

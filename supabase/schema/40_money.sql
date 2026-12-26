@@ -111,7 +111,7 @@ begin
          fully_funded_at = case
            when fully_funded_at is null
                 and cost_expected is not null
-                and cost_confidence in ('confirmed','actual')
+                and cost_confidence in ('quoted','confirmed','actual')
                 and allocated_balance + new.amount >= cost_expected
            then now() else fully_funded_at end
    where id = new.work_item_id;

@@ -43,8 +43,6 @@ export function composeBuilding(building, stage, variant) {
     // The plot belongs to the SITE, so it is the same in every stage and
     // every variant: an extension changes the house, not the boundary.
     plot: building.plot ?? null,
-    // Where the site is on a map, with its source. The site's, like the plot.
-    location: building.location ?? null,
 
     stage: {
       id: stage.id, name: stage.name, status: stage.status, sequence: stage.sequence,
@@ -254,23 +252,5 @@ export function stageDiff(from, to) {
       + wallsShortened.reduce((s, d) => s + Math.max(0, d.wasM - d.isM), 0)),
     newRoofAreaM2: round(roofsAdded.reduce((s, r) => s + roofArea(r), 0)),
     roomsCreated: roomsAdded.length,
-  };
-}
-
-/** What changed between two arrangements of the same shell. A fork is a
- *  copy, so this is how "and then do these things to it" gets written
- *  down as something checkable rather than remembered. */
-export function variantDiff(from, to) {
-  if (!from || !to) return null;
-  const a = new Map((from.furniture ?? []).map((f) => [f.id, f]));
-  const b = new Map((to.furniture ?? []).map((f) => [f.id, f]));
-  const same = (p, q) => p.rect.every((v, i) => Math.abs(v - q.rect[i]) < 0.005)
-    && (p.rotationDeg ?? 0) === (q.rotationDeg ?? 0);
-  return {
-    added: [...b.values()].filter((f) => !a.has(f.id)),
-    removed: [...a.values()].filter((f) => !b.has(f.id)),
-    moved: [...b.values()].filter((f) => a.has(f.id) && !same(a.get(f.id), f))
-      .map((f) => ({ item: f, from: a.get(f.id).rect, to: f.rect })),
-    unchanged: [...b.values()].filter((f) => a.has(f.id) && same(a.get(f.id), f)).length,
   };
 }

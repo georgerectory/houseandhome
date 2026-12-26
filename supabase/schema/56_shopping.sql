@@ -181,7 +181,7 @@ select
   -- total made of drafted estimates is a projection, and it has to say
   -- so on its own face.
   round(coalesce(sum(s.cost_in_scope)
-        filter (where s.cost_confidence not in ('confirmed','actual')), 0), 2)
+        filter (where s.cost_confidence not in ('quoted','confirmed','actual')), 0), 2)
                                                                           as unconfirmed_cost
 from public.shopping_list s
 group by s.household_id, coalesce(s.phase, 'unplaced');

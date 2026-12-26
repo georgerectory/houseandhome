@@ -34,7 +34,7 @@ export function buildRoof(roof, palette) {
   // A hip pulls the ridge in by the same run at its end; a gable does
   // not pull it in at all. `hipEnds` names which ends are hipped ('start'
   // is x1/y1, 'end' is x2/y2); without it a hipped roof is hipped at both
-  // ends, which is what every roof before Forest View assumed.
+  // ends, which is what every roof before Heather House assumed.
   const hipped = roof.kind === 'hipped';
   const hipAt = (end) => hipped && (!roof.hipEnds || roof.hipEnds.includes(end));
   const inset1 = hipAt('start') ? across / 2 : 0;

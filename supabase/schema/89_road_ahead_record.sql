@@ -3,7 +3,7 @@
 --
 -- The decisions in force and the ones they replaced, the owner's words
 -- and what reflects them, every logged change, the questions still open,
--- and what a sit-down should cover (docs/road-ahead/CALIBRATION.md).
+-- and what a sit-down should cover (the sit-down skill).
 --
 -- Each is ONE view, read alike by road_ahead_agenda() - a session
 -- through the connector - and by road.html's Calibration, Decisions and
@@ -148,7 +148,7 @@ where r.latest = 1;
 
 -- ---------------------------------------------------------------
 -- road_ahead_agenda: what a sit-down should cover, in order
--- (docs/road-ahead/CALIBRATION.md). Every part but the dates is one of
+-- (the sit-down skill). Every part but the dates is one of
 -- the views above, so the page's Calibration section shows the same.
 -- ---------------------------------------------------------------
 create or replace function public.road_ahead_agenda(p_household uuid)

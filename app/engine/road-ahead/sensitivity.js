@@ -15,12 +15,12 @@
 // function P -> number - a road's forever budget, a listing's walk-away,
 // the lowest cash on a road - so the same agenda works for all of them.
 
+import { TRUSTED } from '../format.js';
 import { simulate } from './simulate.js';
 import { withHelp, withWorksFactor } from './roads.js';
 import { appraise } from './appraise.js';
 import { appraisalSettings, buildParams, helpSettings } from './params.js';
 
-const TRUSTED = new Set(['confirmed', 'actual']);
 
 /**
  * Swing each input across its range and measure the output.
@@ -129,9 +129,6 @@ const asRun = (road, near, P, scenario) => {
 
 /** A road's forever budget in today's money, as an output for sensitivity(). */
 export const foreverBudget = (road, near, scenario = {}) => (P) => asRun(road, near, P, scenario).forever_today ?? null;
-
-/** The lowest the cash goes on a road, as an output for sensitivity(). */
-export const lowestCash = (road, near, scenario = {}) => (P) => asRun(road, near, P, scenario).min_cash;
 
 /** A listing's walk-away price (optimistic), as an output for sensitivity(). */
 export const walkAwayOf = (listing) => (P) => appraise(appraisalSettings(P), listing).walk_away_opt;

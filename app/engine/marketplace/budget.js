@@ -9,7 +9,7 @@ const round = (n, dp) => {
   return Math.round((n + Number.EPSILON) * f) / f;
 };
 const num = (v) => (v == null || v === '' ? null : Number(v));
-const TRUSTED = new Set(['researched', 'confirmed', 'actual']);
+const TRUSTED = new Set(['researched', 'quoted', 'confirmed', 'actual']);
 
 /**
  * The whole plan in one object. `profiles` are mp_profiles rows (only
@@ -84,15 +84,3 @@ export function versusBenchmarks(position, benchmarks) {
   }).sort((a, b) => a.sort_order - b.sort_order || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
 
-/** One line on where the plan sits, for the page. Never "you can afford
- *  this": the comparison is of what is spent, not of what is in the bank. */
-export function budgetVerdict(rows) {
-  const comparable = (rows ?? []).filter((r) => r.ratio != null);
-  if (!comparable.length) return null;
-  const below = comparable.filter((r) => r.position === 'below').length;
-  const above = comparable.filter((r) => r.position === 'above').length;
-  if (above === 0 && below === comparable.length) return 'below';
-  if (above === 0) return 'within';
-  if (below === 0 && above === comparable.length) return 'above';
-  return 'mixed';
-}

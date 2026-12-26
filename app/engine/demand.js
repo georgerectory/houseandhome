@@ -25,6 +25,8 @@
  * A `someday` job is a real intention and keeps its links. It just does
  * not put a jackhammer on this month's list.
  */
+import { TRUSTED } from './format.js';
+
 export const isLive = (status, horizon) =>
   status === 'ready' || status === 'in_progress'
   || (status === 'planned' && (horizon === 'now' || horizon === 'next'));
@@ -105,7 +107,6 @@ export function shoppingList(items, links) {
     });
 }
 
-const TRUSTED_COST = new Set(['confirmed', 'actual']);
 const r2 = (n) => Math.round(n * 100) / 100;
 
 /**
@@ -134,7 +135,7 @@ export function shoppingTotals(rows) {
     if (s.is_hire) t.hire_cost += c; else t.buy_cost += c;
     t.total_in_scope += c;
     if (s.demand_state === 'dormant') t.dormant_cost += Number(s.cost_expected ?? 0);
-    if (!TRUSTED_COST.has(s.cost_confidence)) t.unconfirmed_cost += c;
+    if (!TRUSTED.has(s.cost_confidence)) t.unconfirmed_cost += c;
     out.set(phase, t);
   }
   return [...out.values()]

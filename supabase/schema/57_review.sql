@@ -156,7 +156,7 @@ select
     + case when w.reviewed_at is null then 60
            else least(60, extract(epoch from (now() - w.reviewed_at)) / 86400 / 6) end
     -- An unconfirmed figure is the reason the conversation exists.
-    + case when w.cost_confidence in ('confirmed','actual') then 0 else 25 end
+    + case when w.cost_confidence in ('quoted','confirmed','actual') then 0 else 25 end
     -- And something nobody has placed in the project at all.
     + case when w.phase is null then 20 else 0 end
   )::numeric(10,2)                              as review_score

@@ -110,9 +110,3 @@ export function whatCanIDoToday(rows, opts = {}) {
       || (a.duration_min_minutes ?? 1e9) - (b.duration_min_minutes ?? 1e9));
 }
 
-/** How the backlog splits, for a page that wants to say why. */
-export function readinessSummary(rows) {
-  const out = {};
-  for (const r of rows) out[r.readiness] = (out[r.readiness] ?? 0) + 1;
-  return out;
-}

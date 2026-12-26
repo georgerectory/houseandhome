@@ -343,7 +343,7 @@ export function auditIntegrity(building, opts = {}) {
   // --- Is it the size the thing actually is? --------------------------
   //
   // A WARNING, never an error, and never a correction. The drawings
-  // decide the layout (docs/SOURCE-FIDELITY.md); a checker that moved
+  // decide the layout (data/buildings/larch-house/sources/CHECKLIST.md); a checker that moved
   // furniture until the numbers came out green is exactly the mistake
   // that file exists to prevent. So this reports and stops.
   //

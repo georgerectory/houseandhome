@@ -59,26 +59,6 @@ export function agenda(data, today, horizon = 120) {
 }
 
 /**
- * A month as weeks, Monday first, each day with what falls on it.
- * @param {number} year
- * @param {number} month 1 to 12
- * @param {Array<{on:string}>} items from agenda()
- * @returns {Array<Array<{date:string|null, items:object[]}>>}
- */
-export function monthGrid(year, month, items) {
-  const first = `${year}-${String(month).padStart(2, '0')}-01`;
-  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const lead = (new Date(toDay(first)).getUTCDay() + 6) % 7;
-  const cells = Array.from({ length: lead }, () => ({ date: null, items: [] }));
-  for (let d = 1; d <= days; d += 1) {
-    const date = addDays(first, d - 1);
-    cells.push({ date, items: items.filter((i) => i.on === date) });
-  }
-  while (cells.length % 7) cells.push({ date: null, items: [] });
-  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
-}
-
-/**
  * Each sale still to come with its tracked lots and the step each is on:
  * the first step not done, and how many earlier ones are overdue.
  * @param {object[]} pipeline ra_pipeline rows

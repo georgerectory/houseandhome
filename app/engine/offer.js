@@ -23,11 +23,11 @@
 // it says what the recorded figures imply, and how far they can move.
 //
 // Pure: no DOM, no fetch.
+import { TRUSTED } from './format.js';
 import { sdlt, pmtN } from './road-ahead/money.js';
 import { addMonths, monthsBetween } from './cash-over-time.js';
 
 const num = (v) => (v == null || v === '' ? null : Number(v));
-const TRUSTED = new Set(['confirmed', 'actual']);
 
 /** Round down to a multiple of 50: the tender convention. */
 export const tenderRound = (p) => Math.floor(p / 50) * 50;

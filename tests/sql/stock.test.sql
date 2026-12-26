@@ -54,7 +54,7 @@ values
   ('cccccccc-0000-0000-0000-000000000001','cccccccc-2222-0000-0000-000000000001',
    date '2026-03-01', 300, 1.10, 330, 'Marketplace, Wimborne', true),
   ('cccccccc-0000-0000-0000-000000000001','cccccccc-2222-0000-0000-000000000001',
-   date '2026-05-14', 250, 1.30, 325, 'Reclamation yard, Poole', true);
+   date '2026-05-14', 250, 1.30, 325, 'Reclamation yard', true);
 
 do $$
 declare held numeric; hauls int; spent numeric; outstanding numeric; pct numeric; last_on date;

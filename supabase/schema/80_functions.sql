@@ -156,10 +156,12 @@ create or replace view public.v_funding_queue with (security_invoker = on) as
 -- Pure read - writes nothing - so the front end and the assistant can
 -- both show the effect of a contribution before it is made.
 --
--- Settlement is done in integer micro-pounds using the largest-
--- remainder method, so the allocated amounts sum to the deposit EXACTLY
--- with no drift, and every item still receives a strictly positive
--- amount.
+-- Nothing is given more than it still needs: a cheap thing at the top
+-- takes its price, and what it cannot use goes to the rest by the same
+-- weights. Settlement is in integer micro-pounds by largest remainder, so
+-- the amounts sum to the deposit EXACTLY; only when everything on the
+-- list is paid for is any of it left over. app/engine/allocate.js is the
+-- same rule, and the parity check compares them.
 -- ---------------------------------------------------------------
 create or replace function public.allocation_preview(
   p_household_id uuid,
@@ -175,67 +177,67 @@ returns table (
   balance_after numeric,
   funded_after boolean
 )
-language sql
+language plpgsql
 stable
 security invoker
 set search_path = public
 as $$
-  with settings as (
-    select coalesce(s.decay, 0.850) as decay,
-           coalesce(s.floor_share, 0.100) as floor_share
-      from (select 1) one
-      left join public.allocation_settings s on s.household_id = p_household_id
-  ),
-  queue as (
-    select q.id, q.title, q.target_cost, q.allocated_balance,
-           row_number() over (order by q.priority, q.id) as rnk,
-           count(*) over () as n
-      from public.v_funding_queue q
-     where q.household_id = p_household_id
-       and not q.is_funded
-  ),
-  weighted as (
-    select q.*, s.decay, s.floor_share,
-           -- Geometric share by rank, plus an equal floor share so the
-           -- bottom of the list can never reach zero.
-           ((1 - s.floor_share)
-              * power(s.decay, q.rnk - 1)
-              / ((1 - power(s.decay, q.n)) / (1 - s.decay)))
-           + (s.floor_share / q.n) as wt
-      from queue q cross join settings s
-  ),
-  micro as (
-    select w.*,
-           round(p_amount * 1000000)::bigint as total_micro,
-           floor(w.wt * round(p_amount * 1000000)::bigint)::bigint as base_micro,
-           (w.wt * round(p_amount * 1000000)::bigint)
-             - floor(w.wt * round(p_amount * 1000000)::bigint) as frac
-      from weighted w
-  ),
-  settled as (
-    -- Largest-remainder settlement: the leftover micro-pounds go to the
-    -- rows with the largest fractional part, so the allocated amounts
-    -- sum to the deposit EXACTLY rather than drifting by rounding.
-    select m.*,
-           row_number() over (order by m.frac desc, m.rnk) as frac_rank,
-           m.total_micro - sum(m.base_micro) over () as leftover
-      from micro m
+#variable_conflict use_column
+declare
+  v_id uuid[]; v_title text[]; v_target numeric[]; v_had numeric[];
+  v_need numeric[]; v_wt numeric[]; v_give numeric[]; v_open boolean[];
+  v_decay numeric; v_floor numeric; v_all numeric; v_left numeric; v_pass numeric;
+  n integer; i integer; v_again boolean;
+begin
+  if p_amount is null or p_amount <= 0 then return; end if;
+  select coalesce(max(s.decay), 0.850), coalesce(max(s.floor_share), 0.100) into v_decay, v_floor
+    from public.allocation_settings s where s.household_id = p_household_id;
+  select array_agg(q.id order by q.priority, q.id), array_agg(q.title order by q.priority, q.id),
+         array_agg(q.target_cost order by q.priority, q.id), array_agg(q.allocated_balance order by q.priority, q.id), count(*)
+    into v_id, v_title, v_target, v_had, n
+    from public.v_funding_queue q where q.household_id = p_household_id and not q.is_funded;
+  if n = 0 then return; end if;
+
+  v_left := round(p_amount * 1000000);
+  for i in 1..n loop
+    -- Geometric by rank, plus an equal floor share so the bottom of the
+    -- list can never reach zero.
+    v_wt[i] := ((1 - v_floor) * power(v_decay, i - 1) / ((1 - power(v_decay, n)) / (1 - v_decay))) + (v_floor / n);
+    v_need[i] := greatest(0, round((v_target[i] - v_had[i]) * 1000000));
+    v_give[i] := 0; v_open[i] := v_need[i] > 0;
+  end loop;
+
+  -- Whoever would be given more than they need gets what they need and
+  -- leaves the queue. That raises everybody else's share: look again.
+  loop
+    v_all := 0; v_again := false;
+    for i in 1..n loop if v_open[i] then v_all := v_all + v_wt[i]; end if; end loop;
+    exit when v_all = 0;
+    v_pass := v_left;
+    for i in 1..n loop
+      if v_open[i] and v_need[i] <= v_pass * v_wt[i] / v_all then
+        v_give[i] := v_need[i]; v_left := v_left - v_need[i]; v_open[i] := false; v_again := true;
+      end if;
+    end loop;
+    exit when not v_again;
+  end loop;
+
+  return query
+  with share as (
+    select g.i, case when v_open[g.i] then v_left * v_wt[g.i] / v_all else 0 end as exact from generate_series(1, n) g(i)
+  ), settled as (
+    select s.i, floor(s.exact) as base,
+           row_number() over (order by v_open[s.i] desc, s.exact - floor(s.exact) desc, s.i) as nth,
+           v_left - sum(floor(s.exact)) over () as spare
+      from share s
+  ), given as (
+    select s.i, case when v_open[s.i] then s.base + case when s.nth <= s.spare then 1 else 0 end else v_give[s.i] end as micro from settled s
   )
-  select s.id,
-         s.title,
-         s.rnk::int,
-         round(s.wt, 10),
-         round((s.base_micro + case when s.frac_rank <= s.leftover then 1 else 0 end) / 1000000.0, 6),
-         s.target_cost,
-         round(s.allocated_balance
-               + (s.base_micro + case when s.frac_rank <= s.leftover then 1 else 0 end) / 1000000.0, 6),
-         s.target_cost is not null
-           and s.allocated_balance
-               + (s.base_micro + case when s.frac_rank <= s.leftover then 1 else 0 end) / 1000000.0
-               >= s.target_cost
-    from settled s
-   where p_amount is not null and p_amount > 0
-   order by s.rnk;
+  select v_id[g.i], v_title[g.i], g.i, round(v_wt[g.i], 10), round(g.micro / 1000000.0, 6), v_target[g.i],
+         round(v_had[g.i] + g.micro / 1000000.0, 6),
+         v_target[g.i] is not null and v_had[g.i] + g.micro / 1000000.0 >= v_target[g.i]
+    from given g order by g.i;
+end;
 $$;
 
 -- ---------------------------------------------------------------
@@ -306,7 +308,8 @@ begin
          weights_snapshot = (
            select jsonb_build_object('decay', coalesce(s.decay, 0.850),
                                      'floor_share', coalesce(s.floor_share, 0.100),
-                                     'items', n)
+                                     'items', n,
+                                     'left_over', v_amount - (select coalesce(sum(a.amount), 0) from public.allocations a where a.deposit_id = p_deposit_id))
              from (select 1) d
              left join public.allocation_settings s on s.household_id = v_hh)
    where id = p_deposit_id;

@@ -3,8 +3,8 @@
 // A viewpoint is where the orbit camera STANDS, as a compass bearing
 // from the house (0 north, 90 east, 180 south, 270 west) and a tilt
 // above the horizon in radians. "Front" means the street side, and the
-// street is not always south: 48 Ameysford Road's front faces south,
-// Forest View's faces north. A fixed bearing for "Front" showed Forest
+// street is not always south: Larch House's front faces south,
+// Heather House's faces north. A fixed bearing for "Front" showed Forest
 // View's garden and called it the front, which is the same kind of
 // quiet wrongness as a mirrored model - it still looks like a house.
 //

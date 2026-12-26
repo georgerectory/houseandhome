@@ -10,7 +10,7 @@ const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 // A second-hand price is trusted when SOLD PRICES stand behind it, not
 // when the owner has nodded at it: he does not know these markets, and
 // pricing is Claude's job. `researched` is a ladder set from evidence.
-const TRUSTED = new Set(['researched', 'confirmed', 'actual']);
+const TRUSTED = new Set(['researched', 'quoted', 'confirmed', 'actual']);
 const LIVE = new Set(['spotted', 'messaged', 'offered', 'agreed']);
 const TIER_RANK = { day_one: 1, first_month: 2, first_year: 3, opportunistic: 4 };
 const LEAD = { rare: 2, scarce: 1 };
@@ -277,15 +277,6 @@ export function thresholdReview(evidence) {
     }
   }
   return out;
-}
-
-/** One line on how well a profile's ladder is evidenced. */
-export function evidenceSummary(e) {
-  if (!e || (e.sold_n === 0 && e.asking_n === 0)) return 'No dated prices yet: the ladder is an estimate.';
-  const sold = `${e.sold_n} sold price${e.sold_n === 1 ? '' : 's'}`;
-  const asking = e.asking_n ? `, ${e.asking_n} asking` : '';
-  if (e.has_enough) return `${sold}${asking}. Enough to test the ladder against.`;
-  return `${sold}${asking}. ${EVIDENCE_MIN - e.sold_n} more sold before the evidence can suggest a change.`;
 }
 
 export const LESSONS_MIN = 5;

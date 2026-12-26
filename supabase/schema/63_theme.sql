@@ -79,7 +79,7 @@ select
   r.name as room_name,
   -- A spec is only usable in a shop if it says what to reject too.
   (p.spec is not null and p.reject_if is not null) as is_shoppable,
-  p.confidence in ('confirmed','actual') as is_trusted
+  p.confidence in ('quoted','confirmed','actual') as is_trusted
 from public.palettes p
 left join public.rooms r on r.id = p.room_id
 where p.status <> 'rejected';

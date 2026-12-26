@@ -54,7 +54,7 @@
 .dim__mark { position: absolute; inset-block: -0.1rem; inset-inline-start: calc(var(--m, 0) * 100%); width: 2px; background: var(--ink); }
 
 /* An invented house on a real household's screen says so. */
-.pretend { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); margin-block-end: var(--s4); padding-block-end: var(--s3); border-block-end: 1px solid var(--rule-strong); color: var(--ink-2); font-size: var(--size-s); }
+.pretend { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); margin-block-start: var(--s4); padding-block-end: var(--s3); border-block-end: 1px solid var(--rule-strong); color: var(--ink-2); font-size: var(--size-s); }
 .hub__house > .pretend { margin-block: var(--s3); border: 0; padding: 0; }
 
 /* --- Things to press ------------------------------------------------- */

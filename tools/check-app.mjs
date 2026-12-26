@@ -14,6 +14,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { serve, browser } from './look.mjs';
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-')); const AT = '2027-01-14T18:20';
@@ -45,13 +46,16 @@ function inspect(touch) {
   return out;
 }
 
-const web = await serve(); const b = await browser(); const t0 = Date.now(); let looks = 0; let joined = ''; let last = '';
+const web = await serve(); const b = await browser(); const t0 = Date.now(); let looks = 0; let joined = '';
+// Each walk says where it had got to, and no walk speaks for another. A
+// slow machine is given time: this asks whether a screen opens, not how fast.
+const lane = new AsyncLocalStorage(); const PATIENCE = 25_000;
 async function open([size, width, height, touch], theme) {
   const ctx = await b.newContext({ viewport: { width, height }, hasTouch: touch, reducedMotion: 'reduce' }); const p = await ctx.newPage(); let at = 'opening';
   p.on('console', (m) => { if (m.type() === 'error') bad(at, `console: ${m.text().slice(0, 200)}`); }); p.on('pageerror', (e) => bad(at, `thrown: ${e.message}`)); p.on('request', (r) => { if (!r.url().startsWith(`http://127.0.0.1:${web.port}`) && !/^(data|blob):/.test(r.url())) bad(at, `asked another site: ${new URL(r.url()).host}`); });
   await p.addInitScript((t) => { globalThis.__HH_CONFIG__ = { url: '' }; localStorage.setItem('hh-mode', 'example'); localStorage.setItem('hh-theme', t); localStorage.setItem('hh-turn', 'off'); }, theme);
   await p.goto(`http://127.0.0.1:${web.port}/${process.env.PAGE ?? 'index.html'}?at=${AT}#/today`); await p.evaluate(async () => { const { caught, home, failed } = await import('/app/home/runtime.js'); const t = Date.now(); while (!(home.value && caught.value >= 1)) { if (failed.value || Date.now() - t > 60_000) throw new Error(failed.value ?? 'the house never caught up'); await new Promise((f) => setTimeout(f, 50)); } await new Promise((f) => setTimeout(f, 60)); });
-  return { p, close: () => ctx.close(), at: (x) => { at = x; last = x; } };
+  return { p, close: () => ctx.close(), at: (x) => { at = x; lane.getStore().at = x; } };
 }
 /** One page per kind of pointer and theme, resized between looks: the
  *  week behind the house is only lived through once each. */
@@ -61,7 +65,7 @@ async function sweep(touch, theme) {
     await s.p.setViewportSize({ width, height });
     for (const id of routes) {
       const where = `${id} ${size} ${theme}`; s.at(where); await s.p.evaluate((h) => { location.hash = h; }, `#/${id}`);
-      await s.p.waitForSelector(`.app__main:not(:has([aria-busy=true])) [data-screen="${id}"] h1`, { timeout: 15_000 }).catch(() => bad(where, 'never finished opening'));
+      await s.p.waitForSelector(`.app__main:not(:has([aria-busy=true])) [data-screen="${id}"] h1`, { timeout: PATIENCE }).catch(() => bad(where, 'never finished opening'));
       await s.p.waitForTimeout(100); for (const w of await s.p.evaluate(inspect, touch)) bad(where, w); looks += 1;
     }
   }
@@ -77,16 +81,16 @@ async function thumb() {
   s.at('a sheet'); await p.evaluate(async (id) => (await import('/app/home/control.js')).open(id), lamp); await p.waitForSelector('dialog[open]'); for (const w of await p.evaluate(inspect, true)) bad('device sheet phone dark', w); await p.keyboard.press('Escape'); await p.waitForTimeout(400); ok(!(await p.locator('dialog[open]').count()), 'Escape closes a sheet');
   s.at('find'); await p.keyboard.press('/'); await p.waitForSelector('dialog[open] input'); await p.keyboard.type('kitchen'); await p.waitForTimeout(300); ok(await p.inputValue('dialog[open] input') === 'kitchen', 'the search box is ready to type in'); ok(await p.locator('dialog[open] .row__open').count() > 1, 'finding "kitchen" finds things'); for (const w of await p.evaluate(inspect, true)) bad('find phone dark', w);
   s.at('moving about'); for (let i = 0; i < 3 && await p.locator('dialog[open]').count(); i += 1) { await p.keyboard.press('Escape'); await p.waitForTimeout(300); } await p.evaluate(() => { location.hash = '#/bills'; }); await p.waitForSelector('[data-screen=bills] h1'); await p.waitForTimeout(300); { const at = await p.evaluate(() => [document.activeElement?.tagName, document.activeElement?.className, scrollY, !!document.querySelector('dialog[open]')].join()); ok(at.startsWith('H1,') && at.endsWith(',0,false'), `a new screen starts at the top, with its title in focus (${at})`); } await p.evaluate(() => scrollTo(0, 500)); await p.evaluate(() => { location.hash = '#/people'; }); await p.waitForSelector('[data-screen=people] h1'); await p.waitForTimeout(200); await p.goBack(); await p.waitForSelector('[data-screen=bills] h1'); await p.waitForTimeout(500); ok(await p.evaluate(() => Math.abs(scrollY - 500) < 3), 'going back goes to where you were');
-  s.at('signing out'); await p.evaluate(() => { location.hash = '#/money'; }); await p.waitForSelector('[data-screen=money] h1'); await p.evaluate(() => { document.documentElement.dataset.before = ''; import('/app/data/session.js').then((m) => m.signOut()); }); await p.waitForSelector('html:not([data-before]) #app h1', { timeout: 15_000 }).catch(() => bad('by hand', 'signing out loads the page afresh')); ok(await p.evaluate(() => location.hash === '#/'), 'signing out goes back to the start');
-  const torn = await (await b.newContext()).newPage(); let served = 0; await torn.addInitScript(() => { globalThis.__HH_CONFIG__ = { url: '' }; }); await torn.route('**/app/shell/frame.js', (r) => { served += 1; return served === 1 ? r.fulfill({ contentType: 'text/javascript', body: 'export const older = 1;' }) : r.continue(); }); await torn.goto(`http://127.0.0.1:${web.port}/`); await torn.waitForSelector('.app__main h1', { timeout: 15_000 }).catch(() => bad('by hand', 'half of an old version is put right by itself')); await torn.context().close();
-  const old = await (await b.newContext()).newPage(); await old.addInitScript(() => { globalThis.__HH_CONFIG__ = { url: '' }; }); await old.goto(`http://127.0.0.1:${web.port}/roadmap.html`); await old.waitForURL(/\/#\/projects\?tab=roadmap$/, { timeout: 8000 }).catch(() => bad('by hand', 'an address from the first site opens the screen that took its place')); await old.context().close();
+  s.at('signing out'); await p.evaluate(() => { location.hash = '#/money'; }); await p.waitForSelector('[data-screen=money] h1'); await p.evaluate(() => { document.documentElement.dataset.before = ''; import('/app/data/session.js').then((m) => m.signOut()); }); await p.waitForSelector('html:not([data-before]) #app h1', { timeout: PATIENCE }).catch(() => bad('by hand', 'signing out loads the page afresh')); ok(await p.evaluate(() => location.hash === '#/'), 'signing out goes back to the start');
+  const torn = await (await b.newContext()).newPage(); let served = 0; await torn.addInitScript(() => { globalThis.__HH_CONFIG__ = { url: '' }; }); await torn.route('**/app/shell/frame.js', (r) => { served += 1; return served === 1 ? r.fulfill({ contentType: 'text/javascript', body: 'export const older = 1;' }) : r.continue(); }); await torn.goto(`http://127.0.0.1:${web.port}/`); await torn.waitForSelector('.app__main h1', { timeout: PATIENCE }).catch(() => bad('by hand', 'half of an old version is put right by itself')); await torn.context().close();
+  const old = await (await b.newContext()).newPage(); await old.addInitScript(() => { globalThis.__HH_CONFIG__ = { url: '' }; }); await old.goto(`http://127.0.0.1:${web.port}/roadmap.html`); await old.waitForURL(/\/#\/projects\?tab=roadmap$/, { timeout: PATIENCE }).catch(() => bad('by hand', 'an address from the first site opens the screen that took its place')); await old.context().close();
   await s.close();
 }
 /** One system, not thirty screens. A thing changed in one place has
  *  changed in all of them, and every link leads to what it names. */
 async function together() {
-  const s = await open(SCREENS[0], 'light'); const { p } = s; p.setDefaultTimeout(6000); const ok = (c, what) => { if (!c) bad('joined up', what); };
-  const to = async (hash) => { await p.evaluate((h) => { location.hash = h; }, hash); await p.waitForSelector(`.app__main:not(:has([aria-busy=true])) [data-screen="${/^#\/([a-z-]*)/.exec(hash)[1] || 'today'}"] h1`, { timeout: 15_000 }); await p.waitForTimeout(80); }; const says = (sel = '.app__main') => p.locator(sel).first().innerText(); const line = async (id) => { await to('#/household'); return says(`.app__main a[href="#/${id}"], .app__main .row:has(a[href="#/${id}"])`); }; const n = (t) => +(/\d+/.exec(t)?.[0] ?? 0);
+  const s = await open(SCREENS[0], 'light'); const { p } = s; p.setDefaultTimeout(PATIENCE); const ok = (c, what) => { if (!c) bad('joined up', what); };
+  const to = async (hash) => { await p.evaluate((h) => { location.hash = h; }, hash); await p.waitForSelector(`.app__main:not(:has([aria-busy=true])) [data-screen="${/^#\/([a-z-]*)/.exec(hash)[1] || 'today'}"] h1`, { timeout: PATIENCE }); await p.waitForTimeout(80); }; const says = (sel = '.app__main') => p.locator(sel).first().innerText(); const line = async (id) => { await to('#/household'); return says(`.app__main a[href="#/${id}"], .app__main .row:has(a[href="#/${id}"])`); }; const n = (t) => +(/\d+/.exec(t)?.[0] ?? 0);
   s.at('a job ticked on Today'); const due = n(await line('chores')); await to('#/today'); const job = p.locator('.app__main section', { has: p.locator('h2', { hasText: 'Jobs' }) }).locator('.row').first(); const title = (await job.locator('.row__title').innerText()).trim(); const pressing = await p.evaluate(async (t) => { const { rows, today } = await import('/app/data/store.js'); const { need } = await import('/app/domain/chores.js'); const c = rows('chores').find((x) => x.title === t); return c.kind !== 'admin' && need(c, rows('chore_logs'), today()) >= 1 ? 1 : 0; }, title); await job.locator('[role=checkbox]').click(); await p.waitForTimeout(120); const after = n(await line('chores')); ok(after === due - pressing, `"${title}" ticked on Today is not counted off in Jobs`);
   const room = await p.evaluate(async (t) => { const { rows } = await import('/app/data/store.js'); const { home } = await import('/app/home/runtime.js'); const { roomsFor } = await import('/app/domain/chores.js'); const c = rows('chores').find((x) => x.title === t); return c && roomsFor(c, home.value.building)[0]?.id; }, title); if (room) { await to(`#/house?room=${room}`); const row = p.locator('.row', { has: p.locator('.row__title', { hasText: title }) }).first(); if (await row.count()) ok(/Done today/.test(await row.innerText()), `"${title}" ticked on Today does not show as done in its room`); }
   s.at('something added from Find'); const list = n(await line('shopping')); await p.keyboard.press('/'); await p.waitForSelector('dialog[open] input'); await p.keyboard.type('buy marmalade'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await p.waitForTimeout(100); await p.keyboard.press('Escape'); await p.waitForTimeout(300); ok(n(await line('shopping')) === list + 1, 'a thing added from Find is not counted in Shopping'); await to('#/shopping'); ok(/marmalade/i.test(await says()), 'nor is it on the list'); await to('#/today'); ok((await says()).includes(`${list + 1} to buy`), 'nor on Today');
@@ -96,24 +100,22 @@ async function together() {
   await s.close();
 }
 /** Every sort of link from every sort of screen, however deep: it opens,
- *  and on the thing it names. Two walkers share one list. */
+ *  and on the thing it names. */
 async function follow() {
-  const sort = (h) => h.replace(/=[^&]*/g, '=').replace(/^(#\/[a-z-]+)\/[^/?]+/, '$1/x'); const seen = new Set(); const ways = new Set(); const queue = all.map((id) => ({ h: `#/${id}`, from: 'the menu' })); let busy = 0; let tried = 0; const until = Date.now() + 75_000;
-  const walk = async () => {
-    const { p, at, close } = await open(SCREENS[0], 'light'); p.setDefaultTimeout(8000);
-    let was = 'opening'; while ((queue.length || busy) && Date.now() < until) {
-      const next = queue.shift(); if (!next) { await new Promise((f) => setTimeout(f, 40)); continue; } const { h, from } = next; busy += 1; tried += 1; at(`${from} to ${h}`);
-      await p.evaluate((x) => { location.hash = x; }, h); const id = /^#\/([a-z-]*)/.exec(h)[1] || 'today'; const here = await p.waitForSelector(`.app__main:not(:has([aria-busy=true])) [data-screen="${id}"] h1`).then(() => true, () => false); await p.waitForTimeout(70);
-      if (!here) bad(`${from} to ${h}, after ${was}`, `a link leads nowhere: ${await p.evaluate(() => `${location.hash}, showing ${document.querySelector('[data-screen]')?.dataset.screen ?? 'nothing'}${document.querySelector('.app__main [aria-busy=true]') ? ', still waiting' : ''}`)}`); else if (await p.evaluate(() => /^(Not here|Nothing here)|moved or never was|is not in this handbook/im.test(document.querySelector('.app__main').innerText))) bad(`${from} to ${h}`, 'a link leads to something that is not there');
-      else for (const x of await p.$$eval('.app__main a[href^="#/"], dialog[open] a[href^="#/"]', (l) => l.map((a) => a.getAttribute('href')))) { const way = `${sort(h)} ${sort(x)}`; if (!seen.has(x) && !ways.has(way)) { seen.add(x); ways.add(way); queue.push({ h: x, from: h }); } }
-      busy -= 1; was = h;
-    }
-    await close();
-  };
-  await Promise.all([walk(), walk()]); if (queue.length) console.log(`     ${queue.length} links not reached in the time`); joined = `, ${tried} links followed`;
+  const sort = (h) => h.replace(/=[^&]*/g, '=').replace(/^(#\/[a-z-]+)\/[^/?]+/, '$1/x'); const seen = new Set(); const ways = new Set(); const queue = all.map((id) => ({ h: `#/${id}`, from: 'the menu' })); let tried = 0; const until = Date.now() + 150_000;
+  const { p, at, close } = await open(SCREENS[0], 'light'); p.setDefaultTimeout(PATIENCE);
+  let was = 'opening'; while (queue.length && Date.now() < until) {
+    const { h, from } = queue.shift(); tried += 1; at(`${from} to ${h}`);
+    await p.evaluate((x) => { location.hash = x; }, h); const id = /^#\/([a-z-]*)/.exec(h)[1] || 'today'; const here = await p.waitForSelector(`.app__main:not(:has([aria-busy=true])) [data-screen="${id}"] h1`).then(() => true, () => false); await p.waitForTimeout(70);
+    if (!here) bad(`${from} to ${h}, after ${was}`, `a link leads nowhere: ${await p.evaluate(() => `${location.hash}, showing ${document.querySelector('[data-screen]')?.dataset.screen ?? 'nothing'}${document.querySelector('.app__main [aria-busy=true]') ? ', still waiting' : ''}`)}`); else if (await p.evaluate(() => /^(Not here|Nothing here)|moved or never was|is not in this handbook/im.test(document.querySelector('.app__main').innerText))) bad(`${from} to ${h}`, 'a link leads to something that is not there');
+    else for (const x of await p.$$eval('.app__main a[href^="#/"], dialog[open] a[href^="#/"]', (l) => l.map((a) => a.getAttribute('href')))) { const way = `${sort(h)} ${sort(x)}`; if (!seen.has(x) && !ways.has(way)) { seen.add(x); ways.add(way); queue.push({ h: x, from: h }); } }
+    was = h;
+  }
+  await close();
+  if (queue.length) console.log(`     ${queue.length} links not reached in the time`); joined = `, ${tried} links followed`;
 }
-const first = await open(SCREENS[0], 'dark'); const all = await first.p.evaluate(async () => { const r = await import('/app/shell/registry.js'); return [...r.PLACES, ...r.MODULES, r.SYSTEM].map((x) => x.id); }); await first.close();
+const first = await lane.run({}, () => open(SCREENS[0], 'dark')); const all = await first.p.evaluate(async () => { const r = await import('/app/shell/registry.js'); return [...r.PLACES, ...r.MODULES, r.SYSTEM].map((x) => x.id); }); await first.close();
 const built = (id) => existsSync(join(process.env.ROOT ?? fileURLToPath(new URL('..', import.meta.url)), `app/modules/${id}/view.js`)); routes = all.filter((id) => (!only.length || only.includes(id)) && built(id)); for (const id of all.filter((x) => !built(x))) bad(id, 'on the menu, and there is no screen for it');
-const jobs = !routes.length ? [] : [true, false].flatMap((touch) => ['dark', 'light'].map((t) => () => sweep(touch, t))); if (!only.length || only.includes('hand')) jobs.unshift(thumb); if (!only.length || only.includes('joined')) jobs.unshift(together, follow); const lanes = Array.from({ length: Math.max(2, Math.min(4, +(process.env.LANES ?? 4))) }, async () => { for (let j = jobs.shift(); j; j = jobs.shift()) await j().catch((e) => bad(`the check itself, ${last}`, e.message.split('\n').slice(0, 3).join(' '))); }); await Promise.all(lanes); await b.close(); web.close();
+const jobs = !routes.length ? [] : [true, false].flatMap((touch) => ['dark', 'light'].map((t) => () => sweep(touch, t))); if (!only.length || only.includes('hand')) jobs.unshift(thumb); if (!only.length || only.includes('joined')) jobs.unshift(together, follow); const lanes = Array.from({ length: Math.max(2, Math.min(4, +(process.env.LANES ?? 4))) }, async () => { for (let j = jobs.shift(); j; j = jobs.shift()) await lane.run({ at: 'opening' }, () => j().catch((e) => bad(`the check itself, ${lane.getStore().at}`, e.message.split('\n').slice(0, 3).join(' ')))); }); await Promise.all(lanes); await b.close(); web.close();
 for (const [what, where] of wrong) console.log(`FAIL ${what}\n     ${[...where].slice(0, 4).join(', ')}${where.size > 4 ? ` and ${where.size - 4} more` : ''}`); 
 console.log(`\nApp: ${looks} looks at ${routes.length} screens${joined} in ${Math.round((Date.now() - t0) / 1000)} s, ${wrong.size ? `${wrong.size} things wrong` : 'nothing wrong'}`); process.exit(wrong.size ? 1 : 0);

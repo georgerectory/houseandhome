@@ -24,6 +24,8 @@
 --     authenticated grants are compared exactly.
 --   * Constraints, indexes, policies, triggers and the RLS switches as
 --     Postgres itself prints them.
+--   * What a signed-in browser, and one that is not, may read and write,
+--     column by column.
 -- ------------------------------------------------------------------
 with items as (
   select 'columns' k, table_name::text n,
@@ -62,6 +64,14 @@ with items as (
              || '|' || pg_get_viewdef(c.oid))
     from pg_class c
    where c.relnamespace = 'public'::regnamespace and c.relkind = 'v'
+  union all
+  select 'grants', t.n, md5(string_agg(t.g, '|' order by t.g))
+    from (select table_name::text n, grantee || ':' || privilege_type g from information_schema.role_table_grants
+           where table_schema = 'public' and grantee in ('anon','authenticated','PUBLIC')
+          union
+          select table_name::text, grantee || ':' || privilege_type || ':' || column_name from information_schema.role_column_grants
+           where table_schema = 'public' and grantee in ('anon','authenticated','PUBLIC') and privilege_type in ('INSERT','UPDATE')) t
+   group by t.n
   union all
   select 'policies', tablename::text,
          md5(string_agg(policyname || ':' || cmd || ':' || coalesce(qual, '') || ':'

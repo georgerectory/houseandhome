@@ -26,6 +26,9 @@
 -- ---------------------------------------------------------------
 revoke insert, update, delete, truncate, references, trigger on all tables in schema public from authenticated;
 revoke all on all tables in schema public from anon;
+-- Every table and view, those made after 90 included. What each person
+-- sees of them is the policies' business.
+grant select on all tables in schema public to authenticated;
 revoke all on all sequences in schema public from anon, authenticated;
 alter default privileges in schema public revoke all on tables from anon, authenticated;
 alter default privileges in schema public revoke all on sequences from anon, authenticated;

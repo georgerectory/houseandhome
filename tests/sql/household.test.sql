@@ -150,7 +150,16 @@ do $$ declare t text; begin
 end $$;
 
 reset role;
-do $$ declare c jsonb; begin
+do $$ declare c jsonb; bad text; begin
+  -- The app reads through these grants, and the policies decide the rows.
+  -- A table made after the grant was written used to be missed by it.
+  select string_agg(relname, ', ') into bad from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r','v') and not has_table_privilege('authenticated', oid, 'select');
+  if bad is not null then perform fail('grants', 'a signed-in page cannot read ' || bad); end if;
+  select string_agg(relname, ', ') into bad from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r','v') and has_any_column_privilege('anon', oid, 'select, insert, update');
+  if bad is not null then perform fail('grants', 'somebody not signed in can reach ' || bad); end if;
+  select string_agg(relname, ', ') into bad from pg_class where relnamespace = 'public'::regnamespace and ((relkind = 'r' and not (relrowsecurity and relforcerowsecurity)) or (relkind = 'v' and not coalesce(array_to_string(reloptions, ',') ~ 'security_invoker=(on|true)', false)));
+  if bad is not null then perform fail('grants', 'nothing guards ' || bad); end if;
+  perform pass('access: a signed-in page can read every table, each guarded, and nobody else can read any');
   c := home_context('aaaaaaaa-0000-0000-0000-000000000001');
   if (c ->> 'to_buy')::int <> 2 or jsonb_array_length(c -> 'people') <> 2 then perform fail('home_context', c::text); end if;
   begin update home_log set action = 'added'; perform fail('home_log', 'was edited'); exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;

@@ -1,39 +1,40 @@
 # STATE
 
-In flight; overwritten in place. Keep it under 40 lines.
+What is in flight. Rewritten in place, 40 lines at most.
 
-## Search mode: no active house (7 Nov 2026)
+## Version 1.0
 
-P-003 archived (R-24); P-004 candidate. Leads: L55, then L65. Wave 3
-research reports L62 and L64(a) Sold STC and recommends dropping L56 and
-L66 - the owner decides; nothing was closed. The overhaul
-(`docs/OVERHAUL-PLAN.md`) is live through Stage 4 core.
+One app (`app/`, opened by `index.html`), the house's own computer
+(`hub/`), household tables (`98_household.sql`, `99_access.sql`) and one
+list of checks. The first site is gone; its addresses open the screens
+that took their place (`404.html`). It is on
+`claude/house-system-overhaul-bokwwt` and goes live when that merges to
+`main`, on the owner's word.
 
-## Marketplace - built, live, fingerprint matching
+## The live database is part way through
 
-`94`-`97_marketplace*.sql`, `engine/marketplace.js`, `marketplace.html`;
-protocol in `docs/MARKETPLACE.md`. Ground with `mp_context`. 45 profiles
-for a 3-4 bed house (`first_qty` ranks the first few of a kind first);
-27 ladders from 785 sold prices, 18 estimates. `mp_new_buys` and
-`mp_budget_vs_benchmarks` set the plan all in against eight published UK
-figures. The bar, the low-offer message and storage are in
-`mp_brief.rules`. Four offers live. Sweeps Mon and Thu (shape 5).
+- Done on 26 Dec 2026: a copy of every table in the schema
+  `backup_20261226`, and the household tables from `98_household.sql`,
+  closed to every browser.
+- Still to apply, in order: the rest of `98`, then `99`, the grant in
+  `90`, and the functions changed in `80` and `85`; the trust rule in
+  `40`, `56`, `57`, `63`, `86`, `94`, `96` and `97`. These replace
+  policies, so the connector asks the owner to approve them.
+- Then: count the copy against the tables, compare the fingerprint, run
+  the advisor, and load the private notes set aside for it. In the same
+  load `building_key` changes on P-001 and P-003, and P-003 gets its pin.
 
-## Waiting on the owner
+## House-finding
 
-- Marketplace: nothing that needs knowledge - prices, checks and makers
-  are Claude's to research and set. The eBay keys, when he chooses.
-  Sellers' replies on the mirror and the trunk (offers 55 and 70).
-- Nine `w3-` contradictions; the confirmed figures stand.
-- Close L62 / L64 (Sold STC)? Drop L56 / L66?
-- C-30 (House 1 net profit) is drafted until confirmed.
-- Eight open plan decisions; three `fv-` contradictions.
+No active house. P-003 archived (R-24); P-004 a candidate. Leads: L55,
+then L65. For the owner: close L62 and L64? Drop L56 and L66? Nine
+`w3-` contradictions, C-30 still drafted, eight open plan decisions.
 
-## Known and deliberately left
+## Second-hand
 
-- Marketplace gaps are listed at the foot of `docs/MARKETPLACE.md`:
-  makers and checks unverified, premiums missing on loaded hammer
-  prices, travel bands unrouted, the search URL unverified (no link).
-- Over 400 lines: `ingest-research.mjs`, `check-frontend.mjs`,
-  `pages/house.js`. Connector: set a `statement_timeout`; it prompts on
-  the bare words DROP and DELETE, in data too, so avoid both.
+45 profiles, 27 ladders from sold prices. Four offers were live in
+November: ask how they went.
+
+## Known and left
+
+- Nothing has met a real device, a wall panel, a real house or its map.

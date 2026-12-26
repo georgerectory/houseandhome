@@ -1,0 +1,22 @@
+---
+name: release
+description: Cuts a version of the app - number, changelog, checks, tag and publish - or puts the last good one back. Use when work is ready to go live, when the owner asks what changed, or when something live is broken.
+---
+
+# A release
+
+1. **Decide the number** in `package.json` and `app/version.js`: the last
+   part for a fix, the middle for something new, the first when the
+   owner has to do something differently.
+2. **Write it up** in `app/version.js`, which is the changelog and what
+   the app shows: what a person would notice, newest first.
+3. **Commit, then `npm run ship`.** It checks the commit in a clean copy
+   and pushes it. Nothing goes round it.
+4. **Publish** is a merge to `main`, on the owner's word. GitHub runs the
+   same checks and publishes only the files `tools/publish.mjs` lists.
+5. **Look at the live page** on a phone, signed out and signed in.
+6. If there is a hub, update it as `hub/README.md` says.
+
+**Putting it back.** Revert the commit on `main` and let it publish.
+Schema changes are written so the version before still runs on them, so
+the database does not have to go back.

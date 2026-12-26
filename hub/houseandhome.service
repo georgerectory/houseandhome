@@ -1,0 +1,30 @@
+# The house's computer, kept running. See hub/README.md.
+[Unit]
+Description=House and Home
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+User=house
+Environment=HUB_HOME=/var/lib/houseandhome
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning /opt/houseandhome/hub/index.js
+Restart=always
+RestartSec=3
+
+# It needs its own folder and the network, and nothing else.
+StateDirectory=houseandhome
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

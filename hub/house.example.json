@@ -1,0 +1,25 @@
+{
+  "name": "Our house",
+  "port": 8080,
+  "names": ["hub.example.com"],
+  "tls": null,
+  "place": { "lat": 52.0, "lon": -1.0 },
+  "tariff": {
+    "electricity": { "unit": 0.264, "standing": 0.57 },
+    "gas": { "unit": 0.061, "standing": 0.33 },
+    "water": { "perLitre": 0.0041, "standing": 0.24 }
+  },
+  "people": [{ "id": "alex", "name": "Alex", "initials": "A" }, { "id": "sam", "name": "Sam", "initials": "S" }],
+  "mqtt": { "host": "127.0.0.1", "port": 1883, "user": "hub", "password": "" },
+  "cloud": null,
+  "drawing": null,
+  "devices": [
+    { "id": "meter-electric", "kind": "elec_meter", "name": "Electricity meter", "room": null, "level": "ground", "x": 1, "y": 1, "h": 1.5, "status": "in_use", "source": "mqtt", "mqtt": { "as": "meter", "topic": "glow/ourmeter/SENSOR/electricitymeter" } },
+    { "id": "lamp-1", "kind": "lamp", "name": "Reading lamp", "room": null, "level": "ground", "x": 2, "y": 3, "h": 1.2, "status": "in_use", "source": "mqtt", "mqtt": { "as": "zigbee", "topic": "zigbee2mqtt/reading-lamp" } },
+    { "id": "light-1", "kind": "ceiling_light", "name": "Hall light", "room": null, "level": "ground", "x": 3, "y": 3, "h": 2.3, "status": "in_use", "source": "mqtt", "mqtt": { "as": "shelly", "topic": "shelly-hall", "part": "switch:0" } },
+    { "id": "router", "kind": "router", "name": "Router", "room": null, "level": "ground", "x": 3, "y": 1, "h": 0.8, "status": "in_use", "source": "ping", "ping": { "host": "192.168.1.1", "port": 80 } },
+    { "id": "doorbell", "kind": "doorbell", "name": "Doorbell", "room": null, "level": "ground", "x": 4, "y": 0, "h": 1.3, "status": "planned", "source": "none", "why": "Wants a network cable to the front door." }
+  ],
+  "rules": [],
+  "scenes": []
+}

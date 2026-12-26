@@ -4,7 +4,7 @@ How every figure is worked out, exactly as the engine does it, ported
 from the Rectory kit (v5.0) and proved against it. Figures are named by
 their variable keys (`VARIABLES.md` has every key, its unit and its
 meaning); the values are the owner's and live only in Supabase. Code
-references are under `assets/js/engine/road-ahead/`.
+references are under `app/engine/road-ahead/`.
 
 Money is in pounds; a month is `[year, month]`; "today's money" means
 deflated to the model's start month by the base house-price path.
@@ -137,7 +137,7 @@ All as a first-time buyer, on today's variables:
 - **Cash left** = `appraisal.cash_at_purchase` - (buy x
   `appraisal.deposit_pct` + stamp duty + `appraisal.buy_costs` +
   `appraisal.day_one_kit` + fee), to the thousand.
-- **Verdict and bid limit**: `RULES.md`.
+- **Verdict and bid limit**: the `find-a-house` skill, `references/rules.md`.
 - **Best road** = the first road with the highest fit, in the stored
   order of the owner's fit scores; `fit.js` checks each road's criteria
   beside the owner's own score and reports a disagreement, never
@@ -156,7 +156,7 @@ each once, with every answer it moves (`ra_calibration_agenda`).
 
 ## The checks
 
-`npm run test:checksums` reproduces, exactly, every figure the kit
+`node tools/gates.mjs road` reproduces, exactly, every figure the kit
 published: each road under each scenario with its monthly traces, the
 Golden Egg found later and its sustainability table, the optimistic
 roads, every register listing's computed fields, the older route model,

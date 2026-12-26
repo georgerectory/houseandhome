@@ -34,12 +34,12 @@ records a sensitivity run or an accepted road result.
 
 Two gates depend on this directory, and neither may be removed:
 
-- `npm run test:secrets` fails if anything here but this file is ever
+- `node tools/gates.mjs secrets` fails if anything here but this file is ever
   tracked by git, and - wherever an extract is present - if any tracked
   file carries the owner's surname, home village, salary or mortgage in
   principle. The values are read from the extract at check time; no
   list of them is kept, hashed or otherwise, because a hash of a salary
   can be reversed in a second by trying every number.
-- `npm run test:checksums` runs the engine on these inputs and requires
+- `node tools/gates.mjs road` runs the engine on these inputs and requires
   every published figure, exactly. Without an extract it skips and says
   so, as it does in CI.

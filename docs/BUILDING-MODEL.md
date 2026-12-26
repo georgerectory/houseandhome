@@ -3,7 +3,7 @@
 Extracted from CLAUDE.md. Stages, variants, the right-handed frame, the
 plot, the hedge, joinery, ceilings, the walkthrough and the equipment
 register. Read it before touching anything under
-`assets/js/engine/model3d/`, `assets/js/core/planner/` or
+`app/engine/model3d/`, `app/scene/` or
 `data/buildings/`.
 
 **Stages and variants.** A STAGE is a structural state of the house - as
@@ -65,8 +65,8 @@ only a way to set it wrong. A keyboard gets pointer lock and WASD. Collision is 
 WALLS ONLY - furniture is walked through deliberately, so a sofa can
 never trap someone in a corner - and the stair is a ramp derived from
 the flight the model already carries, so which floor you are on follows
-your feet. The maths is pure and lives in `assets/js/engine/walk.js`; the
-input and the cameras are in `assets/js/core/planner/`.
+your feet. The maths is pure and lives in `app/engine/walk.js`; the
+input and the cameras are in the Drawings screen (`app/modules/drawings/`).
 
 **The walkthrough shows the WHOLE building, every storey at once.** The
 orbit view shows one floor at a time and the walkthrough must not: a

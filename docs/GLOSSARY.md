@@ -7,7 +7,7 @@ difference is the whole reason it is listed.
 ## The money and the truth of it
 
 **confidence** — the ladder every figure sits on: `carried_over`,
-`drafted`, `researched`, `confirmed`, `actual`, `quoted`. Only
+`drafted`, `researched`, `quoted`, `confirmed`, `actual`. Only
 `confirmed`, `actual` and `quoted` are TRUSTED and may drive a total, a
 projection or an allocation. Everything Claude writes starts `drafted`.
 
@@ -97,10 +97,39 @@ patience window: buy new, borrow, or a placeholder.
 **placeholder** — a stand-in bought under a fallback. In use, does not
 fill its profile, and its price teaches nothing.
 
+## The home
+
+**the house** — the kernel's running picture of every device, whether
+played by the simulator or reported by real things.
+
+**device** — something with a place on the drawing. `in_use` or
+`planned`; a planned one is greyed and says what fitting it takes.
+
+**kind / cap** — what a device is, and what it can do
+(`app/kernel/capabilities.js`). A screen asks for a cap, not a make.
+
+**scene / rule** — several settings at one press; or a sentence that acts
+by itself. Neither may unlock, open a gate or disarm.
+
+**offer** — a rule or scene written in conversation, waiting for somebody
+at home to accept it on the hub.
+
+**hub** — the house's own computer (`hub/`). It runs the house, keeps its
+readings and serves the app at home, with or without the internet.
+
+**panel** — a wall-mounted screen. It is nobody in particular, so it
+shows nothing private and asks for a PIN before a lock.
+
+**need** — how overdue a job is for what it is, not the date it was due.
+
+**clear day** — a day with nothing in the diary, long enough for the job.
+
+**inbox** — what somebody jotted down in the app for Claude to file.
+
 ## The graph
 
 **knowledge_links** — every relationship, as rows rather than columns.
-Thirteen typed kinds; links CLOSE with `valid_to` rather than deleting.
+Typed kinds; links CLOSE with `valid_to` rather than deleting.
 The two that do the most work:
 
 - **requires_material** — a job needs a purchase. Turns the backlog into
@@ -153,20 +182,19 @@ and you cannot build a wall out of nearly.
 quantity. "Twelve turned out to be wirecut" is a fact worth keeping, and
 nothing is ever deleted.
 
-## The gates
+## The checks
 
-**gate** — one of the eight checks `npm test` runs: lint, secrets, unit,
-geometry, sql, parity, front end, checksums. All must pass before a
-commit; the SQL and checksum gates skip loudly where their database or
-private extract is missing.
+**gate** — one of the checks `npm test` runs. `tools/gates.mjs` is the
+list. One without its database or private figures says it did not run.
 
-**parity** — the check that the JS engine and the SQL engine agree to
-the micro-pound. Some logic exists twice, because the site must render
-offline in demo mode; parity is what stops the two copies drifting.
+**parity** — the check that the JavaScript and SQL sums agree. Some exist
+twice, because the app also runs without a database; parity stops the
+two copies drifting.
 
-**demo mode** — the site running from `data/fixtures/demo.json` with no
-database. The front-end gate forces it, so any new view needs a fixture
-key or the page renders empty and the gate fails.
+**example mode** — the app running on invented rows and a played house,
+with no database. It says Example in the header.
+
+**ship** — checking a commit by itself in a clean copy, then pushing it.
 
 **security_invoker** — the setting every view must carry. Postgres views
 default to definer semantics, and this repository is public and ships an
@@ -192,8 +220,8 @@ advance, build_finance or income. Only pot rows compete for deposits.
 
 ## Road Ahead
 
-**Road Ahead** — the tab and engine for which house next, and why
-(`docs/road-ahead/README.md`). The project system works one house up;
+**Road Ahead** — the data and engine behind Finding a house: which house next, and why
+(the `find-a-house` skill). The project system works one house up;
 Road Ahead chooses it. They meet at `ra_promote_listing`.
 
 **road** — one way from now to the forever home: a House 1 bought,
@@ -206,8 +234,8 @@ Not a stage: a stage is a building's structural state.
 
 **scenario** — a named set of overrides on the variables (Base,
 Optimistic, Promotion, Job change...). Not a variant: a variant is a
-furniture arrangement. A **what-if** is the page's own override; it
-saves nothing until the owner sends it to Claude.
+furniture arrangement. A **what-if** is the screen's own override, kept on
+one device; it saves nothing.
 
 **forever budget** — the dearest forever home a road reaches, in cash
 and in **today's money**: deflated to the model's start by the base
@@ -237,7 +265,7 @@ external source (researched); modelled (drafted); needs a professional
 (drafted).
 
 **sit-down** — a session that makes the model more accurate, working
-`road_ahead_agenda` in its order (`docs/road-ahead/CALIBRATION.md`).
+`road_ahead_agenda` in its order (the `sit-down` skill).
 
 **re-base** — moving the model's start month and cash to today's
 trusted figures, on the owner's word.

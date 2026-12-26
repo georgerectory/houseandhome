@@ -1,9 +1,37 @@
-# Architecture: the property brain
+# Architecture
 
-What the system is, at a glance. The plan that is building it is
-`docs/OVERHAUL-PLAN.md`; what is in flight is `docs/STATE.md`. Every
-figure lives in Supabase behind row-level security; this repository holds
-the code, the schema and invented test data only.
+The shape of the whole thing. Why it is this shape is in `docs/PLAN.md`;
+what is in flight is `docs/STATE.md`.
+
+## The parts
+
+| Part | Is | Runs |
+|---|---|---|
+| `app/` | Everything anybody sees. No build step; layers and contract in `app/README.md` | In the browser |
+| `app/kernel/` | The house: what a device is, commands, rules, history | In the browser and on the hub, the same files |
+| `hub/` | The house's own computer: serves the app at home, talks to devices, keeps readings | One Node process, no dependencies |
+| `supabase/schema/` | The record: household, plans, money, house-finding | Postgres, row-level security forced |
+| `tools/`, `tests/` | What makes and proves it | Here, and on GitHub |
+
+Three places the app gets its house and its rows from, chosen by itself:
+
+| | The house | The rows |
+|---|---|---|
+| **Example** (nobody signed in) | Played by the simulator | `data/fixtures/`, invented |
+| **Signed in** | The simulator, marked as such, until there is a hub | Supabase |
+| **Served by the hub** | The hub's | Supabase, or the example |
+
+## Who may write what
+
+| Rows | The app | Claude, in conversation |
+|---|---|---|
+| Household: shopping, jobs, meals, dates, people, presents, goals, records, inbox | Yes, recorded with old and new, and undone from the message that says it happened | Yes |
+| Devices, rules and scenes | Asks the hub | Writes an offer; somebody at home accepts it |
+| Planning, money, house-finding, second-hand | No: the database refuses | Yes |
+
+`supabase/schema/98_household.sql` has the household tables and their
+rules: a goal is seen by its owner, a present is not seen by the person it
+is for. `99_access.sql` runs last and has the final word on every grant.
 
 ## Three modes
 
@@ -11,20 +39,21 @@ the code, the schema and invented test data only.
 |---|---|---|
 | SEARCH | No active property (now) | Listings, places, the market, money, the preference matrix |
 | FOCUS | A house is chosen and made active | That one house: building model, takeoff, works, shopping, offer, Handbook |
-| OWN | After completion | The house manager, permanently |
+| OWN | After completion | The home, permanently |
 
-## How an AI reaches it
+## How Claude reaches it
 
-Three calls, all SECURITY INVOKER (they read through the caller's own
+Four calls, all SECURITY INVOKER (they read through the caller's own
 row-level security), defined in `supabase/schema/92_brain.sql`:
 
 | Call | Returns |
 |---|---|
 | `brain_context(household)` | The start of every session: mode, active house and candidates, lead listings, next dated actions, recent decisions and signals, open contradictions, the preference matrix summary, counts |
 | `brain_about(household, ref)` | Everything about one thing, by the ref a person would use: `L55`, `P-004`, `R-22`, `S-107`, `E140`, `C-01`, a place key or name, a variable key. A listing comes back with its facts and their sources, comparables strongest first, evidence, appraisals, signals, contradictions and events |
+| `home_context(household)` | The everyday side: the inbox, what is low, what is due, what is ending |
 | `brain_search(household, words)` | Ranked search over every entity: full text plus trigram similarity, the thing itself ranked above what is said about it |
 
-A fourth call scores a house: `brain_score(household, listing,
+A fifth scores a house: `brain_score(household, listing,
 'house1' | 'forever')` (`supabase/schema/93_scoring.sql`) returns fit and
 money against the preference matrix, side by side and never blended,
 the value band, the working for every criterion and a one-line verdict.
@@ -54,15 +83,14 @@ the brain holds, with a type, a ref and the text search reads.
 | Criterion | `criteria` + `criterion_history` | The preference matrix (below) |
 | Link | `knowledge_links` | Any entity to any other, with a kind, a strength 0-1 and the basis it was set on |
 
-The house-manager tables (rooms, work items, money, stock, the building
-model) are unchanged and described in `docs/DECISIONS.md` and
-`docs/RENOVATION-SYSTEM.md`.
+Rooms, work items, money, stock and the building model are described in
+the `renovation` skill.
 
 Buying second hand has its own small model beside these - profiles,
 checks, makers, finds, price observations, searches and grounds, the
 `mp_` tables - with its own grounding call, `mp_context(household)`. It
 belongs to the household, not to a house, and points at `sources` for
-its price evidence. `docs/MARKETPLACE.md` is the reference.
+its price evidence. The `second-hand` skill is the reference.
 
 ## The preference matrix
 
@@ -81,8 +109,7 @@ One row per criterion (`C-01`...). Each has:
 A value outside "acceptable" is a deal-breaker unless the flexibility lets
 it be flexed: a flexed value passes, scores nothing on that criterion and
 is flagged, so it only wins on exceptional numbers. A value in "never" is
-absolute and is never flexed, whatever the flexibility (the hard rules:
-never a flat, a terrace or a new-build, never a lodger). Where a
+absolute and is never flexed, whatever the flexibility (the hard rules, `ra_rules`). Where a
 criterion came from is a `drives` link from the signal, decision or rule
 that set it. Every change is written to
 `criterion_history` by trigger, with its reason; a change without
@@ -128,7 +155,7 @@ Links written by the owner or Claude are never touched by a refresh.
 ## Intake
 
 Research replies load through `tools/ingest-research.mjs`. Its blocks map
-to tables: `docs/road-ahead/ROUTES.md`. A fact about one house is a
+to tables: the `find-a-house` skill, `references/research.md`. A fact about one house is a
 `LISTING_FACTS` row and a number about a place is a `MARKET_STATS` row. A
 confirmed figure is never overwritten; a disagreement becomes a
 contradiction. A link the owner sends is read once, on request (R-23).
@@ -142,5 +169,5 @@ contradiction. A link the owner sends is read once, on request (R-23).
   `R`/`RA`/`G`/`P` decisions, `E` evidence, `C` criteria.
 - Assumption namespaces: `me`, `lending`, `tax`, `fees`, `costs`,
   `market`, `model`.
-- No schema file contains DROP or DELETE: the connector stops to ask
-  about any statement that does.
+- The connector stops to ask about any statement containing the words
+  DROP or DELETE, comments and data included.

@@ -95,6 +95,20 @@ if (files === null) {
     }
   }
 
+  // 4. What would point at a real person or a real door: a postcode, an
+  //    email address or a phone number that is not one of the invented
+  //    kinds. No list of real ones is kept; only what invented looks like.
+  //    AB1 to AB9 and ZZ99 are ours; the numbers are Ofcom's for drama.
+  const POSTCODE = /\b[A-PR-UWYZ](?:\d{1,2}|[A-HK-Y]\d{1,2}|\d[A-HJKPS-UW]|[A-HK-Y]\d[ABEHMNPRV-Y]) \d[ABD-HJLNP-UW-Z]{2}\b/g; const OUR_CODES = /^(AB[1-9] |ZZ99 )/;
+  const EMAIL = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi; const OUR_MAIL = /@(?:[a-z0-9-]+\.)*example\.(?:com|org|net)$|@houseandhome\.local$|^noreply@/i;
+  const PHONE = /(?<![\d.])(?:\+44 ?|0)[1-9]\d{1,3} ?\d{3,4} ?\d{3,4}(?![\d.])/g; const OUR_PHONES = /^(?:\+44|0)(?:1632960\d{3}|7700900\d{3}|2079460\d{3}|1134960\d{3}|8081570\d{3})$/;
+  for (const f of files) {
+    if (/(^|\/)vendor\/|\.(woff2|png|jpe?g)$|^tools\/check-secrets\.mjs$|^package-lock\.json$/.test(f)) continue;
+    let src; try { src = readFileSync(f, 'utf8'); } catch { continue; } if (src.includes('\0')) continue;
+    const real = [...(src.match(POSTCODE) ?? []).filter((x) => !OUR_CODES.test(x)).map(() => 'a postcode'), ...(src.match(EMAIL) ?? []).filter((x) => !OUR_MAIL.test(x)).map(() => 'an email address'), ...(/\.(md|mjs|js|sql|html)$|fixtures\//.test(f) ? (src.match(PHONE) ?? []).filter((x) => / /.test(x.trim()) && !OUR_PHONES.test(x.replaceAll(' ', ''))).map(() => 'a phone number') : [])];
+    if (real.length) failures.push(`${f} has ${[...new Set(real)].join(' and ')} that is not one of the invented kinds.`);
+  }
+
   if (failures.length) {
     console.log('');
     for (const f of failures) console.log(`FAIL ${f}`);

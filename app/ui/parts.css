@@ -185,6 +185,7 @@
 .stack { display: grid; gap: var(--s4); } .stack-s { display: grid; gap: var(--s2); }
 .flow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .apart { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); }
+.apart > a { display: inline-flex; align-items: center; min-height: var(--target); }
 .grow { flex: 1; min-width: 0; }
 .gap-t { margin-block-start: var(--s4); }
 

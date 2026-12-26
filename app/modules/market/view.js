@@ -13,11 +13,12 @@ import { Look, FindRow, Unknown, at } from './look.js';
 import { Beside, MORE, Names } from './more.js';
 
 await styles(import.meta.url);
+const HOUSE = { none: 'No house yet, so big things are only watched.', exchanged: 'Contracts have exchanged, so big things can be bought. What is fitted to the house waits for the move.' };
 const TITLE = 'Second-hand'; const first = () => (innerWidth < 700 ? 6 : 10);
 
 /** One kind of thing, standing on the floor. Coloured in once we have it. */
 function Kind({ k }) {
-  const state = k.standing === 'have' ? 'Got it' : k.standing === 'none' ? 'None wanted' : k.standing === 'early' ? 'Too early to buy' : `${WHEN[k.tier]}${k.left > 1 ? `, ${k.left} to find` : ''}`;
+  const state = k.standing === 'have' ? 'Got it' : k.standing === 'none' ? 'None wanted' : k.fallbackDue ? 'Waited long enough' : k.standing === 'early' ? 'Too early to buy' : `${WHEN[k.tier]}${k.left > 1 ? `, ${k.left} to find` : ''}`;
   return html`<a class="market-kind" href=${at(k)} data-standing=${k.standing}><${Drawn} kind=${k} have=${Number(k.bought_qty) > 0} /><b>${k.name}</b><span>${k.price_good == null ? 'No price yet' : `${about(k, k.price_good).replace(/^a/, 'A')} or less`}</span><small>${state}</small></a>`;
 }
 
@@ -28,6 +29,12 @@ function Kinds({ m, q }) {
     ${!list.length ? html`<p class="empty">Nothing is on the list yet.</p>` : html`<div class="market-kinds">${show.map((k) => html`<${Kind} key=${k.id} k=${k} />`)}</div>`}
     ${!type && list.length > first() && html`<div class="gap-t"><${Button} icon=${all ? 'up' : 'down'} onClick=${() => setQuery({ all: all ? null : '1' })}>${all ? 'Fewer' : `All ${list.length}`}<//></div>`}<//>`;
 }
+
+/** Wanted from the first night, and not found in the time allowed. */
+const Waited = ({ m }) => (m.due.length ? html`<${Section} title="Waited long enough" note="Do this instead, and keep looking for the real one."><${Schedule} label="Waited long enough">${m.due.map((k) => html`<${Row} key=${k.id} lead=${html`<${Drawn} kind=${k} small />`} title=${k.name} sub=${k.fallback} href=${at(k)} end=${html`<small class="nowrap">${plural(k.weeks, 'week')}</small>`} />`)}<//><//>` : null);
+
+/** Come from one line on the buying list: what is wanted for it. */
+const ForLine = ({ m, id }) => { const list = m.kinds.filter((k) => k.work_item_id === id); return list.length ? html`<${Section} title=${`For ${list[0].list_title ?? 'the buying list'}`} side=${html`<a href=${`#/buying/${encodeURIComponent(id)}`}>On the buying list</a>`}><div class="market-kinds">${list.map((k) => html`<${Kind} key=${k.id} k=${k} />`)}</div><//>` : null; };
 
 function Finds({ m }) {
   if (!m.live.length) return html`<${Section} title="Finds"><p class="empty">Nothing in play. Send Claude a photo or a link.</p><//>`;
@@ -49,8 +56,8 @@ function Found({ m, q }) {
 function Front({ m, q }) {
   const s = q.q ?? '';
   return html`<${Page} title=${TITLE}><${Seek} value=${s} label="What are you looking at?" onInput=${(v) => setQuery({ q: v })} />
-    ${m.state === 'none' && !s.trim() && html`<p class="market-house t-2">No house yet, so big things are only watched.</p>`}
-    ${s.trim() ? html`<${Found} m=${m} q=${s} />` : html`<div class="cols cols--main market-front"><div><${Kinds} m=${m} q=${q} /></div><div><${Finds} m=${m} /></div></div><div class="cols cols--main"><div><${Plan} m=${m} /></div><div><${Section} title="Behind it"><${Schedule} label="Behind it">${Object.entries(MORE).filter(([id]) => id !== 'plan').map(([id, x]) => html`<${Row} key=${id} icon=${x.icon} title=${x.title} sub=${x.line(m)} href=${`#/market/${id}`} />`)}<//><//></div></div>`}<//>`;
+    ${HOUSE[m.state] && !s.trim() && html`<p class="market-house t-2">${HOUSE[m.state]}</p>`}
+    ${s.trim() ? html`<${Found} m=${m} q=${s} />` : html`${q.for && html`<${ForLine} m=${m} id=${q.for} />`}<div class="cols cols--main market-front"><div><${Waited} m=${m} /><${Kinds} m=${m} q=${q} /></div><div><${Finds} m=${m} /></div></div><div class="cols cols--main"><div><${Plan} m=${m} /></div><div><${Section} title="Behind it"><${Schedule} label="Behind it">${Object.entries(MORE).filter(([id]) => id !== 'plan').map(([id, x]) => html`<${Row} key=${id} icon=${x.icon} title=${x.title} sub=${x.line(m)} href=${`#/market/${id}`} />`)}<//><//></div></div>`}<//>`;
 }
 
 export default function Market({ route }) {

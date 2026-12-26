@@ -1,13 +1,15 @@
 // house.js - the house stood up: drawn in ink, or solid. Both are the
 // same numbers as the plan. The drawn one is the app's own drawing; the
 // solid one is fetched when it is first asked for.
-import { html, useEffect, useRef, useState } from '../../vendor/ui.js';
+import { html, useEffect, useMemo, useRef, useState } from '../../vendor/ui.js';
 import { Button, Note, Segmented } from '../../ui/kit.js';
 import { iconPath } from '../../ui/icons.js';
 import { theme } from '../../shell/theme.js';
-import { link, setQuery } from '../../shell/router.js';
+import { setQuery } from '../../shell/router.js';
 import * as prefs from '../../data/prefs.js';
 import { palette, setTurning, turning } from '../house/drawing.js';
+import { devicesIn, running } from '../../home/plans/room-ties.js';
+import { allIn } from '../../home/plans/room.js';
 import { plural } from '../../home/plans/which-house.js';
 import { viewpointsFor } from '../../engine/viewpoints.js';
 
@@ -30,12 +32,19 @@ function Ink({ building, at, places, rooms, onPick, picked }) {
   return html`<div class="draw"><canvas ref=${box} class="draw__sheet" aria-hidden="true"></canvas>${!floor && html`<div class="draw__turn"><${Button} kind="quiet" icon=${turning.value ? 'pause' : 'rotate'} label=${turning.value ? 'Stop turning' : 'Turn slowly'} onClick=${() => setTurning(!turning.value)} /></div>`}</div>`;
 }
 
-export function Standing({ building, d, q, where, roomsOn, layers, tools }) {
+const NONE = [];
+/** The room under a finger, and the way to what goes with it. */
+function Said({ room, building, house }) {
+  const on = running(building.rooms.find((r) => r.id === room.id), house); const n = devicesIn(on); const to = [room.jobs > 0 && html`<a href=${allIn(room.list)}>${plural(room.jobs, 'job')}</a>`, n > 0 && html`<a href=${`#/house?room=${encodeURIComponent(on.id)}`}>${plural(n, 'device')}</a>`].filter(Boolean);
+  return html`<b>${room.name}</b> ${[room.size, `${room.high.toFixed(2)} m high`].filter(Boolean).join(', ')}${to.length > 0 && html`. ${to.map((a, i) => html`${i > 0 && ' and '}${a}`)} here`}`;
+}
+
+export function Standing({ m, building, d, q, where, roomsOn, layers, tools }) {
   const as = ['ink', 'solid'].includes(q.as) ? q.as : prefs.getOneOf('hh-drawings-as', ['ink', 'solid'], 'ink'); const floors = building.levels; const at = floors.some((l) => l.id === q.at) || (q.at === 'open' && as === 'ink') ? q.at : 'all'; const floor = floors.some((l) => l.id === at) ? at : null; const [picked, setPicked] = useState(null); const views = viewpointsFor(building); const from = views.some((v) => v.id === q.from) ? q.from : 'front';
-  const rooms = floors.flatMap((l) => roomsOn(l.id)); const mine = floor ? where.on(floor) : []; const room = rooms.find((r) => r.id === picked); const thing = mine.find((p) => p.thing.id === picked);
-  const how = html`<div class="drawings-how drawings-under"><${Segmented} label="How it is shown" value=${as} options=${[{ id: 'ink', label: 'Drawn' }, { id: 'solid', label: 'Solid' }]} onChange=${(v) => { prefs.set('hh-drawings-as', v); setQuery({ as: v, at: q.at === 'open' ? null : q.at }); }} />${as === 'solid' && tools('solid')}</div>`;
+  const rooms = floors.flatMap((l) => roomsOn(l.id)); const mine = useMemo(() => (floor ? where.on(floor) : NONE), [where, floor]); const room = rooms.find((r) => r.id === picked); const thing = mine.find((p) => p.thing.id === picked);
+  const how = html`<div class="drawings-how drawings-under"><${Segmented} label="How it is shown" value=${as} options=${[{ id: 'ink', label: 'Drawn' }, { id: 'solid', label: 'Solid' }]} onChange=${(v) => { prefs.set('hh-drawings-as', v); setQuery({ as: v, at: q.at === 'open' ? null : q.at }); }} />${as === 'solid' && tools(floor ? 'floor' : 'solid')}</div>`;
   return html`<div class="drawings-how"><div class="scroll-x"><${Segmented} label="Which part" value=${at} options=${[{ id: 'all', label: 'Outside' }, ...(as === 'ink' ? [{ id: 'open', label: 'Opened' }] : []), ...floors.map((l) => ({ id: l.id, label: l.name.replace(/ floor$/i, '') }))]} onChange=${(v) => { setPicked(null); setQuery({ at: v === 'all' ? null : v }); }} /></div></div>
     ${as === 'ink' ? html`<div class="drawings-ink"><${Ink} building=${building} at=${at} places=${mine} rooms=${rooms} picked=${picked} onPick=${(id) => setPicked(id === picked ? null : id)} /></div>
-      <p class="drawings-said" aria-live="polite">${room ? html`<b>${room.name}</b> ${[room.size, `${room.high.toFixed(2)} m high`].filter(Boolean).join(', ')}${room.jobs > 0 && html`. <a href=${`${link('projects')}?tab=all&room=${encodeURIComponent(room.list)}`}>${plural(room.jobs, 'job')} here</a>`}` : thing ? html`<b>${thing.thing.name}</b> ${thing.fullRef}${thing.sure ? '' : ', in this room, exact place not recorded'}` : html`<span class="t-2">${at === 'all' ? 'Drag to turn it, pinch to come closer' : 'Tap a room for its size'}</span>`}</p>${how}`
-      : html`<${Solid} building=${building} floor=${floor} from=${from} layers=${layers} /><div class="scroll-x drawings-from"><${Segmented} label="Stand at" value=${from} options=${views.map((v) => ({ id: v.id, label: { NE: 'North-east', NW: 'North-west', SE: 'South-east', SW: 'South-west' }[v.name] ?? v.name }))} onChange=${(v) => setQuery({ from: v === 'front' ? null : v })} /></div>${how}`}`;
+      <p class="drawings-said" aria-live="polite">${room ? html`<${Said} room=${room} building=${building} house=${m.key} />` : thing ? html`<b>${thing.thing.name}</b> <a href=${`#/drawings?floor=${encodeURIComponent(thing.level)}&pick=${encodeURIComponent(thing.thing.id)}`}>${thing.fullRef}</a>${thing.sure ? '' : ', in this room, exact place not recorded'}` : html`<span class="t-2">${at === 'all' ? 'Drag to turn it, pinch to come closer' : 'Tap a room for its size'}</span>`}</p>${how}`
+      : html`<${Solid} building=${building} floor=${floor} from=${from} layers=${layers} tags=${layers.markers ? mine : NONE} /><div class="scroll-x drawings-from"><${Segmented} label="Stand at" value=${from} options=${views.map((v) => ({ id: v.id, label: { NE: 'North-east', NW: 'North-west', SE: 'South-east', SW: 'South-west' }[v.name] ?? v.name }))} onChange=${(v) => setQuery({ from: v === 'front' ? null : v })} /></div>${how}`}`;
 }

@@ -6,11 +6,16 @@ import { link } from '../../shell/router.js';
 import { funding } from '../../engine/shopping.js';
 import { Price, money } from '../../home/plans/which-house.js';
 import { HOW } from '../../home/plans/plan.js';
+import { spread } from './buy.js';
 
-/** The money set aside for it, or what is still to find. */
-export function Thing({ i, sub, cost }) {
+/** From the lowest figure to the highest, in words. */
+export const between = (r) => (r ? `${money(Math.round(r.low))} to ${money(Math.round(r.high))}` : null);
+
+/** The money set aside for it, or what is still to find. `wide` adds how
+ *  far the price might go either way. */
+export function Thing({ i, sub, cost, wide }) {
   const f = funding(i); const bits = sub ?? [i.demanded_by?.length ? `For: ${i.demanded_by.join(', ')}` : null, i.acquisition && i.acquisition !== 'new' ? HOW[i.acquisition] : null].filter(Boolean).join(' \u00b7 ');
-  return html`<${Row} title=${i.title} sub=${bits || null} href=${link('buying', i.id)} end=${i.is_covered ? null : html`<span class="buying-cost"><${Price} value=${cost ?? i.cost_expected} confidence=${i.cost_confidence} />${f.funded ? html`<small>Money set aside</small>` : f.saved > 0 ? html`<small>${money(f.shortfall)} to find</small>` : ''}</span>`} />`;
+  return html`<${Row} title=${i.title} sub=${bits || null} href=${link('buying', i.id)} end=${i.is_covered ? null : html`<span class="buying-cost"><${Price} value=${cost ?? i.cost_expected} confidence=${i.cost_confidence} />${f.funded ? html`<small>Money set aside</small>` : f.saved > 0 ? html`<small>${money(f.shortfall)} to find</small>` : ''}${wide && spread([i]) && html`<small>${between(spread([i]))}</small>`}</span>`} />`;
 }
 
 const pct = (v, top) => (top ? v / top : 0);

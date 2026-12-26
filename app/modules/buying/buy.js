@@ -1,7 +1,7 @@
 // buy.js - the shopping list, read for a screen. Pure: rows in, values
 // out. Which things are on the list and why is the database's answer
 // (demand_state); trips, funding and benchmarks are the engine's.
-import { trips, funding, readyToBuy, benchmarks, targetCost } from '../../engine/shopping.js';
+import { trips, funding, readyToBuy, benchmarks, targetCost, totals } from '../../engine/shopping.js';
 import { secondHandCheck } from '../../engine/marketplace.js';
 import { isTrusted } from '../../engine/format.js';
 import { HOW, phaseName, themeName, nice } from '../../home/plans/plan.js';
@@ -22,6 +22,9 @@ export function sum(list, cost = inScope) {
   return { n: list.length, total, sure: total === sure, saved: list.reduce((n, i) => n + Number(i.allocated_balance ?? 0), 0), left: priced.reduce((n, i) => n + (cost(i) ? funding(i).shortfall : 0), 0), hire: list.filter((i) => i.is_hire).reduce((n, i) => n + cost(i), 0), unpriced: list.length - priced.length };
 }
 export const parked = (i) => Number(i.cost_expected ?? 0);
+/** What some of them might come to: the lowest figure on each added up,
+ *  and the highest. Nothing when no two figures differ. */
+export function spread(list) { const t = totals(list); return t.high > t.low ? { low: t.low, high: t.high } : null; }
 
 const WHEN = { now: 'Now', next: 'Next', later: 'Later', someday: 'One day' };
 export const AXES = [{ id: 'room', label: 'Room' }, { id: 'horizon', label: 'When' }, { id: 'phase', label: 'Stage' }, { id: 'theme', label: 'Purpose' }, { id: 'acquisition', label: 'How' }];
@@ -29,6 +32,16 @@ const named = { room: (k) => k, horizon: (k) => WHEN[k] ?? nice(k), phase: phase
 /** One run, one list: grouped by whatever decides when you go. */
 export const runs = (list, axis) => trips(list, axis).map((t) => ({ key: t.key, label: (named[axis] ?? nice)(t.key), items: t.items, ...sum(t.items) }));
 export const ready = (list) => readyToBuy(list);
+/** What the pot is saving towards: what matters most of the things still
+ *  short of their money, whatever they cost. */
+export const nextUp = (list, n = 5) => list.filter((i) => !funding(i).funded).sort(byRank).slice(0, n);
+
+/** The lines being looked for second-hand, and what they come to there
+ *  beside what the list says. It changes no figure on the list. */
+export function hunted(list, bench) {
+  const by = new Map((bench ?? []).filter((b) => !b.nothing_outstanding && b.second_hand_good != null).map((b) => [b.work_item_id, b])); const lines = list.filter((i) => by.has(i.id) && i.acquisition !== 'new').map((i) => ({ i, good: Number(by.get(i.id).second_hand_good), fair: Number(by.get(i.id).second_hand_fair), sure: !by.get(i.id).is_unconfirmed, short: secondHandCheck(i, by.get(i.id))?.verdict === 'under' }));
+  const add = (f) => lines.reduce((n, x) => n + f(x), 0); return { lines, listed: add((x) => Number(targetCost(x.i) ?? 0)), good: add((x) => x.good), fair: add((x) => x.fair), sure: lines.every((x) => x.sure), listSure: lines.every((x) => isTrusted(x.i.cost_confidence)), unpriced: lines.filter((x) => targetCost(x.i) == null).length, short: lines.filter((x) => x.short).map((x) => x.i) };
+}
 
 const USED = new Set(['marketplace', 'second_hand', 'reclamation']);
 const range = (list) => (list.length ? { low: Math.min(...list.map((r) => Number(r.price_low ?? r.price_typical))), typical: list.reduce((n, r) => n + Number(r.price_typical ?? r.price_low), 0) / list.length, high: Math.max(...list.map((r) => Number(r.price_high ?? r.price_typical))) } : null);
@@ -50,7 +63,9 @@ export function verdict(item, p, pounds) {
   if (!p || p.target == null) return null; const { used, fresh, target } = p; const wantsNew = item.acquisition === 'new';
   if (wantsNew && fresh) return target < fresh.low ? `The list says ${pounds(target)}. Nobody sells it new for that` : target > fresh.high ? `The list says ${pounds(target)}, more than any price found` : null;
   if (!used) return null; if (target < used.low) return `The list says ${pounds(target)}, less than even a good second-hand price`;
-  return fresh && target >= fresh.low ? `The list allows ${pounds(target)}, enough to buy it new` : target > used.high ? `The list allows ${pounds(target)}, more than second-hand should cost` : null;
+  if (fresh && target >= fresh.typical) return `The list allows ${pounds(target)}, enough to buy it new`;
+  if (fresh && target >= fresh.low) return `The list allows ${pounds(target)}: enough for the cheapest new one, ${pounds(fresh.low)}, not for the usual ${pounds(fresh.typical)}`;
+  return target > used.high ? `The list allows ${pounds(target)}, more than second-hand should cost` : null;
 }
 
 /** One stockpile: how far along, and the pace that finishes it. */

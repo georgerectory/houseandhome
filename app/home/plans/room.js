@@ -6,6 +6,7 @@ import { home, pretend } from '../runtime.js';
 import { jobsOf, WHOLE_HOUSE } from './plan.js';
 import { plural } from './which-house.js';
 import { roomOn, useDrawn } from './drawn.js';
+import { goesOn, roomsNamed } from './ties.js';
 
 /** Everything asked of one room, narrowed the way the lists are. */
 export const allIn = (room) => `${link('projects')}?tab=all&room=${encodeURIComponent(room)}`;
@@ -22,7 +23,4 @@ export function OnPlan({ d, room }) { const { stages } = useDrawn(d.property); c
 
 /** What the materials book says goes on this room: by the room it is
  *  filed under, or by name in its "goes on" line. */
-export function finishes(d, room) {
-  const said = (m) => /^goes on:\s*(.+)$/im.exec(m.notes ?? '')?.[1].toLowerCase() ?? ''; const is = String(room ?? '').toLowerCase(); if (!is) return [];
-  return (d.theme_book ?? []).filter((m) => !['rejected', 'retired'].includes(m.status) && (m.room_name === room || said(m).split(/,| and /).some((x) => x.trim() === is)));
-}
+export const finishes = (d, room) => (room ? (d.theme_book ?? []).filter((m) => !['rejected', 'retired'].includes(m.status) && (m.room_name === room || roomsNamed(goesOn(m), [{ name: room }]).length > 0)) : []);

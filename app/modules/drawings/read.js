@@ -17,7 +17,7 @@ export function choose(index, wantStage, wantVariant) {
 export const LAYERS = [
   { id: 'rooms', name: 'Room names', on: true, in: ['plan'] }, { id: 'sizes', name: 'Room sizes', on: true, in: ['plan'] },
   { id: 'furniture', name: 'Furniture', on: true, in: ['plan', 'solid', 'walk'] }, { id: 'labels', name: 'Furniture names', on: true, in: ['plan'] },
-  { id: 'markers', name: 'Equipment and storage', on: true, in: ['plan'] }, { id: 'swings', name: 'Door swings', on: true, in: ['plan'] },
+  { id: 'markers', name: 'Equipment and storage', on: true, in: ['plan', 'floor'] }, { id: 'swings', name: 'Door swings', on: true, in: ['plan'] },
   { id: 'dimensions', name: 'Overall sizes', on: true, in: ['plan'] }, { id: 'grid', name: 'Metre grid', on: true, in: ['plan'] },
   { id: 'clearance', name: 'Room to move', on: false, in: ['plan'] }, { id: 'roof', name: 'Roof', on: true, in: ['solid', 'walk'] },
   { id: 'glazing', name: 'Glass', on: true, in: ['solid', 'walk'] }, { id: 'doorLeaves', name: 'Doors', on: true, in: ['solid', 'walk'] },
@@ -25,8 +25,9 @@ export const LAYERS = [
 ];
 export const LAYERS_ON = Object.fromEntries(LAYERS.map((l) => [l.id, l.on]));
 /** The layers that do something here. A house with no plot drawn is not
- *  offered one. */
-export const layersIn = (view, building) => LAYERS.filter((l) => l.in.includes(view) && (l.id !== 'plot' || building?.plot));
+ *  offered one. One floor of the solid house is `floor`: what stands in
+ *  it can be named only once the floors above are off. */
+export const layersIn = (view, building) => LAYERS.filter((l) => (l.in.includes(view) || (view === 'floor' && l.in.includes('solid'))) && (l.id !== 'plot' || building?.plot));
 export const changed = (state, view, building) => layersIn(view, building).filter((l) => state[l.id] !== l.on).length;
 
 // --- What stands where --------------------------------------------------
@@ -36,6 +37,18 @@ export function places(d, building) {
   const things = [...(d.assets ?? []).map((a) => ({ ...a, what: 'thing' })), ...(d.storage ?? []).map((s) => ({ ...s, what: 'store', holds: (d.inventory ?? []).filter((v) => v.storage === s.name).map((v) => v.name) }))]; const all = spreadInferred(placeAll(things, building)); const names = names_(d);
   const known = new Set((building.rooms ?? []).map((r) => r.roomKey).filter(Boolean));
   return { on: (level) => placedOn(all, level).map((p, i) => ({ ...p, raw: p, n: i + 1, room: p.room?.name ?? null, sure: p.state === 'placed' })), off: all.filter((p) => p.state === 'unplaced' || p.state === 'foreign').map((p) => ({ thing: p.thing, why: p.state === 'foreign' ? 'Its place is outside this building' : !p.thing.room_key ? 'No room recorded' : known.has(p.thing.room_key) ? 'No place recorded' : `No ${(names[p.thing.room_key] ?? nice(p.thing.room_key)).toLowerCase()} in this version` })) };
+}
+const KINDS = { av: 'Sound and screens', other: 'Something else' }; const STATES = { working: 'Working', degraded: 'Not working well', broken: 'Broken', retired: 'No longer used', wanted: 'Not bought yet' };
+/** Every room, thing and store, for running an eye down. Rooms that
+ *  matter most come first; the rest go in the order of the rooms. */
+export function register(d, building, where, live = []) {
+  const names = names_(d); const order = new Map((d.rooms ?? []).map((r, i) => [r.key, i])); const spend = new Map((d.cost_rollup ?? []).filter((r) => r.dim === 'room').map((r) => [r.key, r])); const floorOf = (key) => building.levels.find((l) => l.id === (building.rooms ?? []).find((r) => r.id === key || r.roomKey === key)?.level) ?? null;
+  const at = new Map([...building.levels.flatMap((l) => where.on(l.id)).map((p) => [p.thing.id, { ref: p.fullRef, sure: p.sure, level: p.level }]), ...where.off.map((p) => [p.thing.id, { ref: null, why: / in this version$/.test(p.why) ? 'Not in this version' : p.why }])]); const none = { ref: null, why: 'No place recorded' };
+  const inTurn = (a, b) => (order.get(a.room_key) ?? 1e6) - (order.get(b.room_key) ?? 1e6) || a.name.localeCompare(b.name);
+  const rooms = (d.rooms ?? []).map((r) => { const c = spend.get(r.key); return { key: r.key, name: r.name, weight: r.room_weight ?? null, jobs: live.filter((j) => j.room_name === r.name).length, cost: c?.cost_base == null ? null : { value: Number(c.cost_base), sure: !Number(c.cost_base_unconfirmed) }, floor: floorOf(r.key) }; }).sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0) || a.name.localeCompare(b.name));
+  const things = [...(d.assets ?? [])].sort(inTurn).map((a) => ({ id: a.id, name: a.name, maker: [a.make, a.model].filter(Boolean).join(' '), warranty: a.warranty_expires_on ?? null, kind: KINDS[a.category] ?? nice(a.category), room: names[a.room_key] ?? null, at: at.get(a.id) ?? none, state: STATES[a.status] ?? 'Not known', confidence: a.confidence }));
+  const stores = [...(d.storage ?? [])].sort(inTurn).map((s) => ({ id: s.id, name: s.name, label: s.label_code ?? null, kind: nice(s.kind), room: names[s.room_key] ?? null, at: at.get(s.id) ?? none, holds: (d.inventory ?? []).filter((v) => v.storage === s.name).map((v) => v.name), confidence: s.confidence }));
+  return { rooms, things, stores, loose: [...things, ...stores].some((x) => x.at.ref && !x.at.sure), squares: [...things, ...stores].find((x) => x.at.sure)?.at.ref ?? [...things, ...stores].find((x) => x.at.ref)?.at.ref ?? null };
 }
 const names_ = (d) => Object.fromEntries((d.rooms ?? []).map((r) => [r.key, r.name])); export { names_ as roomNames };
 /** The rooms on a floor, called what the drawing calls them. Where the

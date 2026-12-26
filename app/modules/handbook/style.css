@@ -17,7 +17,7 @@
 
 /* Words in columns do not fit a hand: each row stands on its own. */
 .handbook-table:not(.handbook-table--figures) :is(tbody, tr, th, td) { display: block; } .handbook-table:not(.handbook-table--figures) thead { position: absolute; clip-path: inset(50%); }
-.handbook-table:not(.handbook-table--figures) tr { padding-block: var(--s3); } .handbook-table:not(.handbook-table--figures) tbody :is(th, td) { padding: 0; } .handbook-table:not(.handbook-table--figures) td { color: var(--ink-2); }
+.handbook-table:not(.handbook-table--figures) tr { padding-block: var(--s3); } .handbook-table:not(.handbook-table--figures) tbody :is(th, td) { padding: 0; } .handbook-table:not(.handbook-table--figures) td { color: var(--ink-2); } .handbook-table:not(.handbook-table--figures) td::before { content: attr(data-head) ': '; } .handbook-table:not(.handbook-table--figures) td:empty { display: none; }
 
 .handbook-turns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); margin-block-start: var(--s6); border-block-start: 1px solid var(--rule-strong); }
 .handbook-turn { display: grid; align-content: start; gap: 0.1rem; padding-block: var(--s3); min-height: 4.5rem; text-align: end; text-decoration: none; } .handbook-turn--back { text-align: start; }
@@ -26,7 +26,7 @@
 .handbook-side { display: none; }
 @media (min-width: 900px), print {
   .handbook-table:not(.handbook-table--figures) { display: table; } .handbook-table:not(.handbook-table--figures) thead { position: static; clip-path: none; } .handbook-table:not(.handbook-table--figures) tbody { display: table-row-group; }
-  .handbook-table:not(.handbook-table--figures) tr { display: table-row; } .handbook-table:not(.handbook-table--figures) :is(th, td) { display: table-cell; } .handbook-table:not(.handbook-table--figures) tbody :is(th, td) { padding: var(--s2) var(--s4) var(--s2) 0; }
+  .handbook-table:not(.handbook-table--figures) tr { display: table-row; } .handbook-table:not(.handbook-table--figures) :is(th, td, td:empty) { display: table-cell; } .handbook-table:not(.handbook-table--figures) td::before { content: none; } .handbook-table:not(.handbook-table--figures) tbody :is(th, td) { padding: var(--s2) var(--s4) var(--s2) 0; }
 }
 @media (min-width: 900px) {
   .handbook-parts { columns: 2; column-gap: 3rem; } .handbook-parts > .sec { break-inside: avoid; margin-block: 0 var(--s6); }

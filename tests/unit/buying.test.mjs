@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AXES, parked, parts, pile, prices, ready, runs, sum, verdict } from '../../app/modules/buying/buy.js';
+import { AXES, hunted, nextUp, parked, parts, pile, prices, ready, runs, spread, sum, verdict } from '../../app/modules/buying/buy.js';
 
 const d = JSON.parse(readFileSync(new URL('../../data/fixtures/demo.json', import.meta.url), 'utf8'));
 const NOW = Date.parse('2027-01-14'); const say = (n) => `\u00a3${n}`;
@@ -32,7 +32,18 @@ test('an old price is shown but never compared, and a looked-up one beats the pr
 
 test('the list is told when its figure cannot be met', () => {
   const p = (target) => ({ target, used: { low: 60, typical: 90, high: 120 }, fresh: { low: 200, typical: 250, high: 300 } }); const either = thing('a', { acquisition: 'either' });
-  assert.match(verdict(either, p(40), say), /less than even/); assert.equal(verdict(either, p(90), say), null); assert.match(verdict(either, p(150), say), /more than second-hand/); assert.match(verdict(either, p(220), say), /buy it new/); assert.match(verdict(thing('a'), p(90), say), /Nobody sells it new/);
+  assert.match(verdict(either, p(40), say), /less than even/); assert.equal(verdict(either, p(90), say), null); assert.match(verdict(either, p(150), say), /more than second-hand/); assert.match(verdict(either, p(220), say), /cheapest new one, \u00a3200, not for the usual \u00a3250/); assert.doesNotMatch(verdict(either, p(249), say), /enough to buy it new/); assert.match(verdict(either, p(250), say), /enough to buy it new/); assert.match(verdict(thing('a'), p(90), say), /Nobody sells it new/);
+});
+
+test('a trip says how far its price might go, and no range is made up', () => {
+  const lounge = d.shopping_list.filter((i) => i.room_name === 'Lounge' && i.demand_state !== 'closed'); assert.deepEqual(spread(lounge), { low: 1270, high: 3690 }); assert.equal(spread([thing('a')]), null); assert.equal(spread([]), null);
+});
+test('next up is what matters most of what is still short, whatever it costs', () => {
+  const list = [thing('paid', { priority: 1, allocated_balance: 100 }), thing('dear', { priority: 2, cost_expected: 9000 }), thing('later', { priority: 9 }), thing('soon', { priority: 3 })]; assert.deepEqual(nextUp(list, 2).map((i) => i.id), ['dear', 'soon']);
+});
+test('what is looked for second-hand is added up beside the list, and changes nothing on it', () => {
+  const bench = (id, more = {}) => ({ work_item_id: id, second_hand_good: 40, second_hand_fair: 60, second_hand_max: 90, cost_if_new: 200, nothing_outstanding: false, is_unconfirmed: false, ...more }); const list = [thing('a', { acquisition: 'used', cost_expected: 30 }), thing('b', { acquisition: 'either', cost_expected: 80 }), thing('new'), thing('got', { acquisition: 'used' })];
+  const h = hunted(list, [bench('a'), bench('b', { is_unconfirmed: true }), bench('new'), bench('got', { nothing_outstanding: true })]); assert.deepEqual([h.lines.length, h.listed, h.good, h.fair, h.sure], [2, 110, 80, 120, false]); assert.deepEqual(h.short.map((i) => i.id), ['a']); assert.equal(hunted(list, null).lines.length, 0);
 });
 
 test('a pile says how many are left and how fast, and rounds a brick to a brick', () => {

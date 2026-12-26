@@ -37,6 +37,20 @@
 .drawings-sides { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s3); align-items: end; } .drawings-sides figure { margin: 0; } .drawings-sides figcaption { margin-block-start: var(--s2); font-weight: 560; } .drawings-sides small { font-weight: 400; font-size: var(--size-s); }
 .drawings-map { height: 18rem; border: 1px solid var(--rule-strong); }
 
+/* The register: in the hand each row is a line and what is known of it,
+   with room to spare it is a table. */
+.drawings-reg tbody th { font-size: 1rem; color: var(--ink); } .drawings-reg small { display: block; font-size: var(--size-s); font-weight: 400; color: var(--ink-2); }
+/* The words are small, what a thumb can hit is not. */
+.drawings-reg td a { position: relative; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.drawings-reg, .drawings-reg :is(tbody, tr, th) { display: block; } .drawings-reg { border-block-start: 1px solid var(--rule); } .drawings-reg thead { position: absolute; clip-path: inset(50%); } .drawings-reg tbody tr { padding-block: var(--s3); border-block-end: 1px solid var(--rule); } .drawings-reg tbody :is(th, td) { padding: 0; border: 0; }
+.drawings-reg td { display: inline; font-size: var(--size-s); line-height: 1.5; color: var(--ink-2); } .drawings-reg td.n { white-space: normal; } .drawings-reg td + td::before { content: ' \00b7  '; } .drawings-reg td[data-say]::before { content: attr(data-say) ' '; } .drawings-reg td + td[data-say]::before { content: ' \00b7  ' attr(data-say) ' '; }
+@media (min-width: 900px), print {
+  .drawings-reg { display: table; border: 0; } .drawings-reg thead { display: table-header-group; position: static; clip-path: none; } .drawings-reg tbody { display: table-row-group; } .drawings-reg tr { display: table-row; } .drawings-reg th { display: table-cell; }
+  .drawings-reg tbody tr { border: 0; } .drawings-reg tbody :is(th, td) { padding: var(--s2) var(--s4) var(--s2) 0; border-block-end: 1px solid var(--rule); } .drawings-reg td { display: table-cell; font-size: inherit; line-height: inherit; } .drawings-reg tbody td:is(td, [data-say])::before { content: none; } .drawings-reg .n { text-align: end; padding-inline-end: var(--s5); }
+}
+
+.drawings-reg td a::after { content: ''; position: absolute; inset: -0.8rem -0.6rem; }
+
 /* --- The house stood up ---------------------------------------------- */
 .drawings-ink .draw { height: min(54svh, 34rem); margin-inline: calc(var(--gutter) * -1); }
 .drawings-ink .draw__turn { inset-inline-start: calc(var(--gutter) - var(--s3)); }
@@ -53,6 +67,9 @@
 .drawings-model[data-full] .drawings-compass { inset-block-start: calc(var(--s3) + env(safe-area-inset-top)); }
 .drawings-compass svg { width: 1.75rem; height: 1.75rem; } .drawings-compass circle { fill: none; stroke: var(--rule-strong); } .drawings-compass path { fill: var(--line-faint); } .drawings-compass .drawings-compass__n { fill: var(--alarm); }
 .drawings-compass span:empty { display: none; }
+.drawings-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .drawings-tags svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.drawings-tags span { position: absolute; inset-block-start: 0; inset-inline-start: 0; padding: 0 var(--s2); background: var(--ground); border: 1px solid var(--rule-strong); border-radius: var(--radius); font-size: var(--size-s); line-height: 1.5; white-space: nowrap; visibility: hidden; }
+.drawings-tags line { stroke: var(--ink); stroke-width: 1; } .drawings-tags circle { fill: var(--lamp); stroke: var(--lamp-ink); stroke-width: 1.5; } .drawings-tags circle[data-loose] { fill: var(--ground); stroke: var(--ink); }
 .drawings-hint { position: absolute; inset-inline: var(--s3); inset-block-end: 4.75rem; margin-inline: auto; width: fit-content; padding: var(--s1) var(--s3); background: var(--ground); border-radius: var(--radius); font-size: var(--size-s); text-align: center; pointer-events: none; }
 .drawings-stick { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 7rem; height: 7rem; margin: -3.5rem; border: 2px solid var(--ink); border-radius: 50%; opacity: 0; transform: translate(var(--x, 0), var(--y, 0)); pointer-events: none; transition: opacity var(--quick) var(--ease); }
 .drawings-stick[data-on] { opacity: 0.75; } .drawings-stick i { position: absolute; inset: 1.9rem; border-radius: 50%; background: var(--ink); transform: translate(var(--dx, 0), var(--dy, 0)); }

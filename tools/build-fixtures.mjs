@@ -106,6 +106,10 @@ const BUY = [
   ['Padlocks and key holders','each',25,60,'make_secure','safety','boot-room'],
   ['Umbrella and outdoor wear','each',60,180,'comfort','comfort','boot-room'],
   ['Trailer','each',400,1200,'outdoor','time_saved','garage'],
+  // The three the second-hand example hunts for, by these names.
+  ['Sofa and armchairs','furniture',500,1300,'comfort','comfort','lounge'],
+  ['Wardrobes and drawers','furniture',60,180,'storage','comfort','bedroom'],
+  ['Mirrors and wall art','each',50,150,'cosmetic','enjoyment','hallway'],
 ];
 
 const uid = (p, i) => `${p}-${String(i).padStart(4, '0')}`;

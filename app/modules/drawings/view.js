@@ -1,5 +1,6 @@
 // Drawings: the house to scale. The plan, the house stood up, a walk
-// through it, how much of everything it holds, and how far to trust it.
+// through it, how much of everything it comes to, what is in it, and how
+// far to trust it.
 import { html, useMemo, useState } from '../../vendor/ui.js';
 import { Segmented, Button, Icon, Note, Sheet, Switch, styles } from '../../ui/kit.js';
 import { setQuery } from '../../shell/router.js';
@@ -11,11 +12,12 @@ import { LAYERS_ON, changed, layersIn, places, roomNames, roomsHere } from './re
 import { Plan } from './plan.js';
 import { Solid, Standing } from './house.js';
 import { Amounts } from './amounts.js';
+import { Register } from './register.js';
 import { Check } from './check.js';
 
 await Promise.all([styles(import.meta.url), styles(import.meta.url, './plan.css')]);
 
-const TABS = [{ id: 'plan', label: 'Plan' }, { id: 'house', label: 'House' }, { id: 'walk', label: 'Walk' }, { id: 'amounts', label: 'Amounts' }, { id: 'check', label: 'Check' }];
+const TABS = [{ id: 'plan', label: 'Plan' }, { id: 'house', label: 'House' }, { id: 'walk', label: 'Walk' }, { id: 'amounts', label: 'Amounts' }, { id: 'register', label: 'Register' }, { id: 'check', label: 'Check' }];
 const KEY = 'hh-drawings-layers';
 
 const Quiet = ({ label, value, options, onChange }) => html`<label class="drawings-pick"><span class="sr">${label}</span><b aria-hidden="true">${options.find((o) => o.id === value)?.name}</b><${Icon} name="right" /><select value=${value} onChange=${(e) => onChange(e.target.value)}>${options.map((o) => html`<option key=${o.id} value=${o.id} selected=${o.id === value}>${o.name}</option>`)}</select></label>`;
@@ -35,9 +37,9 @@ function Drawn({ d, q }) {
   if (s.none) return html`<p class="empty">${d.property.name} has not been drawn yet. It will be once there is a floor plan of it.</p>`;
   if (s.error) return html`<${Note} kind="alarm" title="Could not open the drawing" act=${html`<${Button} onClick=${s.retry}>Try again<//>`}>${s.error}<//>`;
   if (!m) return html`<div class="wait" role="status" aria-busy="true">Unrolling the drawing</div>`;
-  const roomsOn = (level) => roomsHere(building, level, names, live); const tools = (view) => html`<${Layers} view=${view} building=${building} layers=${layers} set=${set} />`; const all = { d, m, building, q, where, names, roomsOn, layers, tools };
+  const roomsOn = (level) => roomsHere(building, level, names, live); const tools = (view) => html`<${Layers} view=${view} building=${building} layers=${layers} set=${set} />`; const all = { d, m, building, q, where, names, roomsOn, layers, tools, live };
   return html`<div class="drawings">${!d.property && html`<${Note} title="This is the example house">No house has been chosen, so there is none of your own to draw.<//>`}<${Version} m=${m} tab=${tab} /><div class="scroll-x drawings-tabs"><${Segmented} label="What to look at" options=${TABS} value=${tab} onChange=${(v) => setQuery({ view: v === 'plan' ? null : v })} /></div>
-    ${tab === 'plan' ? html`<${Plan} ...${all} />` : tab === 'house' ? html`<${Standing} ...${all} />` : tab === 'walk' ? html`<${Solid} key="walk" building=${building} walking=${true} floor=${null} layers=${layers} /><div class="drawings-how drawings-under">${tools('walk')}</div>` : tab === 'amounts' ? html`<${Amounts} ...${all} />` : html`<${Check} ...${all} />`}</div>`;
+    ${tab === 'register' ? html`<${Register} ...${all} />` : tab === 'plan' ? html`<${Plan} ...${all} />` : tab === 'house' ? html`<${Standing} ...${all} />` : tab === 'walk' ? html`<${Solid} key="walk" building=${building} walking=${true} floor=${null} layers=${layers} /><div class="drawings-how drawings-under">${tools('walk')}</div>` : tab === 'amounts' ? html`<${Amounts} ...${all} />` : html`<${Check} ...${all} />`}</div>`;
 }
 
 export default function Drawings({ route }) { return html`<${HousePage} title="Drawings">${(d) => html`<${Drawn} d=${d} q=${route.query} />`}<//>`; }

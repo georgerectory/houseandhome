@@ -4,8 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { composeBuilding } from '../../app/engine/building.js';
-import { amounts, amountsText, changed, changes, choose, faults, floorArea, floors, headline, layersIn, LAYERS_ON, passing, places, plain, roomsHere, sheet, side, sides, sizes, sourceName, unsettled } from '../../app/modules/drawings/read.js';
+import { amounts, amountsText, changed, changes, choose, faults, floorArea, floors, headline, layersIn, LAYERS_ON, passing, places, plain, register, roomsHere, sheet, side, sides, sizes, sourceName, unsettled } from '../../app/modules/drawings/read.js';
 import { destinations, resolvePlace, spawnPlace } from '../../app/modules/drawings/viewer/places.js';
+import { laid } from '../../app/modules/drawings/viewer/tag-room.js';
+import { inRoom, materialsFor, roomsNamed, sameRoom, thingsFor } from '../../app/home/plans/ties.js';
+import { jobsOf } from '../../app/home/plans/plan.js';
 
 const J = (p) => JSON.parse(readFileSync(new URL(`../../data/buildings/${p}`, import.meta.url)));
 const KEYS = ['heather-house', 'larch-house']; const kit = KEYS.map((k) => { const index = J(`${k}/index.json`); const property = J(`${k}/building.json`); return { k, index, property, all: index.stages.flatMap((s) => { const stage = J(`${k}/stages/${s.id}.json`); return s.variants.map((v) => ({ s, v, b: { ...composeBuilding(property, stage, J(`${k}/variants/${v.id}.json`)), name: 'Larch House' } })); }) }; });
@@ -19,6 +22,23 @@ test('it opens on the version asked for, or the first, and never on furniture no
 test('only the layers that do something are offered, and a change is counted where it shows', () => {
   assert.ok(layersIn('plan', bought).some((l) => l.id === 'sizes')); assert.ok(!layersIn('walk', bought).some((l) => l.id === 'grid')); assert.ok(!layersIn('plan', { plot: null }).some((l) => l.id === 'plot'));
   assert.equal(changed(LAYERS_ON, 'plan', bought), 0); assert.equal(changed({ ...LAYERS_ON, grid: false }, 'plan', bought), 1); assert.equal(changed({ ...LAYERS_ON, grid: false }, 'walk', bought), 0);
+});
+const demo = JSON.parse(readFileSync(new URL('../../data/fixtures/demo.json', import.meta.url))); const larch = kit[1].all[0].b;
+test('the register has every room, thing and store, and an unknown says so', () => {
+  const { live } = jobsOf(demo.items); const r = register(demo, larch, places(demo, larch), live); assert.deepEqual([r.rooms.length, r.things.length, r.stores.length], [demo.rooms.length, demo.assets.length, demo.storage.length]); assert.ok(r.rooms.every((x, i) => !i || r.rooms[i - 1].weight >= x.weight)); assert.deepEqual(r.stores.map((s) => s.label).sort(), demo.storage.map((s) => s.label_code).sort());
+  const boiler = r.things.find((a) => a.name === 'Boiler'); assert.deepEqual([boiler.at.ref, boiler.at.level, boiler.room, boiler.confidence], ['G-F1', 'ground', 'Kitchen', 'drafted']); assert.equal(r.things.find((a) => a.name === 'Lawn mower').at.why, 'Not in this version'); assert.equal(r.rooms.find((x) => x.name === 'Greenhouse').cost, null); assert.equal(r.rooms.find((x) => x.name === 'Lounge').cost.sure, false);
+  const bare = register({ rooms: [], assets: [{ id: 'a', name: 'Drill', category: 'power_tool', status: null }], storage: [] }, larch, places({ assets: [{ id: 'a', name: 'Drill' }] }, larch)); assert.deepEqual([bare.things[0].state, bare.things[0].room, bare.things[0].at.why], ['Not known', null, 'No room recorded']);
+});
+test('names on the solid house never touch, never leave it, and stay put when nothing moves', () => {
+  const size = { W: 390, H: 420, keep: [{ x: 0, y: 0, w: 150, h: 52 }] }; const pts = Array.from({ length: 24 }, (_, i) => ({ id: `p${i}`, x: 130 + (i % 6) * 22, y: 160 + Math.floor(i / 6) * 18, w: 60 + (i % 4) * 20, h: 24 })); const out = laid(pts, size); const boxes = pts.filter((p) => out.get(p.id).slot !== null).map((p) => ({ ...out.get(p.id), w: p.w, h: p.h })); assert.ok(boxes.length >= 8); assert.equal(out.size, 24);
+  const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; boxes.forEach((a, i) => { assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= size.W && a.y + a.h <= size.H); assert.ok(!over(a, size.keep[0])); for (const b of boxes.slice(i + 1)) assert.ok(!over(a, b)); for (const p of pts) assert.ok(!over(a, { x: p.x - 4, y: p.y - 4, w: 8, h: 8 })); });
+  const slots = new Map([...out].map(([id, o]) => [id, o.slot])); assert.deepEqual(laid(pts, size, slots), out); assert.equal(laid([{ id: 'off', x: -99, y: -99, w: 10, h: 10 }], size).size, 0); assert.ok(layersIn('floor', bought).some((l) => l.id === 'markers')); assert.ok(!layersIn('solid', bought).some((l) => l.id === 'markers'));
+});
+test('a room, a thing to buy and a material each find what goes with them', () => {
+  const { live } = jobsOf(demo.items); const k = inRoom(demo, 'kitchen', live); assert.equal(k.jobs, live.filter((j) => j.room_name === 'Kitchen').length); assert.ok(k.things.includes('Boiler')); assert.deepEqual(inRoom(demo, 'loft', live).stores, ['Loft boxes, label L-01']); assert.equal(inRoom(demo, 'landing', live).name, null);
+  const item = (t) => demo.items.find((i) => i.title.startsWith(t)); assert.deepEqual(materialsFor(item('Finish plaster'), demo.theme_book).map((m) => m.name), ['Dining room and hall walls']); assert.deepEqual(materialsFor(item('Wall tiles'), demo.theme_book).map((m) => m.name), ['Bathroom wall tile']); assert.deepEqual(materialsFor(item('Kitchen units'), demo.theme_book), []);
+  for (const m of demo.theme_book) for (const i of thingsFor(m, demo.items)) assert.ok(materialsFor(i, demo.theme_book).includes(m)); assert.deepEqual(roomsNamed('Goes on: Dining room, hall', demo.rooms).map((r) => r.name), ['Dining room']);
+  const now = [{ id: 'living', roomKey: 'lounge' }, { id: 'bed1', roomKey: 'bedroom' }, { id: 'bed3', roomKey: 'bedroom' }]; assert.equal(sameRoom({ id: 'lounge', roomKey: 'lounge' }, now).id, 'living'); assert.equal(sameRoom({ id: 'bed2', roomKey: 'bedroom' }, now), null); assert.equal(sameRoom({ id: 'bed1', roomKey: 'bedroom' }, now).id, 'bed1'); assert.equal(sameRoom({ id: 'landing' }, now), null);
 });
 test('the rooms on each floor add up to the floor, and the floors to the house', () => every(({ b }) => {
   const f = floors(b); let all = 0; for (const l of b.levels) { const rooms = roomsHere(b, l.id, {}); const sum = rooms.reduce((n, r) => n + r.area, 0); all += sum; assert.ok(Math.abs(sum - floorArea(b, l.id)) < 0.06, `${l.id} ${sum}`); } assert.ok(Math.abs(all - f.rooms) < 0.06); assert.ok(f.gross > f.rooms);

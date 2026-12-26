@@ -369,8 +369,18 @@ export class Planner {
         this.onHeading?.({ yaw: this.orbitYaw(), name: headingName(this.orbitYaw()) });
       }
       this.renderer.render(this.scene, this.camera);
+      this.onFrame?.(this);
     };
     tick();
+  }
+
+  /** Where a place in the house falls on the canvas, in pixels. Null when
+   *  it is behind whoever is looking. */
+  onScreen(x, y, h) {
+    if (!this.model) return null;
+    const at = new THREE.Vector3(x, h, y).add(this.model.root.position).project(this.camera);
+    if (at.z > 1) return null;
+    return { x: ((at.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - at.y) / 2) * this.canvas.clientHeight };
   }
 
   /** Which way the orbit camera is looking, as a plan-space bearing, so

@@ -13,6 +13,8 @@
 /* The front: a wall of what is wanted. */
 .market-front > div > .sec:first-child, .market-front + .cols > div > .sec:first-child { margin-block-start: var(--s5); }
 .market-house { margin-block-start: var(--s3); }
+.market-line { margin-block: calc(-1 * var(--s4)) var(--s2); }
+.market-waited { margin-block-end: var(--s5); }
 .market-types { display: flex; gap: var(--s2); margin-inline: calc(var(--gutter) * -1); padding: 0 var(--gutter) var(--s3); overflow-x: auto; scrollbar-width: none; }
 .market-types .chip { flex: none; min-height: 2.5rem; padding-inline: var(--s3); font-size: 0.9375rem; }
 .market-types .chip[aria-pressed='true'] { background: var(--lamp); border-color: var(--lamp); color: var(--lamp-ink); }

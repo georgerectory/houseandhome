@@ -52,7 +52,7 @@ export function model(d, now) {
   const kinds = rows.map((b) => {
     const q = place.get(b.id); const own = [...(checks.get(b.id) ?? [])].sort((x, y) => CARE(x) - CARE(y) || (x.sort_order ?? 100) - (y.sort_order ?? 100));
     const gate = canBuyNow(b, state);
-    return { ...b, rank: q?.queue_rank ?? null, saving: q?.saving_vs_new ?? 0, fallbackDue: !!q?.fallback_due, early: gate.can ? null : gate.why,
+    return { ...b, rank: q?.queue_rank ?? null, saving: q?.saving_vs_new ?? 0, weeks: q?.weeks_hunted ?? null, fallbackFrom: b.tier === 'day_one' ? q?.fallback_from ?? null : null, fallbackDue: !!q?.fallback_due, early: gate.can ? null : gate.why,
       // The engine's first reason is the tier, which the screen says itself.
       reasons: (q?.reasons ?? []).slice(1).filter((r) => r !== gate.why), standing: q ? (gate.can ? 'wanted' : 'early') : Number(b.wanted_qty) > 0 && Number(b.qty_outstanding) === 0 ? 'have' : 'none',
       left: Number(b.qty_outstanding), checks: own, makers: makers.filter((k) => k.category === b.category), evidence: seen.get(b.id) ?? null, review: review.get(b.id) ?? [] };
@@ -63,7 +63,7 @@ export function model(d, now) {
   // A stand-in was paid for, so it is in what was spent. What it "saved"
   // against the real thing is not a saving, so it is not in that.
   const all = ledgerTotals(finds, d.mp_totals ?? []); const real = ledgerTotals(finds.filter((f) => !f.is_placeholder), d.mp_totals ?? []);
-  return { today, state, brief: d.mp_brief ?? null, kinds, finds, live, bought: bought.filter((f) => !f.is_placeholder), standins: bought.filter((f) => f.is_placeholder), down: finds.filter((f) => f.status !== 'bought' && (f.verdict === 'pass' || f.status === 'passed' || f.status === 'lost')),
+  return { today, state, brief: d.mp_brief ?? null, kinds, due: kinds.filter((k) => k.fallbackDue), finds, live, bought: bought.filter((f) => !f.is_placeholder), standins: bought.filter((f) => f.is_placeholder), down: finds.filter((f) => f.status !== 'bought' && (f.verdict === 'pass' || f.status === 'passed' || f.status === 'lost')),
     makers, grounds: d.mp_grounds ?? [], alerts, sweeps: sweepsDue(d.mp_searches ?? [], today), lessons: lessons(finds, d.mp_grounds ?? []), review: d.mp_threshold_review ?? [], totals: d.mp_totals ?? [], newBuys: d.mp_new_buys ?? [], position: d.mp_budget_position ?? null, beside: d.mp_budget_vs_benchmarks ?? [],
     money: { spent: all.spent, left: all.to_find_good, sure: all.trusted, guess: all.unconfirmed_share, saved: real.saved_vs_new, under: real.saved_vs_fair, n: real.purchases, paid: all.purchases } };
 }
@@ -141,7 +141,16 @@ export function seek(q, m) {
   return { kinds: m.kinds.filter((k) => has(k.name, k.keywords ?? [], k.misspellings ?? [], TYPES[k.category] ?? '')), makers: m.makers.filter((k) => has(k.name, k.aliases ?? [])), finds: m.finds.filter((f) => LIVE.has(f.status) && f.verdict !== 'pass' && has(f.title)) };
 }
 
+/** What a purchase saved, with the fetching counted. A stand-in is not
+ *  the thing that was wanted, so it saved nothing. */
+export function savings(f) {
+  if (f.is_placeholder) return []; const side = (v, what) => { const n = num(v); return n === null ? null : `${pounds(Math.abs(Math.round(n)))} ${n >= 0 ? 'under' : 'over'} ${what}`; };
+  return [side(f.saved_vs_fair, 'the going rate'), side(f.saved_vs_new, 'new')].filter(Boolean);
+}
+
 // --- Beside what others spend ------------------------------------------
+/** Ours is more than every published figure it can be held against. */
+export const overAll = (rows) => { const r = rows.filter((x) => x.ratio != null); return r.length > 0 && r.every((x) => x.position === 'above'); };
 const COVERS = { furniture: 'furniture only', furnishing: 'everything in it', furnishing_and_decorating: 'decorating as well' };
 /** Each published figure and ours for the same ground, on one scale. */
 export function besides(rows) {

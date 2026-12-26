@@ -12,11 +12,17 @@
 // give. Between them the rows reach every band, grade, verdict, status
 // and buy window, a placeholder, a verdict that no longer stands, and a
 // threshold the evidence disputes.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import {
   board, ledger, tierTotals, priceEvidence, thresholdReview, lineBenchmark,
   budgetPosition, versusBenchmarks,
 } from '../app/engine/marketplace.js';
+
+// The lines three of the profiles fill are the example house's own, so a
+// link from a sofa lands on the sofa.
+const LIST = JSON.parse(readFileSync(new URL('../data/fixtures/demo.json', import.meta.url), 'utf8')).items;
+const line = (title) => { const i = LIST.find((x) => x.title === title); if (!i) throw new Error(`"${title}" is not on the example's buying list: run build-fixtures first`); return { id: i.id, title: i.title, cost_expected: i.cost_expected, cost_confidence: i.cost_confidence, status: i.status }; };
+const SEATING = line('Sofa and armchairs'); const DRAWERS = line('Wardrobes and drawers'); const MIRRORS = line('Mirrors and wall art'); const lines = [SEATING, DRAWERS, MIRRORS];
 
 const TODAY = '2026-06-01';
 const HH = 'demo';
@@ -55,11 +61,11 @@ const P = (key, name, category, tier, o = {}) => ({
 });
 
 const profiles = [
-  P('sofa', 'Roll-arm sofa', 'seating', 'day_one', { size_class: 'large', buy_window: 'from_exchange', work_item_id: 'line-seating',
+  P('sofa', 'Roll-arm sofa', 'seating', 'day_one', { size_class: 'large', buy_window: 'from_exchange', work_item_id: SEATING.id,
     price_steal: 80, price_good: 200, price_fair: 350, price_max: 550, price_new: 1800,
     fallback: 'Borrow one, or a sound stand-in at the steal price.', fallback_weeks: 8, misspellings: ['setee'] }),
   P('chest', 'Chest of drawers', 'storage', 'day_one', { size_class: 'large', buy_window: 'from_exchange', wanted_qty: 2,
-    work_item_id: 'line-storage', price_steal: 40, price_good: 80, price_fair: 130, price_max: 200, price_new: 650,
+    work_item_id: DRAWERS.id, price_steal: 40, price_good: 80, price_fair: 130, price_max: 200, price_new: 650,
     price_confidence: 'researched', misspellings: ['chester draws'] }),
   P('lamps', 'Table lamps', 'lighting', 'day_one', { size_class: 'small', wanted_qty: 4,
     price_steal: 5, price_good: 12, price_fair: 25, price_max: 40, price_new: 120, supply: 'common',
@@ -67,7 +73,7 @@ const profiles = [
   P('side_table', 'Side table', 'tables', 'first_month', { anchor_of: 'sofa', wanted_qty: 2, price_good: 20, price_fair: 40, price_steal: 8, price_max: 70, price_new: 200 }),
   P('rug', 'Wool rug', 'textiles', 'first_month', { wanted_qty: 1, price_steal: 40, price_good: 90, price_fair: 180, price_max: 320, price_new: 1200,
     price_confidence: 'confirmed', confidence: 'confirmed', captured_on: '2025-02-01' }),
-  P('mirror', 'Wall mirror', 'mirrors_art', 'first_year', { size_class: 'small', work_item_id: 'line-mirrors' }),
+  P('mirror', 'Wall mirror', 'mirrors_art', 'first_year', { size_class: 'small', work_item_id: MIRRORS.id }),
   P('stone', 'Garden stone', 'garden', 'opportunistic', { supply: 'rare', buy_window: 'after_move', price_good: 80, price_fair: 140, price_steal: 40, price_max: 220, price_new: 400 }),
   P('cutlery', 'Canteen of cutlery', 'kitchen_dining', 'first_month', { size_class: 'small', supply: 'common',
     price_steal: 15, price_good: 30, price_fair: 55, price_max: 90, price_new: 400 }),
@@ -204,12 +210,6 @@ const observations = [
     profiles.find((p) => p.id === f.profile_id).key, 'asking', f.asking_price, f.seen_on, { find_id: f.id, confidence: 'actual' })),
 ];
 
-// The shopping lines three of the profiles fill, in the shape the page reads.
-const lines = [
-  { id: 'line-seating', title: 'Sofa and armchairs', cost_expected: 900, cost_confidence: 'drafted', status: 'planned' },
-  { id: 'line-storage', title: 'Wardrobes and drawers', cost_expected: 120, cost_confidence: 'drafted', status: 'planned' },
-  { id: 'line-mirrors', title: 'Mirrors and wall art', cost_expected: 100, cost_confidence: 'drafted', status: 'planned' },
-];
 
 // Looks, not use: everything else counts as utility.
 for (const p of profiles) if (['rug', 'mirror', 'stone', 'clock'].includes(p.key)) p.purpose = 'aesthetic';

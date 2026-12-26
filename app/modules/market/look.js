@@ -2,10 +2,10 @@
 // good, and what to pay. The same page for a kind of thing and for one
 // listing, because they are the same three questions.
 import { html, useState } from '../../vendor/ui.js';
-import { Page, Section, Schedule, Row, Button, Icon, say as toast } from '../../ui/kit.js';
+import { Page, Section, Schedule, Row, Button, Icon, Note, say as toast } from '../../ui/kit.js';
 import { say } from '../../shell/words.js';
 import { Fold, plural } from '../../home/plans/which-house.js';
-import { BAND, GRADE, HOW, LIVE, WHEN, WHO, about, disputed, forClaude, judge, pounds, rests, typed } from './help.js';
+import { BAND, GRADE, HOW, LIVE, WHEN, WHO, about, disputed, forClaude, judge, pounds, rests, savings, typed } from './help.js';
 import { held, keep, drop } from './hand.js';
 import { Drawn } from './drawn.js';
 import { PriceLine } from './line.js';
@@ -43,7 +43,7 @@ const Trip = ({ f }) => { if (f.distance_miles == null) return html`<span>Distan
 
 /** What is on record about one listing. */
 function Told({ f }) {
-  return html`<${Section} title="What was seen" side=${say.date(f.seen_on)}><div class="stack-s">${f.what_it_is && html`<p>${f.what_it_is}</p>`}${f.verdict_reason && html`<p>${f.verdict_reason}</p>`}<p class="t-2 t-s">${[PLACE[f.platform] && `On ${PLACE[f.platform]}`, f.style_fit ? `suits the house ${f.style_fit} out of 5` : 'nobody has said how it suits the house'].filter(Boolean).join(', ')}. ${html`<${Trip} f=${f} />`}</p></div>
+  return html`<${Section} title="What was seen" side=${say.date(f.seen_on)}><div class="stack-s">${f.what_it_is && html`<p>${f.what_it_is}</p>`}${f.verdict_reason && html`<p>${f.verdict_reason}</p>`}${f.maker_name && html`<p>${`Made by ${f.maker_name}${f.maker_evidence ? `: ${f.maker_evidence}` : ', though nobody wrote down the mark'}`}</p>`}<p class="t-2 t-s">${[PLACE[f.platform] && `On ${PLACE[f.platform]}`, f.style_fit ? `suits the house ${f.style_fit} out of 5` : 'nobody has said how it suits the house'].filter(Boolean).join(', ')}. ${html`<${Trip} f=${f} />`}</p></div>
     ${f.message && html`<div class="market-words"><p>${f.message}</p><${Button} icon="copy" onClick=${() => copy(f.message, 'Copied. Send it to the seller yourself')}>Copy the message<//></div><p class="t-2 t-s">No deposit, and pay on the doorstep.</p>`}<//>`;
 }
 
@@ -51,11 +51,14 @@ export function Look({ kind, find, m }) {
   const hand = useHand(kind, find); const fixed = !!find && !LIVE.has(find.status); const [text, setText] = useState(hand.price); const price = typed(hand.price); const maker = kind.makers.find((k) => k.id === hand.maker) ?? m.makers.find((k) => k.id === hand.maker) ?? null;
   const settled = find && ['offered', 'agreed'].includes(find.status); const j = judge({ kind: settled ? { ...kind, early: null } : kind, price, count: hand.count, answers: hand.answers, maker, state: m.state, own: find && { open: find.open, stop: find.stop } });
   const many = Number(kind.wanted_qty) > 1 || (kind.unit && kind.unit !== 'each') || hand.count > 1; const seen = m.finds.filter((f) => f.profile_id === kind.id && f.id !== find?.id);
-  const lede = find ? html`<a class="market-up" href=${at(kind)}>${kind.name}</a>` : `${WHEN[kind.tier]}. ${kind.standing === 'have' ? `You have ${Number(kind.wanted_qty) === 1 ? 'the one' : `the ${Number(kind.wanted_qty)}`} you wanted.` : kind.standing === 'none' ? 'None wanted.' : Number(kind.wanted_qty) === 1 ? 'Still to find.' : `${kind.left} of ${Number(kind.wanted_qty)} still to find.`}`;
-  const say1 = j.act === 'leave' ? j : fixed ? { head: BAND[find.price_band] ?? null, text: find.status === 'bought' ? `Paid ${pounds(find.paid)}${Number(find.travel_cost) ? ` and ${pounds(find.travel_cost)} to fetch it` : ''}, ${say.date(find.bought_on)}.` : find.status === 'lost' ? 'Gone to somebody else.' : 'Turned down.' }
+  const line = kind.work_item_id && kind.list_title ? html`<a class="market-up" href=${`#/buying/${encodeURIComponent(kind.work_item_id)}`}>${kind.list_title} on the buying list</a>` : null;
+  const lede = find ? html`<a class="market-up" href=${at(kind)}>${kind.name}</a>` : `${WHEN[kind.tier]}. ${kind.standing === 'have' ? `You have ${Number(kind.wanted_qty) === 1 ? 'the one' : `the ${Number(kind.wanted_qty)}`} you wanted.` : kind.standing === 'none' ? 'None wanted.' : Number(kind.wanted_qty) === 1 ? 'Still to find.' : `${kind.left} of ${Number(kind.wanted_qty)} still to find.`}${kind.weeks > 0 ? ` ${plural(kind.weeks, 'week')} looking so far.` : ''}${Number(kind.placeholder_qty) > 0 && kind.left > 0 ? ' A stand-in will do until then.' : ''}`;
+  const say1 = j.act === 'leave' ? j : fixed ? { head: BAND[find.price_band] ?? null, text: find.status === 'bought' ? `Paid ${pounds(find.paid)}${Number(find.travel_cost) ? ` and ${pounds(find.travel_cost)} to fetch it` : ''}, ${say.date(find.bought_on)}. ${[savings(find).join(' and '), GRADE[find.quality_grade] ?? 'Not judged'].filter(Boolean).join('. ')}.` : find.status === 'lost' ? 'Gone to somebody else.' : 'Turned down.' }
     : find && !hand.touched ? { head: BAND[find.price_band] ?? null, text: `${find.waits.who === 'house' ? 'Too early to buy' : WHO[find.waits.who]}. ${find.waits.text}` } : find?.status === 'agreed' ? { ...j, text: j.open.length ? `${plural(j.open.length, 'check')} to do before you pay.` : 'Pay what was agreed.' } : j;
   const type = (e) => { setText(e.target.value); hand.set({ price: e.target.value }); }; const again = () => { hand.clear(); setText(find?.asking_price == null ? '' : String(Number(find.asking_price))); };
   return html`<${Back} /><${Page} title=${find?.title ?? kind.name} lede=${lede}>
+    ${line && html`<p class="market-line"><span class="t-2">For</span> ${line}</p>`}
+    ${!find && kind.fallbackDue && html`<div class="market-waited"><${Note} kind="warn" title="Waited long enough">${kind.fallback} Then keep looking for the real one.<//></div>`}
     <div class="market-look"><div class="market-look__price">
       <div class="market-ask"><${Drawn} kind=${kind} have=${find ? find.status === 'bought' : Number(kind.bought_qty) > 0} />${fixed ? html`<div class="market-ask__was"><span>They asked</span><b>${find.asking_price == null ? 'Not known' : pounds(find.asking_price)}</b></div>` : html`<label class="market-ask__field"><span>They want</span><span class="market-ask__box"><i aria-hidden="true">${'\u00a3'}</i><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="9" placeholder="price" value=${text} onInput=${type} /></span></label>`}</div>
         ${many && !fixed && html`<div class="market-ask__many" role="group" aria-label="How many for that"><${Button} icon="minus" label="One fewer" disabled=${hand.count <= 1} onClick=${() => hand.set({ count: hand.count - 1 })} /><span>for ${hand.count}</span><${Button} icon="plus" label="One more" disabled=${hand.count >= 24} onClick=${() => hand.set({ count: hand.count + 1 })} /></div>`}
@@ -69,7 +72,7 @@ export function Look({ kind, find, m }) {
       <${Checks} kind=${kind} hand=${hand} find=${find} fixed=${fixed} j=${j} />
       <${Names} kind=${kind} hand=${hand} fixed=${fixed} />
       <div class="sched market-folds" role="list" aria-label="More about it"><${Fold} title="Where the price comes from" sub=${kind.review.length ? 'The sold prices now disagree' : null}><${PriceFrom} kind=${kind} /><//>
-        ${(kind.reasons.length > 0 || kind.fallback) && html`<${Fold} title=${kind.rank ? `Why it is number ${kind.rank} to look for` : 'If none turns up'}><div class="stack-s">${kind.reasons.length > 0 && html`<p>${kind.reasons.join(' ')}</p>`}${kind.fallback && html`<p>${kind.rank ? 'If none turns up: ' : ''}${kind.fallback}</p>`}</div><//>`}
+        ${(kind.reasons.length > 0 || kind.fallback) && html`<${Fold} title=${kind.rank ? `Why it is number ${kind.rank} to look for` : 'If none turns up'}><div class="stack-s">${kind.reasons.length > 0 && html`<p>${kind.reasons.join(' ')}</p>`}${kind.fallback && html`<p>${kind.rank ? `If none turns up${kind.fallbackFrom ? ` by ${say.date(kind.fallbackFrom)}${m.state === 'none' ? ', and there is a house' : ''}` : ''}: ` : ''}${kind.fallback}</p>`}</div><//>`}
         ${(kind.keywords ?? []).length > 0 && html`<${Fold} title="What to type to find one"><div class="chips">${[...kind.keywords, ...(kind.misspellings ?? [])].map((w) => html`<button type="button" class="chip" key=${w} onClick=${() => copy(w, `${w}: copied`)}><${Icon} name="copy" />${w}</button>`)}</div><//>`}
         ${seen.length > 0 && html`<${Fold} title="Others of these" sub=${plural(seen.length, 'listing')}><${Schedule} label="Others">${seen.map((f) => html`<${FindRow} key=${f.id} f=${f} />`)}<//><//>`}</div>
     </div></div><//>`;

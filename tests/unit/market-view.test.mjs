@@ -4,12 +4,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { along, besides, disputed, forClaude, judge, model, pounds, rests, seek, typed, waiting, zones } from '../../app/modules/market/help.js';
+import { along, besides, disputed, forClaude, judge, model, overAll, pounds, rests, savings, seek, typed, waiting, zones } from '../../app/modules/market/help.js';
 import { SHAPE, shapeOf } from '../../app/modules/market/drawn.js';
 
 const demo = JSON.parse(readFileSync(new URL('../../data/fixtures/marketplace.json', import.meta.url), 'utf8')); const m = model(demo, '2026-06-01'); const kind = (k) => m.kinds.find((x) => x.key === k); const find = (t) => m.finds.find((f) => f.title.startsWith(t));
 const P = { price_steal: 40, price_good: 80, price_fair: 130, price_max: 200 };
 
+test('a wait that has gone on long enough says so, with what to do instead, and only once there is a house', () => {
+  assert.equal(m.due.length, 0); assert.equal(kind('sofa').weeks, 13); assert.equal(kind('sofa').fallbackFrom, '2026-04-26'); const sold = model({ ...demo, house_state: 'exchanged' }, '2026-06-01'); assert.deepEqual(sold.due.map((k) => k.key).sort(), ['lamps', 'sofa']); for (const k of sold.due) assert.ok(k.fallback && k.weeks > 0);
+});
+test('a purchase says what it saved, and a stand-in saved nothing', () => {
+  assert.deepEqual(savings(find('Pine chest')), ['\u00a355 under the going rate', '\u00a3575 under new']); assert.deepEqual(savings(find('Small wool rug')), []); assert.deepEqual(savings({ saved_vs_fair: -5, saved_vs_new: null }), ['\u00a35 over the going rate']);
+});
+test('only when ours is above every published figure is that said', () => { const r = (position, ratio = 1) => ({ position, ratio }); assert.ok(overAll([r('above'), r('above')])); assert.ok(!overAll([r('above'), r('within')])); assert.ok(!overAll([r('above', null)])); assert.ok(!overAll([])); });
 test('a price falls where the steps say it does', () => {
   const z = zones(P); assert.deepEqual(z.map((x) => x.id), ['steal', 'good', 'fair', 'over']); assert.equal(along(40, z), 0.25); assert.equal(along(60, z), 0.375); assert.equal(along(80, z), 0.5); assert.equal(along(130, z), 0.75); assert.equal(along(165, z), 0.875); assert.equal(along(5000, z), 1); assert.equal(along(0, z), 0); assert.equal(along(null, z), null);
   assert.deepEqual(zones({ price_good: 80, price_fair: 130 }).map((x) => [x.id, x.from, x.to]), [['good', 0, 80], ['fair', 80, 130], ['over', 130, 195]]); assert.deepEqual(zones({ price_good: 80 }), []);

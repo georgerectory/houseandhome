@@ -108,3 +108,19 @@ test('balances carry forward across deposits', () => {
   const total = list.reduce((s, i) => s + i.allocatedBalance, 0);
   assert.equal(Math.round(total * 1e6), Math.round(300 * 1e6), 'three £100 deposits should total £300');
 });
+
+test('three thirds of a price pay for it, and it says so', () => {
+  // 350 in thirds adds up to 349.99999999999994 as fractions.
+  let one = [{ id: 'a', targetCost: 350, allocatedBalance: 0 }]; let last;
+  for (let m = 0; m < 3; m++) { [last] = allocate(one, 350 / 3); one = [{ ...one[0], allocatedBalance: last.balanceAfter }]; }
+  assert.deepEqual([last.balanceAfter, last.fundedAfter], [350, true]);
+  assert.equal(projectFunding([{ id: 'a', targetCost: 350 }], 350 / 3)[0].monthsToFund, 3);
+  const [held] = allocate([{ id: 'a', targetCost: 350, allocatedBalance: 349.99999999999994 }], 5); assert.deepEqual([held.amount, held.fundedAfter], [0, true]);
+  const [short] = allocate([{ id: 'a', targetCost: 350, allocatedBalance: 0 }], 349.99); assert.equal(short.fundedAfter, false, 'a penny short is still short');
+});
+
+test('everything on a list fills in the end, whatever it costs', () => {
+  const list = Array.from({ length: 90 }, (_, i) => ({ id: `i${i}`, targetCost: Math.round((7 + i * 13.37) * 100) / 100, allocatedBalance: i % 3 ? 0 : 1 / 3 }));
+  const months = Math.ceil(list.reduce((s, i) => s + i.targetCost, 0) / 1000); const p = projectFunding(list, 1000);
+  assert.deepEqual(p.filter((x) => !x.monthsToFund).map((x) => x.id), []); assert.ok(Math.max(...p.map((x) => x.monthsToFund)) <= months);
+});

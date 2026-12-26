@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { bestFit, chased, coverage, dryFrom, fits, found, leader, lanes, limitOf, loanAt, moves, noWhatIfs, parted, priceOf, queryFor, routesOf, ruleWords, runIn, saleLanes, scaleFor, sketchOf, spread, stops, thisWeek, verdict, whatIfs, workOut } from '../../app/modules/road/help.js';
+import { DEPENDS, LIMIT_RESTS, bestFit, cashOf, cashRange, certainty, chased, checkpointOf, coverage, dryFrom, evidenceOf, fits, found, howFar, joinedTo, leader, lanes, limitOf, loanAt, misses, moves, nextStep, noWhatIfs, ownFigures, parted, priceOf, queryFor, restingOn, restsOn, routesOf, ruleWords, runIn, saleLanes, scaleFor, sketchOf, spread, stops, thisWeek, verdict, whatIfs, workOut } from '../../app/modules/road/help.js';
+import { BEHIND, changedBy, feeds, homeOf, joined, waitsOn } from '../../app/modules/road/links.js';
 import { control } from '../../app/engine/road-ahead/page/state.js';
 
 const read = () => JSON.parse(readFileSync(new URL('../../data/fixtures/road-ahead.json', import.meta.url))); const data = read(); const TODAY = data.meta.generated; const w = workOut(data, {}); const list = chased(w, TODAY);
@@ -71,4 +72,43 @@ test('an empty database is empty, not broken', () => {
 });
 test('houses without the figures still show, saying nothing is worked out', () => {
   const e = workOut({ ...data, variables: [] }, {}); assert.equal(e.rows.length, data.register.length); const l = chased(e, TODAY); assert.ok(l.length > 0 && l.every((s) => s.x.now === null && !s.stops.length)); assert.equal(leader(l).clear, false);
+});
+test('what an answer rests on is counted exactly, and the house\'s own figures are said apart', () => {
+  const count = (keys) => restingOn(keys, w.labels).length; assert.equal(count(DEPENDS.verdict), 15); assert.equal(count(LIMIT_RESTS), 12); assert.equal(count(DEPENDS.walk_away), 11); assert.equal(count(DEPENDS.forever_budget), 51);
+  assert.equal(restsOn(DEPENDS.verdict, w.labels, { own: [w.of('L02').row] }), 'None of the 15 figures behind it that apply to every house is confirmed, nor are this house\'s own price, value and work.');
+  const sure = { ...w.labels, 'ceiling.hard': { ...w.labels['ceiling.hard'], confidence: 'confirmed' } }; assert.match(restsOn(DEPENDS.verdict, sure), /^1 of the 15 figures .* is confirmed\.$/);
+  const guess = { ...w.labels, 'ceiling.hard': { ...w.labels['ceiling.hard'], confidence: 'researched' } }; assert.match(restsOn(DEPENDS.verdict, guess), /^None/); assert.match(restsOn(['a'], { a: { confidence: 'actual' } }, { who: 'road' }), /^All of the 1 figure behind it that applies to every road/);
+  // Worked out from two others, so nobody could confirm it; set by hand, it counts.
+  assert.equal(restingOn(DEPENDS.forever_budget, { ...w.labels, 'mortgage.house1_max_multiple': { value: 5 } }).length, 52);
+  assert.deepEqual(ownFigures(w.of('G01')), []); assert.equal(ownFigures(w.of('L03')).find((f) => f.name === 'Likely to go for').now, '\u00a3350k'); assert.equal(restingOn(['nowhere'], {})[0].now, 'Not known');
+});
+test('profit at its best, and what the owner\'s own price leaves', () => {
+  assert.equal(w.of('L02').now.profit_opt_hi, 121000); const j = w.of('L03').now.judgement; assert.equal(j.walk_away, 520250); assert.equal(j.bid_limit, 360000); assert.equal(Math.round(j.profit_opt / 1000), 26); assert.equal(Math.round(j.cash_left / 1000), -12);
+});
+test('a rule missed is named by its code, and the next step by its day', () => {
+  assert.deepEqual(misses(w.of('L06')), [{ code: 'RV-3', text: 'Misses RV-3: House 1 has at least 2 bedrooms as found' }]); assert.deepEqual(misses(w.of('L02')), []);
+  const step = { next_step: { step: 'Viewing: bring a torch', due_on: '2026-10-07' }, auction_on: '2026-10-21' }; assert.equal(nextStep(step, TODAY), 'Viewing, Wed 7 Oct'); assert.equal(nextStep(step, '2026-10-07'), 'Viewing, today'); assert.match(nextStep(step, '2026-10-08'), /^Viewing, was due Wed 7 Oct$/); assert.equal(nextStep({ next_step: null }, TODAY), null);
+});
+test('below zero from, and lowest in, are two months on one scale', () => {
+  const runs = w.runs(); const r = runs.find((x) => x.road.code === 'GE'); const c = cashOf(r); assert.equal(c.below, '2029-03'); assert.equal(c.when, '2032-03'); assert.ok(c.low < 0);
+  const range = cashRange(runs); assert.equal(Math.round(range.lo / 1000) * 1000, Math.min(...runs.map((x) => x.head.min_cash))); for (const x of runs) for (const [, v] of x.result.trace) assert.ok(v >= range.lo && v <= range.hi); assert.deepEqual(cashRange([{ result: { trace: [['2027-01', 5]] } }]), { lo: 0, hi: 5 }); assert.equal(cashRange([]), null);
+  assert.deepEqual([true, false, null].map((near) => howFar({ near })), ['Near home', 'Further away', null]);
+});
+test('a decision says how sure it is, on what, and when it is looked at again', () => {
+  assert.deepEqual(['H', 'M', 'L', null].map(certainty), ['High', 'Medium', 'Low', null]); assert.equal(evidenceOf('STATED'), 'you said it'); assert.equal(evidenceOf(null), null);
+  assert.equal(checkpointOf('CP1', data.next, TODAY), 'Mon 30 Nov, the broker has answered (CP1)'); assert.equal(checkpointOf('CP1', [], TODAY), 'CP1, no date'); assert.equal(checkpointOf(null, data.next, TODAY), null);
+});
+test('a figure names every sum it feeds, and the words find exactly those', () => {
+  const fed = feeds(data); const of = (key) => fed.get(key).map((f) => f.text); const under = (sum) => data.variables.filter((v) => of(v.key).includes(BEHIND[sum]) || of(v.key).some((f) => f.includes(BEHIND[sum]))).map((v) => v.key).sort();
+  assert.deepEqual(under('house'), [...DEPENDS.verdict].sort()); assert.deepEqual(under('road'), restingOn(DEPENDS.forever_budget, w.labels).map((f) => f.key).sort()); assert.ok(under('offer').includes('mortgage.rate') && !under('offer').includes('verdict.strong'));
+  assert.deepEqual(of('ceiling.hard'), ['the limit and answer on every house']); assert.deepEqual(of('rules.house1_min_beds'), ['rule RV-3']); assert.deepEqual(of('counterfactual.rent'), []); assert.equal(fed.size, data.variables.length);
+});
+test('a decision leads to what it changed, and never by half a code', () => {
+  assert.deepEqual(changedBy('D-03', data).map((c) => c.text), ['rule RV-2']); assert.deepEqual(changedBy('D-07', data), []);
+  const d = read(); d.changes[0].why = 'Decided in D-04'; d.variables[0].source = 'D-041, not this one'; d.signals[0].links = [{ type: 'decision', code: 'D-04', reads: 'Settles' }]; assert.deepEqual(changedBy('D-04', d).map((c) => [c.text, c.more.see]), [['the figure Take-home pay today', 'figures'], ['your words', 'words']]);
+  const cp = data.next.find((n) => n.title.startsWith('CP1:')); assert.equal(waitsOn(cp.title, data.decisions)?.checkpoint, 'CP1'); assert.equal(waitsOn('Dentist', data.decisions), null);
+});
+test('everything named has a home on this screen, or none is offered', () => {
+  for (const s of data.signals) for (const l of joined(s, data)) assert.ok(l.path || l.more, `${s.code} ${l.type}`); assert.equal(joinedTo(data.signals.find((s) => s.code === 'S-02'), data)[0].name, 'House 1 is within this many minutes of home (75 minutes)');
+  assert.deepEqual(homeOf('listing', 'L03'), { path: 'L03' }); assert.equal(homeOf('evidence', 'E01', data).path, 'L01'); assert.equal(homeOf('evidence', 'gone', data), null); assert.equal(homeOf('something else', 'X'), null); for (const c of data.changes) assert.ok(homeOf(c.entity_type, c.code));
 });

@@ -27,6 +27,11 @@
 export const DEFAULTS = Object.freeze({ decay: 0.85, floorShare: 0.10 });
 
 const MICRO = 1_000_000;
+/** Money is compared as whole micro-pounds, as numeric(14,6) does in the
+ *  database. Added up as fractions, three thirds of 350 come to
+ *  349.99999999999994 and a thing that is paid for never says so. */
+const micro = (v) => Math.round(Number(v ?? 0) * MICRO);
+const unfunded = (i) => i.targetCost != null && micro(i.allocatedBalance) < micro(i.targetCost);
 
 /**
  * Weight for one rank in a list of n.
@@ -61,7 +66,7 @@ export function allocate(items, amount, opts = {}) {
   let left = Math.round(amount * MICRO);
   const rows = items.map((item, i) => ({
     item, rank: i + 1, weight: weightForRank(i + 1, n, decay, floorShare), base: 0,
-    need: item.targetCost == null ? Infinity : Math.max(0, Math.round((item.targetCost - (item.allocatedBalance ?? 0)) * MICRO)),
+    need: item.targetCost == null ? Infinity : Math.max(0, micro(item.targetCost) - micro(item.allocatedBalance)),
   }));
 
   // Whoever would be given more than they need gets what they need and
@@ -81,18 +86,17 @@ export function allocate(items, amount, opts = {}) {
   for (const r of [...open].sort((a, b) => (b.frac - a.frac) || (a.rank - b.rank))) { if (left <= 0) break; r.base += 1; left -= 1; }
 
   return rows.map((r) => {
-    const amt = r.base / MICRO;
-    const balance = (r.item.allocatedBalance ?? 0) + amt;
+    const balance = micro(r.item.allocatedBalance) + r.base;
     const target = r.item.targetCost ?? null;
     return {
       id: r.item.id,
       title: r.item.title ?? '',
       rank: r.rank,
       weight: r.weight,
-      amount: amt,
+      amount: r.base / MICRO,
       targetCost: target,
-      balanceAfter: balance,
-      fundedAfter: target != null && balance >= target,
+      balanceAfter: balance / MICRO,
+      fundedAfter: target != null && balance >= micro(target),
     };
   });
 }
@@ -105,7 +109,7 @@ export function allocate(items, amount, opts = {}) {
 export function projectFunding(items, monthly, opts = {}, horizonMonths = 120) {
   const state = items.map((i) => ({ ...i, allocatedBalance: i.allocatedBalance ?? 0 }));
   const eta = new Map();
-  let open = state.filter((i) => i.targetCost != null && i.allocatedBalance < i.targetCost);
+  let open = state.filter(unfunded);
 
   for (let m = 1; m <= horizonMonths && open.length; m++) {
     for (const row of allocate(open, monthly, opts)) {
@@ -113,7 +117,7 @@ export function projectFunding(items, monthly, opts = {}, horizonMonths = 120) {
       item.allocatedBalance = row.balanceAfter;
       if (row.fundedAfter && !eta.has(row.id)) eta.set(row.id, m);
     }
-    open = state.filter((i) => i.targetCost != null && i.allocatedBalance < i.targetCost);
+    open = state.filter(unfunded);
   }
   return state.map((i) => ({
     id: i.id,

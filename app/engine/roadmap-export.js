@@ -8,7 +8,7 @@
 // One column list feeds both formats, so CSV and JSON can never drift
 // into describing different things.
 
-import { themeLabel, bandLabel, endBandLabel, barKids, stepsOf, colStart, colEnd } from './roadmap-model.js';
+import { themeLabel, bandLabel, endBandLabel, barKids, stepsOf, colStart, colEnd, roomOf } from './roadmap-model.js';
 
 const COLUMNS = [
   ['priority', 'Priority'], ['title', 'Title'], ['kind', 'Kind'],
@@ -18,8 +18,12 @@ const COLUMNS = [
   ['cost_worst', 'Cost high'], ['cost_confidence', 'Cost confidence'],
   ['allocated_balance', 'Saved so far'],
   ['duration_min_minutes', 'Minutes low'], ['duration_max_minutes', 'Minutes high'],
-  ['physical_demand', 'Physical demand'], ['setting', 'Setting'],
+  ['min_session_minutes', 'Shortest session, minutes'],
+  ['physical_demand', 'Physical demand'], ['posture', 'Posture'], ['setting', 'Setting'],
+  ['needs_daylight', 'Needs daylight'], ['house_benefit', 'What it buys the house'],
 ];
+/** Work with no room is on the whole house, in a file as on the screen. */
+const cell = (i, f) => (f === 'room_name' ? (i.level === 'project' ? i.room_name : roomOf(i)) : i[f]) ?? null;
 
 export const EXPORT_COLUMNS = COLUMNS;
 
@@ -33,13 +37,13 @@ const csvCell = (v) => {
 
 export function toCSV(items) {
   const head = COLUMNS.map(([, label]) => csvCell(label)).join(',');
-  const rows = items.map((i) => COLUMNS.map(([f]) => csvCell(i[f])).join(','));
+  const rows = items.map((i) => COLUMNS.map(([f]) => csvCell(cell(i, f))).join(','));
   return [head, ...rows].join('\n');
 }
 
 export function toJSON(items) {
   return JSON.stringify(
-    items.map((i) => Object.fromEntries(COLUMNS.map(([f]) => [f, i[f] ?? null]))),
+    items.map((i) => Object.fromEntries(COLUMNS.map(([f]) => [f, cell(i, f)]))),
     null, 2);
 }
 
@@ -52,7 +56,7 @@ export function itemExport(item, ctx) {
     details: item.details,
     kind: item.kind,
     level: item.level,
-    room: item.room_name,
+    room: cell(item, 'room_name'),
     trade: item.trade,
     also_touches: (item.associated_trades ?? []).length ? item.associated_trades : null,
     intent: themeLabel(item, ctx),
@@ -72,6 +76,9 @@ export function itemExport(item, ctx) {
     allocated_balance: item.allocated_balance,
     duration_min_minutes: item.duration_min_minutes,
     duration_max_minutes: item.duration_max_minutes,
+    min_session_minutes: item.min_session_minutes,
+    materials_ready: item.materials_ready,
+    needs_daylight: item.needs_daylight || null,
     tools_required: (item.tools_required ?? []).length ? item.tools_required : null,
     setting: item.setting,
     physical_demand: item.physical_demand,

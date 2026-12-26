@@ -111,8 +111,11 @@ const BUY = [
 const uid = (p, i) => `${p}-${String(i).padStart(4, '0')}`;
 const mid = (a, b) => Math.round(((a + b) / 2) * 100) / 100;
 
+// What an invented surveyor thought of them. A room nobody has rated
+// stays unknown, so the page that prints the condition shows both.
+const STATE = { kitchen: 'poor', dining: 'poor', bathroom: 'poor', hallway: 'tired', lounge: 'tired', bedroom: 'sound', garden: 'tired' };
 const rooms = ROOMS.map(([key, name, room_type, room_weight], i) => ({
-  id: uid('room', i), key, name, room_type, room_weight, condition: 'unknown', confidence: 'drafted',
+  id: uid('room', i), key, name, room_type, room_weight, condition: STATE[key] ?? 'unknown', confidence: 'drafted',
 }));
 const roomBy = Object.fromEntries(rooms.map((r) => [r.key, r]));
 

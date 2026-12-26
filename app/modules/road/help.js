@@ -11,6 +11,8 @@ import { roadPhases } from '../../engine/road-ahead/charts/timeline.js';
 import { kilo, ticks } from '../../engine/road-ahead/charts/scale.js';
 import { monthIndex, addMonths, parseYm } from '../../engine/road-ahead/money.js';
 import { provenance, DEPENDS } from '../../engine/road-ahead/provenance.js';
+import { showFigure, unitOf } from '../../engine/road-ahead/page/figures.js';
+import { isTrusted } from '../../engine/format.js';
 import { walk, priceToMatch, resolveInputs } from '../../engine/routes.js';
 
 export { daysBetween, keysMonth, monthName, DEPENDS };
@@ -60,6 +62,13 @@ export function stops(x) {
   if (/^Walk away/.test(x.now.grade)) out.push({ id: 'profit', text: 'Too little left in it at that price' });
   return out;
 }
+/** Every rule a house breaks or misses, by its code and in words. */
+export const misses = (x) => x.rules.filter((c) => c.pass === false).map((c) => ({ code: c.code, text: `${c.severity === 'block' ? 'Breaks' : 'Misses'} ${c.code}: ${ruleWords(c).replace(/^No /, 'no ')}` }));
+/** The next step written down for a house, its long label cut at the colon. */
+export function nextStep(row, today) {
+  const s = row.next_step; if (!s) return null; const what = s.step.split(':')[0]; const on = String(s.due_on).slice(0, 10); if (row.auction_on && on === row.auction_on.slice(0, 10)) return what;
+  return on < today ? `${what}, was due ${day(on, today)}` : `${what}, ${on === today ? 'today' : day(on, today)}`;
+}
 /** The money's answer in words, beside what it leaves. */
 export const verdict = (x) => { const g = x.now?.grade; if (!g) return 'Not worked out yet'; const [, main, extra] = /^(.*?)(?: \((.*)\))?$/.exec(g); return extra === 'stretch' ? `${main}, cash thin` : extra ? `${main}, ${extra}` : main; };
 
@@ -104,12 +113,55 @@ export function runIn(pipeline, code, today) {
 export const parted = (i) => { const at = i.what.indexOf(': '); const who = i.what.slice(0, at); const what = i.what.slice(at + 2); return i.lots.length ? { title: what.replace(/ \([^()]*\)$/, ''), sub: `${i.lots.map((l) => short(l.name)).join(', ')}. ${who}` } : { title: `${who}: ${what.charAt(0).toLowerCase()}${what.slice(1)}`, sub: [i.notes, i.status === 'moved' ? 'The date moved' : null].filter(Boolean).join('. ') || null }; };
 /** What has a date in the next week, or failing that the next thing that has. */
 export function thisWeek(data, today, days = 7) {
-  const own = data.next.filter((n) => n.source !== 'pipeline' && n.on_date >= today).map((n) => ({ on: n.on_date, title: n.title, sub: null, lots: [] })); const sale = agenda(data, today).map((i) => ({ on: i.on, ...parted(i), lots: i.lots }));
+  const own = data.next.filter((n) => n.source !== 'pipeline' && n.on_date >= today).map((n) => ({ on: n.on_date, title: n.title, sub: null, lots: [], diary: true })); const sale = agenda(data, today).map((i) => ({ on: i.on, ...parted(i), lots: i.lots }));
   const all = [...sale, ...own].sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0)); const until = addDays(today, days); const soon = all.filter((i) => i.on <= until); return { soon, then: all.find((i) => i.on > until) ?? null };
 }
 
-/** How far the figures behind an answer have been confirmed. */
-export const resting = (keys, labels) => { const p = provenance(keys, labels); return { of: p.inputs, sure: p.inputs - p.untrusted.length }; };
+/** The figures behind an answer that somebody writes down. The income
+ *  multiple is worked out from two others unless it is set, so unless it
+ *  is there is nothing of it to confirm. */
+const written = (keys, labels) => keys.filter((key) => key !== 'mortgage.house1_max_multiple' || labels[key]);
+/** How far they have been confirmed. */
+const resting = (keys, labels) => { const p = provenance(written(keys, labels), labels); return { of: p.inputs, sure: p.inputs - p.untrusted.length }; };
+/** What a limit rests on: the walk-away sums, and the most ever bid. */
+export const LIMIT_RESTS = Object.freeze([...DEPENDS.walk_away, 'ceiling.hard']);
+/** Exactly what is counted, said in one line. The figures in `keys` are
+ *  the ones used for every house (or every road); a house's own price,
+ *  value and work are never in that count, so they are said apart.
+ *  `own` is the house, or the houses, being spoken of. */
+export function restsOn(keys, labels, { who = 'house', own = [] } = {}) {
+  const r = resting(keys, labels); const loose = own.filter((row) => !isTrusted(row.confidence)).length; const whose = own.length > 1 ? "each house's" : "this house's"; const all = r.sure === r.of; const count = `${plural(r.of, 'figure')} behind it that ${r.of === 1 ? 'applies' : 'apply'} to every ${who}`;
+  const said = r.sure === 0 ? `None of the ${count} is confirmed` : all ? `All of the ${count} are confirmed` : `${r.sure} of the ${count} ${r.sure === 1 ? 'is' : 'are'} confirmed`;
+  return `${said}${loose ? `, ${r.sure === 0 ? 'nor are' : 'but not'} ${whose} own price, value and work` : ''}.`;
+}
+/** Those figures one by one, with what each is now. */
+export const restingOn = (keys, labels) => written(keys, labels).map((key) => { const v = labels[key]; return { key, name: named(v?.label ?? key), now: has(v?.value) ? showFigure(v.value, unitOf(key, v.unit)) : 'Not known', confidence: v?.confidence ?? null, evidence: v?.evidence ?? null }; });
+/** What a house's own sums were given, and what each was based on. */
+export function ownFigures(x) {
+  if (!x.L) return []; const l = x.row.labels ?? {}; const { L } = x; const fee = L.pct ? `${Math.round(L.pct * 1000) / 10}%${L.fee ? `, at least ${k(L.fee)}` : ''}` : has(L.fee) ? `\u00a3${Math.round(L.fee).toLocaleString('en-GB')}` : null;
+  return [['Likely to go for', k(L.likely_buy), l.likely_buy], ['Worth when finished', `${k(L.fin_lo)} to ${k(L.fin_hi)}`, l.fin_hi ?? l.fin_lo], ['The work, before any help', k(L.works), l.works], ['Minutes from home', has(L.mins) ? String(L.mins) : 'Not known', l.mins], ["Buyer's fee", fee ?? 'Not known', l.fee ?? l.pct]].map(([name, now, evidence]) => ({ name, now, evidence: evidence ?? null }));
+}
+/** Several things said on one line, each as its own sentence. */
+export const sentences = (parts) => parts.filter(Boolean).map((p) => String(p).replace(/\.$/, '')).join('. ').replace(/([?!])\. /g, '$1 ');
+/** With a small first letter, to follow a colon; a name or "I" keeps its own. */
+export const small = (text) => (/^(I\b|[A-Z]{2}|\S+ [A-Z])/.test(text) ? String(text) : `${String(text).charAt(0).toLowerCase()}${String(text).slice(1)}`);
+/** The four kinds of evidence, in words (docs/GLOSSARY.md). */
+const EVIDENCE = { STATED: 'you said it', VERIFIED: 'a dated source', ESTIMATE: 'an estimate', CHECK: 'needs a professional to check' };
+export const evidenceOf = (label) => (has(label) ? EVIDENCE[label] ?? String(label) : null);
+export const certainty = (c) => ({ H: 'High', M: 'Medium', L: 'Low' }[c] ?? null);
+/** When a decision is looked at again. The record holds a checkpoint's
+ *  code; its day is in the diary, under a title that starts with it. */
+export function checkpointOf(checkpoint, diary, today) {
+  if (!has(checkpoint)) return null; const at = (diary ?? []).find((n) => String(n.title).startsWith(`${checkpoint}:`)); if (!at) return `${checkpoint}, no date`;
+  const what = at.title.slice(checkpoint.length + 1).trim(); return `${day(at.on_date, today)}, ${what.charAt(0).toLowerCase()}${what.slice(1)} (${checkpoint})`;
+}
+/** What the owner's words are joined to, each by its name, so a figure
+ *  they would change is named beside them. */
+export function joinedTo(s, data) {
+  const cut = (t) => (String(t).length > 80 ? `${String(t).slice(0, 78).replace(/\s+\S*$/, '')}...` : String(t)); const by = (list, code, key = 'code') => (list ?? []).find((r) => r[key] === code);
+  const say = { ra_variable: ['the figure', (c) => { const v = by(data.variables, c, 'key'); return v && `${named(v.label ?? c)} (${showFigure(v.value, unitOf(c, v.unit))})`; }], ra_rule: ['rule', (c) => { const r = by(data.rules, c); return r && `${ruleWords({ rule: r.rule, value: by(data.variables, r.params?.[0], 'key')?.value })} (${c})`; }], road: ['the road', (c) => by(data.roads, c)?.name], decision: ['the decision', (c) => by(data.decisions, c)?.title], listing: ['', (c) => by(data.register, c)?.name], signal: ['your words', (c) => { const o = by(data.signals, c); return o && cut(o.words); }], evidence: ['the finding', (c) => { const e = by(data.evidence, c); return e && cut(e.claim); }] };
+  return (s.links ?? []).filter((l) => l.code).map((l) => { const [word, name] = say[l.type] ?? [l.type, () => null]; return { type: l.type, code: l.code, reads: String(l.reads ?? 'About'), word, name: name(l.code) ?? l.code }; });
+}
 /** The loan at a price beside the mortgage in principle. */
 export function loanAt(price, ctx) { const mip = ctx.P['mortgage.mip_amount']; const dep = ctx.V.deposit_pct; if (![price, mip, dep].every(Number.isFinite)) return null; const loan = price * (1 - dep); return { loan, mip, over: Math.max(0, loan - mip) }; }
 
@@ -121,6 +173,12 @@ export function lanes(w) {
 }
 /** The first month a road's cash is below nothing: not its worst month. */
 export const dryFrom = (trace) => trace.find(([, cash]) => cash < 0)?.[0] ?? null;
+/** The two things to know about a road's cash, which are two months: the
+ *  first it is below zero, if it ever is, and the one it is lowest in. */
+export const cashOf = ({ result, head }) => ({ below: dryFrom(result.trace), low: head.min_cash, when: head.min_cash_when });
+/** One scale for the cash of every road being compared, nought included. */
+export function cashRange(runs) { const all = runs.flatMap((r) => r.result.trace.map(([, c]) => c)); return all.length ? { lo: Math.min(0, ...all), hi: Math.max(0, ...all) } : null; }
+export const howFar = (road) => (road.near === true ? 'Near home' : road.near === false ? 'Further away' : null);
 /** Where the other headline scenarios would put each road's budget. */
 export const spread = (w, code) => { const v = w.heads().map((h) => ({ key: h.key, name: h.name, value: h.heads.get(code)?.forever_today ?? null })).filter((h) => has(h.value)); return v.length ? { all: v, lo: Math.min(...v.map((h) => h.value)), hi: Math.max(...v.map((h) => h.value)) } : null; };
 

@@ -6,10 +6,15 @@ import { Button, Sheet, Segmented, Range, say as toast } from '../../ui/kit.js';
 import { setQuery, link } from '../../shell/router.js';
 import { CONTROLS, GROUPS, showValue, formatValue, parseValue } from '../../engine/road-ahead/page/state.js';
 import { scenarioMessage } from '../../engine/road-ahead/page/message.js';
-import { k, gap, day, plural, sketchOf, whatIfs, noWhatIfs, queryFor, resting } from './help.js';
+import { k, gap, day, plural, sketchOf, whatIfs, noWhatIfs, queryFor, restsOn } from './help.js';
 
 /** A link inside this screen, taking any what-ifs with it. */
 export const to = (query, path, more) => { const q = [whatIfs(query), more && new URLSearchParams(more).toString()].filter(Boolean).join('&'); return `${path ? link('road', path) : '#/road'}${q ? `?${q}` : ''}`; };
+
+/** Things said in a line, each a link to where it lives. */
+export const Links = ({ q, list }) => list.map((l, i) => html`${i ? '; ' : ''}${l.path || l.more ? html`<a href=${to(q, l.path, l.more)}>${l.text}</a>` : l.text}`);
+/** The one thing a link came for: on the screen, near its top. */
+export function At({ on, children }) { const ref = useRef(null); useEffect(() => { if (on) ref.current.scrollIntoView({ block: 'start' }); }, [on]); return html`<div class="road-at" ref=${ref}>${children}</div>`; }
 
 /** How wide a box is, so words are put only where they fit. */
 export function useWide() { const ref = useRef(null); const [w, set] = useState(0); useEffect(() => { const o = new ResizeObserver(([e]) => set(Math.round(e.contentRect.width))); o.observe(ref.current); return () => o.disconnect(); }, []); return [ref, w]; }
@@ -45,8 +50,9 @@ export const Scale = ({ scale }) => html`<span class="road-scale" aria-hidden="t
 export const Mark = ({ is, children }) => html`<span class="road-key"><b class=${`road-mark road-mark--${is}`} aria-hidden="true"></b>${children}</span>`;
 export const Key = ({ over }) => html`<p class=${over ? 'road-keys road-keys--over' : 'road-keys'}><${Mark} is="guide">Guide or asking<//><${Mark} is="likely">Likely to go for<//><${Mark} is="limit">Limit<//></p>`;
 export const Room = ({ p }) => (p.room === null ? html`<span class="t-2 t-s">Not worked out</span>` : html`<span class="road-room" data-over=${p.room < 0 ? 'true' : null}><b>${gap(p.room)}</b><small>${p.room < 0 ? 'over' : 'of room'}</small></span>`);
-/** Whose limit it is, and that it is a model, said once. */
-export const Rests = ({ on, labels, what = 'A model' }) => { const r = resting(on, labels); return html`<p class="road-rests">${what}: ${r.sure === r.of ? 'every figure behind it is confirmed' : r.sure ? `${r.sure} of the ${r.of} figures behind it are confirmed` : `none of the ${r.of} figures behind it is confirmed yet`}.</p>`; };
+/** That it is a model, and exactly how much under it is confirmed, with
+ *  the way to those figures one by one. */
+export const Rests = ({ on, labels, who, own, href }) => html`<p class="road-rests">A model. ${restsOn(on, labels, { who, own })}${href && html` <a href=${href}>See them</a>`}</p>`;
 
 /** The days up to a sale, each step a mark on the way. */
 export function RunIn({ run, today }) {

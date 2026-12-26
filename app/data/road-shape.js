@@ -15,7 +15,7 @@ export const ROAD_SHAPE = Object.freeze({
   rules: ['code', 'scope', 'kind', 'rule', 'check_id', 'params', 'severity', 'decision_code'],
   // ra_register: a listing, its latest appraisal with figures, its
   // current judgements and the next pipeline step.
-  register: ['id', 'code', 'kit_ref', 'name', 'address', 'postcode', 'links', 'source', 'house_code', 'lot',
+  register: ['id', 'property_id', 'code', 'kit_ref', 'name', 'address', 'postcode', 'links', 'source', 'house_code', 'lot',
     'auction_on', 'auction_at', 'sale_method', 'property_type', 'detached', 'beds', 'baths', 'floor_area_m2',
     'plot_acres', 'condition', 'minutes_from_home', 'guide_price', 'asking_price', 'fee', 'fee_pct', 'purpose',
     'status', 'status_reason', 'reaction', 'flag', 'category', 'notes', 'confidence', 'checked_on',

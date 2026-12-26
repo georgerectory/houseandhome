@@ -54,7 +54,7 @@
       "name": "Hallway",
       "room_type": "hallway",
       "room_weight": 4,
-      "condition": "unknown",
+      "condition": "tired",
       "confidence": "drafted"
     },
     {
@@ -63,7 +63,7 @@
       "name": "Lounge",
       "room_type": "living",
       "room_weight": 4,
-      "condition": "unknown",
+      "condition": "tired",
       "confidence": "drafted"
     },
     {
@@ -72,7 +72,7 @@
       "name": "Kitchen",
       "room_type": "kitchen",
       "room_weight": 5,
-      "condition": "unknown",
+      "condition": "poor",
       "confidence": "drafted"
     },
     {
@@ -81,7 +81,7 @@
       "name": "Dining room",
       "room_type": "dining",
       "room_weight": 3,
-      "condition": "unknown",
+      "condition": "poor",
       "confidence": "drafted"
     },
     {
@@ -99,7 +99,7 @@
       "name": "Main bedroom",
       "room_type": "bedroom",
       "room_weight": 4,
-      "condition": "unknown",
+      "condition": "sound",
       "confidence": "drafted"
     },
     {
@@ -108,7 +108,7 @@
       "name": "Bathroom",
       "room_type": "bathroom",
       "room_weight": 5,
-      "condition": "unknown",
+      "condition": "poor",
       "confidence": "drafted"
     },
     {
@@ -162,7 +162,7 @@
       "name": "Garden",
       "room_type": "garden",
       "room_weight": 3,
-      "condition": "unknown",
+      "condition": "tired",
       "confidence": "drafted"
     },
     {
@@ -573,7 +573,7 @@
       "funding_stream": "pot",
       "duration_min_minutes": 40,
       "duration_max_minutes": 90,
-      "min_session_minutes": 40,
+      "min_session_minutes": 30,
       "effort": "small",
       "skill_level": "basic",
       "tools_required": [
@@ -582,7 +582,9 @@
       ],
       "setting": "indoor",
       "physical_demand": "moderate",
-      "posture": [],
+      "posture": [
+        "kneeling"
+      ],
       "mess_level": "dusty",
       "noise_level": "quiet",
       "weather_needs": [],
@@ -2445,13 +2447,15 @@
       "funding_stream": "pot",
       "duration_min_minutes": 720,
       "duration_max_minutes": 1200,
-      "min_session_minutes": 60,
+      "min_session_minutes": 90,
       "effort": null,
       "skill_level": "basic",
       "tools_required": [],
       "setting": "indoor",
       "physical_demand": "moderate",
-      "posture": [],
+      "posture": [
+        "kneeling"
+      ],
       "mess_level": "wet",
       "noise_level": "quiet",
       "weather_needs": [],
@@ -2697,8 +2701,8 @@
       "resolved_at": null,
       "updated_at": null,
       "resolution": null,
-      "house_benefit": null,
-      "benefit_status": null,
+      "house_benefit": "Every wall and floor on the ground floor seen, so nothing is covered up wet or unsafe.",
+      "benefit_status": "drafted",
       "confidence": "drafted",
       "sort_order": 110,
       "priority": 36,
@@ -2772,8 +2776,8 @@
       "resolved_at": null,
       "updated_at": null,
       "resolution": null,
-      "house_benefit": null,
-      "benefit_status": null,
+      "house_benefit": "Lights, sockets and heating that work in every room, on one set of drawings.",
+      "benefit_status": "drafted",
       "confidence": "drafted",
       "sort_order": 118,
       "priority": 37,
@@ -3149,11 +3153,13 @@
       "tools_required": [],
       "setting": "outdoor",
       "physical_demand": "moderate",
-      "posture": [],
+      "posture": [
+        "overhead"
+      ],
       "mess_level": "clean",
       "noise_level": "quiet",
       "weather_needs": [],
-      "needs_daylight": false,
+      "needs_daylight": true,
       "drying_or_curing_hours": null,
       "season_window": [],
       "two_person_job": false,
@@ -3170,8 +3176,8 @@
       "resolved_at": null,
       "updated_at": null,
       "resolution": null,
-      "house_benefit": null,
-      "benefit_status": null,
+      "house_benefit": "The back bedroom ceiling stays dry through the winter.",
+      "benefit_status": "confirmed",
       "confidence": "drafted",
       "sort_order": 107,
       "priority": 44,
@@ -3228,7 +3234,7 @@
       "mess_level": "clean",
       "noise_level": "quiet",
       "weather_needs": [],
-      "needs_daylight": false,
+      "needs_daylight": true,
       "drying_or_curing_hours": null,
       "season_window": [],
       "two_person_job": false,
@@ -3302,13 +3308,15 @@
       ],
       "setting": "outdoor",
       "physical_demand": "moderate",
-      "posture": [],
+      "posture": [
+        "reaching"
+      ],
       "mess_level": "clean",
       "noise_level": "quiet",
       "weather_needs": [
         "dry"
       ],
-      "needs_daylight": false,
+      "needs_daylight": true,
       "drying_or_curing_hours": null,
       "season_window": [],
       "two_person_job": true,
@@ -3373,7 +3381,7 @@
       "funding_stream": "pot",
       "duration_min_minutes": 960,
       "duration_max_minutes": 1500,
-      "min_session_minutes": 60,
+      "min_session_minutes": 180,
       "effort": null,
       "skill_level": "basic",
       "tools_required": [
@@ -3382,7 +3390,10 @@
       ],
       "setting": "indoor",
       "physical_demand": "heavy",
-      "posture": [],
+      "posture": [
+        "kneeling",
+        "overhead"
+      ],
       "mess_level": "very_messy",
       "noise_level": "loud",
       "weather_needs": [],
@@ -4078,8 +4089,8 @@
       "resolved_at": null,
       "updated_at": null,
       "resolution": null,
-      "house_benefit": null,
-      "benefit_status": null,
+      "house_benefit": "No water coming in anywhere, and a certificate for the wiring.",
+      "benefit_status": "confirmed",
       "confidence": "drafted",
       "sort_order": 104,
       "priority": 56,
@@ -4305,7 +4316,7 @@
       "funding_stream": "pot",
       "duration_min_minutes": 240,
       "duration_max_minutes": 420,
-      "min_session_minutes": 60,
+      "min_session_minutes": 120,
       "effort": null,
       "skill_level": "basic",
       "tools_required": [
@@ -4337,8 +4348,8 @@
       "resolved_at": null,
       "updated_at": null,
       "resolution": null,
-      "house_benefit": null,
-      "benefit_status": null,
+      "house_benefit": "Wires and pipes can run above the dining room without a cut in new plaster.",
+      "benefit_status": "drafted",
       "confidence": "drafted",
       "sort_order": 113,
       "priority": 60,
@@ -4567,7 +4578,9 @@
       ],
       "setting": "indoor",
       "physical_demand": "heavy",
-      "posture": [],
+      "posture": [
+        "kneeling"
+      ],
       "mess_level": "clean",
       "noise_level": "quiet",
       "weather_needs": [],
@@ -4663,8 +4676,8 @@
       "resolved_at": null,
       "updated_at": null,
       "resolution": null,
-      "house_benefit": null,
-      "benefit_status": null,
+      "house_benefit": "A lower gas bill, and a warm room to sleep in.",
+      "benefit_status": "drafted",
       "confidence": "drafted",
       "sort_order": 121,
       "priority": 65,
@@ -6418,7 +6431,7 @@
       "funding_stream": "pot",
       "duration_min_minutes": 120,
       "duration_max_minutes": 240,
-      "min_session_minutes": 60,
+      "min_session_minutes": 45,
       "effort": "medium",
       "skill_level": "basic",
       "tools_required": [
@@ -6427,13 +6440,15 @@
       ],
       "setting": "outdoor",
       "physical_demand": "heavy",
-      "posture": [],
+      "posture": [
+        "bending"
+      ],
       "mess_level": "clean",
       "noise_level": "quiet",
       "weather_needs": [
         "dry"
       ],
-      "needs_daylight": false,
+      "needs_daylight": true,
       "drying_or_curing_hours": null,
       "season_window": [],
       "two_person_job": false,
@@ -7882,14 +7897,16 @@
       ],
       "setting": "outdoor",
       "physical_demand": "moderate",
-      "posture": [],
+      "posture": [
+        "bending"
+      ],
       "mess_level": "clean",
       "noise_level": "quiet",
       "weather_needs": [
         "dry",
         "frost-free"
       ],
-      "needs_daylight": false,
+      "needs_daylight": true,
       "drying_or_curing_hours": null,
       "season_window": [
         "spring"
@@ -13395,7 +13412,7 @@
       "funding_stream": "pot",
       "duration_min_minutes": 40,
       "duration_max_minutes": 90,
-      "min_session_minutes": 40,
+      "min_session_minutes": 30,
       "effort": "small",
       "skill_level": "basic",
       "tools_required": [
@@ -13404,7 +13421,9 @@
       ],
       "setting": "indoor",
       "physical_demand": "moderate",
-      "posture": [],
+      "posture": [
+        "kneeling"
+      ],
       "mess_level": "dusty",
       "noise_level": "quiet",
       "weather_needs": [],
@@ -15429,13 +15448,15 @@
       "funding_stream": "pot",
       "duration_min_minutes": 720,
       "duration_max_minutes": 1200,
-      "min_session_minutes": 60,
+      "min_session_minutes": 90,
       "effort": null,
       "skill_level": "basic",
       "tools_required": [],
       "setting": "indoor",
       "physical_demand": "moderate",
-      "posture": [],
+      "posture": [
+        "kneeling"
+      ],
       "mess_level": "wet",
       "noise_level": "quiet",
       "weather_needs": [],
@@ -15699,8 +15720,8 @@
       "resolved_at": null,
       "updated_at": null,
       "resolution": null,
-      "house_benefit": null,
-      "benefit_status": null,
+      "house_benefit": "Every wall and floor on the ground floor seen, so nothing is covered up wet or unsafe.",
+      "benefit_status": "drafted",
       "confidence": "drafted",
       "sort_order": 110,
       "priority": 36,
@@ -15780,8 +15801,8 @@
       "resolved_at": null,
       "updated_at": null,
       "resolution": null,
-      "house_benefit": null,
-      "benefit_status": null,
+      "house_benefit": "Lights, sockets and heating that work in every room, on one set of drawings.",
+      "benefit_status": "drafted",
       "confidence": "drafted",
       "sort_order": 118,
       "priority": 37,
@@ -16199,11 +16220,13 @@
       "tools_required": [],
       "setting": "outdoor",
       "physical_demand": "moderate",
-      "posture": [],
+      "posture": [
+        "overhead"
+      ],
       "mess_level": "clean",
       "noise_level": "quiet",
       "weather_needs": [],
-      "needs_daylight": false,
+      "needs_daylight": true,
       "drying_or_curing_hours": null,
       "season_window": [],
       "two_person_job": false,
@@ -16220,8 +16243,8 @@
       "resolved_at": null,
       "updated_at": null,
       "resolution": null,
-      "house_benefit": null,
-      "benefit_status": null,
+      "house_benefit": "The back bedroom ceiling stays dry through the winter.",
+      "benefit_status": "confirmed",
       "confidence": "drafted",
       "sort_order": 107,
       "priority": 44,
@@ -16284,7 +16307,7 @@
       "mess_level": "clean",
       "noise_level": "quiet",
       "weather_needs": [],
-      "needs_daylight": false,
+      "needs_daylight": true,
       "drying_or_curing_hours": null,
       "season_window": [],
       "two_person_job": false,
@@ -16364,13 +16387,15 @@
       ],
       "setting": "outdoor",
       "physical_demand": "moderate",
-      "posture": [],
+      "posture": [
+        "reaching"
+      ],
       "mess_level": "clean",
       "noise_level": "quiet",
       "weather_needs": [
         "dry"
       ],
-      "needs_daylight": false,
+      "needs_daylight": true,
       "drying_or_curing_hours": null,
       "season_window": [],
       "two_person_job": true,
@@ -16441,7 +16466,7 @@
       "funding_stream": "pot",
       "duration_min_minutes": 960,
       "duration_max_minutes": 1500,
-      "min_session_minutes": 60,
+      "min_session_minutes": 180,
       "effort": null,
       "skill_level": "basic",
       "tools_required": [
@@ -16450,7 +16475,10 @@
       ],
       "setting": "indoor",
       "physical_demand": "heavy",
-      "posture": [],
+      "posture": [
+        "kneeling",
+        "overhead"
+      ],
       "mess_level": "very_messy",
       "noise_level": "loud",
       "weather_needs": [],
@@ -17200,8 +17228,8 @@
       "resolved_at": null,
       "updated_at": null,
       "resolution": null,
-      "house_benefit": null,
-      "benefit_status": null,
+      "house_benefit": "No water coming in anywhere, and a certificate for the wiring.",
+      "benefit_status": "confirmed",
       "confidence": "drafted",
       "sort_order": 104,
       "priority": 56,
@@ -17451,7 +17479,7 @@
       "funding_stream": "pot",
       "duration_min_minutes": 240,
       "duration_max_minutes": 420,
-      "min_session_minutes": 60,
+      "min_session_minutes": 120,
       "effort": null,
       "skill_level": "basic",
       "tools_required": [
@@ -17483,8 +17511,8 @@
       "resolved_at": null,
       "updated_at": null,
       "resolution": null,
-      "house_benefit": null,
-      "benefit_status": null,
+      "house_benefit": "Wires and pipes can run above the dining room without a cut in new plaster.",
+      "benefit_status": "drafted",
       "confidence": "drafted",
       "sort_order": 113,
       "priority": 60,
@@ -17737,7 +17765,9 @@
       ],
       "setting": "indoor",
       "physical_demand": "heavy",
-      "posture": [],
+      "posture": [
+        "kneeling"
+      ],
       "mess_level": "clean",
       "noise_level": "quiet",
       "weather_needs": [],
@@ -17839,8 +17869,8 @@
       "resolved_at": null,
       "updated_at": null,
       "resolution": null,
-      "house_benefit": null,
-      "benefit_status": null,
+      "house_benefit": "A lower gas bill, and a warm room to sleep in.",
+      "benefit_status": "drafted",
       "confidence": "drafted",
       "sort_order": 121,
       "priority": 65,
@@ -19804,7 +19834,7 @@
       "funding_stream": "pot",
       "duration_min_minutes": 120,
       "duration_max_minutes": 240,
-      "min_session_minutes": 60,
+      "min_session_minutes": 45,
       "effort": "medium",
       "skill_level": "basic",
       "tools_required": [
@@ -19813,13 +19843,15 @@
       ],
       "setting": "outdoor",
       "physical_demand": "heavy",
-      "posture": [],
+      "posture": [
+        "bending"
+      ],
       "mess_level": "clean",
       "noise_level": "quiet",
       "weather_needs": [
         "dry"
       ],
-      "needs_daylight": false,
+      "needs_daylight": true,
       "drying_or_curing_hours": null,
       "season_window": [],
       "two_person_job": false,
@@ -21424,14 +21456,16 @@
       ],
       "setting": "outdoor",
       "physical_demand": "moderate",
-      "posture": [],
+      "posture": [
+        "bending"
+      ],
       "mess_level": "clean",
       "noise_level": "quiet",
       "weather_needs": [
         "dry",
         "frost-free"
       ],
-      "needs_daylight": false,
+      "needs_daylight": true,
       "drying_or_curing_hours": null,
       "season_window": [
         "spring"

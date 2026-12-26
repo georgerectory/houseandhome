@@ -1,6 +1,8 @@
 /* money - funding bars, cost ranges and the plan over time. */
 .money-tabs { margin-block-end: var(--s4); }
 .money-body { margin-block-start: var(--s2); }
+.money-borrow { margin-block: var(--s3) var(--s5); color: var(--ink-2); } .money-borrow b { color: var(--ink); font-weight: 600; }
+.money-names a { display: inline-block; padding-block: 0.3rem; }
 .money-end { display: grid; justify-items: end; line-height: 1.3; }
 .money-end small { font-size: var(--size-s); color: var(--ink-2); white-space: nowrap; }
 .money-nth { display: inline-block; min-width: 1.4rem; text-align: end; font-size: var(--size-s); color: var(--ink-2); }
@@ -21,7 +23,7 @@
 
 .money-costs { margin-block-start: var(--s3); border-block-start: 1px solid var(--rule); }
 .money-cost { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s3); padding-block: var(--s2) var(--s3); border-block-end: 1px solid var(--rule); }
-.money-cost__name { font-weight: 540; } .money-cost__name small { margin-inline-start: var(--s2); font-size: var(--size-s); font-weight: 400; color: var(--ink-2); }
+.money-cost__name { font-weight: 540; } .money-cost__name a, .money-time__name a { display: inline-block; padding-block: 0.5rem; margin-block: -0.5rem; } .money-cost__name small { margin-inline-start: var(--s2); font-size: var(--size-s); font-weight: 400; color: var(--ink-2); }
 .money-cost__fig { font-weight: 560; white-space: nowrap; } .money-cost__fig .t-2 { font-weight: 400; }
 .money-cost__bar { grid-column: 1 / -1; position: relative; height: 0.8rem; margin-block-start: 0.3rem; }
 .money-cost__bar i { position: absolute; inset-block: 0; inset-inline-start: calc(var(--lo) * 100%); width: max(2px, calc((var(--hi) - var(--lo)) * 100%)); background: color-mix(in srgb, var(--c1) 38%, transparent); }

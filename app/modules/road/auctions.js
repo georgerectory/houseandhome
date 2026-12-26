@@ -8,6 +8,7 @@ import { Fold } from '../../home/plans/which-house.js';
 import { chased, day, k, parted, plural, runIn, saleLanes, scaleFor } from './help.js';
 import { DateMark, RunIn, Scale, to } from './parts.js';
 
+const ENDED = { unsold: 'Unsold', withdrawn: 'Withdrawn', sold_prior: 'Sold before the sale', postponed: 'Postponed', watched: 'Not known' };
 const FEW = 6; const WHAT = { catalogue: 'Catalogue out', bidding_opens: 'Bidding opens', auction: 'Auction' };
 /** The lot with the most still to do, whose steps cover the others'. */
 const behindest = (lots) => [...lots].sort((a, b) => ((a.next?.sort_order ?? 1e9) - (b.next?.sort_order ?? 1e9)) || b.done - a.done)[0];
@@ -34,9 +35,9 @@ function Dates({ w, q, today }) {
     ${items.length > FEW && html`<p class="gap-t"><${Button} small onClick=${() => setAll(!all)}>${all ? 'Show fewer' : `Show all ${items.length}`}<//></p>`}<//>`;
 }
 
-function Went({ w, today }) {
+function Went({ w, q, today }) {
   const rows = resultRows(w.data.results); if (!rows.length) return null; const scale = scaleFor(rows.map((r) => ({ guide: { at: r.guide }, likely: r.sold, limit: null }))); const who = Object.fromEntries(w.data.houses.map((h) => [h.code, h.name])); const pc = (r) => Math.round((r.ratio - 1) * 100);
-  return html`<${Section} title="What lots went for"><div class="road-went" role="list">${rows.map((r) => html`<div class="road-went__row" role="listitem" key=${`${r.house_code}${r.sold_on}${r.lot}`}><span class="road-went__name"><b>${r.property_type}</b><small>${who[r.house_code] ?? r.house_code}, ${day(r.sold_on, today)}</small></span><span class="t-end"><b>${r.sold ? k(r.sold) : 'Unsold'}</b><small>${r.ratio ? `${Math.abs(pc(r))}% ${pc(r) >= 0 ? 'over' : 'under'} the guide` : `guide ${k(r.guide)}`}</small></span>
+  return html`<${Section} title="What lots went for"><div class="road-went" role="list">${rows.map((r) => html`<div class="road-went__row" role="listitem" key=${`${r.house_code}${r.sold_on}${r.lot}`}><span class="road-went__name"><b>${r.listing_code ? html`<a href=${to(q, r.listing_code)}>${r.property_type}</a>` : r.property_type}</b><small>${[who[r.house_code] ?? r.house_code, r.lot && `lot ${r.lot}`, day(r.sold_on, today)].filter(Boolean).join(', ')}</small></span><span class="t-end"><b>${r.sold ? k(r.sold) : ENDED[r.outcome] ?? 'Not known'}</b><small>${r.ratio ? `${Math.abs(pc(r))}% ${pc(r) >= 0 ? 'over' : 'under'} the guide` : `guide ${k(r.guide)}`}</small></span>
       ${scale && r.guide && html`<span class="road-line" aria-hidden="true">${r.sold && html`<i class="road-line__room" style=${{ '--a': scale.at(Math.min(r.guide, r.sold)), '--b': scale.at(Math.max(r.guide, r.sold)) }}></i><b class="road-mark road-mark--likely" style=${{ '--x': scale.at(r.sold) }}></b>`}<b class="road-mark road-mark--guide" style=${{ '--x': scale.at(r.guide) }}></b></span>`}${r.lesson && html`<p>${r.lesson}</p>`}</div>`)}${scale && html`<${Scale} scale=${scale} />`}</div>
     <p class="road-keys"><span class="road-key"><b class="road-mark road-mark--guide" aria-hidden="true"></b>Guide</span><span class="road-key"><b class="road-mark road-mark--likely" aria-hidden="true"></b>Sold for</span></p><//>`;
 }
@@ -44,7 +45,7 @@ function Went({ w, today }) {
 export function Auctions({ w, q, today }) {
   const book = playbookByKind(w.data.playbook);
   return html`<div class="cols cols--2"><div><${Ours} w=${w} q=${q} today=${today} /><${Dates} w=${w} q=${q} today=${today} /></div>
-    <div><${Ahead} w=${w} today=${today} /><${Went} w=${w} today=${today} />
-      ${w.data.houses.length > 0 && html`<${Section} title="Auction houses we follow"><${Schedule}>${w.data.houses.map((h) => html`<${Row} key=${h.code} title=${h.link ? html`<a class="row__open" href=${h.link} target="_blank" rel="noopener noreferrer">${h.name}<span class="sr"> (opens another site)</span></a>` : h.name} sub=${[h.why, h.format, h.cadence].filter(Boolean).join('. ')} end=${h.link && html`<${Icon} name="out" />`} />`)}<//><//>`}
+    <div><${Ahead} w=${w} today=${today} /><${Went} w=${w} q=${q} today=${today} />
+      ${w.data.houses.length > 0 && html`<${Section} title="Auction houses we follow"><${Schedule}>${w.data.houses.map((h) => html`<${Row} key=${h.code} title=${h.link ? html`<a class="row__open" href=${h.link} target="_blank" rel="noopener noreferrer">${h.name}<span class="sr"> (opens another site)</span></a>` : h.name} sub=${[h.why, h.covers && `Covers: ${h.covers.charAt(0).toLowerCase()}${h.covers.slice(1)}`, h.format, h.cadence].filter(Boolean).join('. ')} end=${h.link && html`<${Icon} name="out" />`} />`)}<//><//>`}
       ${book.length > 0 && html`<${Section} title="How we do it"><div role="list" class="road-folds">${book.map((g) => html`<${Fold} key=${g.kind} title=${g.label} sub=${plural(g.lines.length, 'line')}><ul class="road-points">${g.lines.map((l) => html`<li key=${l.code}>${l.body}</li>`)}</ul><//>`)}</div><//>`}</div></div>`;
 }

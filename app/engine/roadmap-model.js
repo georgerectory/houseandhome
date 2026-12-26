@@ -132,15 +132,21 @@ export function byTrade(items, trade) {
   return items.filter((i) => keep.has(i.id));
 }
 
+/** Work with no room is work on the whole house, and says so: a blank
+ *  reads as something nobody filled in. A thing to buy with no room is
+ *  only that, a thing with no room. */
+export const WHOLE_HOUSE = 'Whole house';
+export const roomOf = (i) => i.room_name || (i.kind === 'purchase' ? null : WHOLE_HOUSE);
+
 /** Rooms nest nothing, so a room filter is a plain match. */
 export const byRoom = (items, room) =>
-  !room ? items : items.filter((i) => i.room_name === room);
+  !room ? items : items.filter((i) => roomOf(i) === room);
 
 export function bySearch(items, q) {
   const s = (q ?? '').trim().toLowerCase();
   if (!s) return items;
   return items.filter((i) =>
-    `${i.title ?? ''} ${i.summary ?? ''} ${i.room_name ?? ''} ${i.trade ?? ''} ${(i.tools_required ?? []).join(' ')}`
+    `${i.title ?? ''} ${i.summary ?? ''} ${roomOf(i) ?? ''} ${i.trade ?? ''} ${(i.tools_required ?? []).join(' ')}`
       .toLowerCase().includes(s));
 }
 

@@ -28,6 +28,13 @@ export function HousePage({ title, lede, acts, bare, children }) {
     ${error ? html`<${Note} kind="alarm" title="Could not read the plans" act=${html`<${Button} onClick=${() => loadPlans('house', { again: true })}>Try again<//>`}>${error}<//>` : !data ? html`<div class="wait" role="status">${busy ? 'Reading the plans' : ''}</div>` : children(data)}<//>`;
 }
 
+/** From a listing or an offer into the house itself: chooses it, and
+ *  opens its drawings. Nothing for a house nobody has modelled. */
+export function ItsDrawings({ test }) {
+  const house = usePlans('house').data?.properties?.find(test);
+  return house ? html`<p class="gap-t"><a href="#/drawings" onClick=${() => chooseHouse(house.ref)}>${house.map_lat == null ? 'See its drawings' : 'See its drawings, and where it is on the map'}</a></p>` : null;
+}
+
 /** Some answers are worked out for the chosen house and no other. For a
  *  candidate they are not empty, they are not worked out: said, not
  *  shown as nothing. */

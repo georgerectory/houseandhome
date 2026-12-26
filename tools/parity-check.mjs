@@ -152,6 +152,35 @@ for (const c of CASES) {
 }
 
 // ---------------------------------------------------------------
+// MONTH AFTER MONTH. One deposit cannot show whether both sides agree
+// that a thing is PAID FOR: that is a balance built up in thirds of a
+// pound meeting a round price. The page once added fractions, stopped at
+// 349.99999999999994 of 350, and never said so. Every month here is one
+// preview, written back as the balance the next month starts from.
+// ---------------------------------------------------------------
+{
+  const hh = '11111111-1111-1111-1111-111111111111'; const COSTS = [350, 100, 33.33, 0.07, 1250.5, 66.67, 400]; const AMOUNT = 116.67;
+  psql(`begin;
+        set local house.allow_work_item_delete = 'on';
+        delete from allocations; delete from deposits;
+        delete from work_items where household_id='${hh}';
+        insert into work_items (household_id, title, kind, cost_expected, cost_confidence, priority)
+        values ${COSTS.map((c, i) => `('${hh}', 'M${i + 1}', 'renovation', ${c}, 'confirmed', ${i + 1})`).join(', ')};
+        commit;`);
+  const ids = psql(`select id from work_items where household_id='${hh}' order by priority;`).split('\n'); const had = new Map(ids.map((id) => [id, 0]));
+  let wrong = 0; let months = 0; let paid = 0;
+  while (paid < COSTS.length && months < 40) {
+    months += 1; const js = allocate(ids.map((id, i) => ({ id, targetCost: COSTS[i], allocatedBalance: had.get(id) })), AMOUNT);
+    const sql = new Map(psql(`select work_item_id, balance_after, funded_after from allocation_preview('${hh}', ${AMOUNT}) order by rank;
+      update work_items w set allocated_balance = a.balance_after from allocation_preview('${hh}', ${AMOUNT}) a where a.work_item_id = w.id;`).split('\n').map((l) => { const [id, after, funded] = l.split('|'); return [id, { after: Number(after), funded: funded === 't' }]; }));
+    for (const r of js) { const x = sql.get(r.id); if (!x || Math.round(x.after * 1e6) !== Math.round(r.balanceAfter * 1e6) || x.funded !== r.fundedAfter) { if (wrong < 3) console.log(`  month ${months} ${r.title || r.id}: sql=${x?.after} ${x?.funded} js=${r.balanceAfter} ${r.fundedAfter}`); wrong += 1; } had.set(r.id, r.balanceAfter); }
+    paid = js.filter((r) => r.fundedAfter).length;
+  }
+  if (!wrong && paid === COSTS.length) console.log(`PASS parity: \u00a3${AMOUNT} a month until all ${COSTS.length} are paid for (${months} months) - the same balances, paid for in the same month`);
+  else { failures++; console.log(`FAIL parity: month after month - diffs=${wrong} paid=${paid} of ${COSTS.length} after ${months}`); }
+}
+
+// ---------------------------------------------------------------
 // DEMAND PARITY. engine/demand.js mirrors the shopping_list view, and
 // it exists for the same reason allocate.js does: the fixture
 // generator has to produce view-shaped rows so the front-end gate can

@@ -168,15 +168,15 @@ const roads = [
 const FIT = { A: 'H1', B: 'H3', C: 'GE', D: 'H4' };
 
 // --- Rules ----------------------------------------------------------
-const rule = (code, scope, kind, text, params = [], severity = 'block') => ({
-  code, scope, kind, rule: text, check_id: null, params, severity, decision_code: null,
+const rule = (code, scope, kind, text, params = [], severity = 'block', decided = null) => ({
+  code, scope, kind, rule: text, check_id: null, params, severity, decision_code: decided,
 });
 const rules = [
   rule('HR-1', 'all', 'hard', 'No leasehold'),
   rule('HR-2', 'all', 'hard', 'No flats above the ground floor'),
   rule('HR-3', 'all', 'hard', 'No non-standard construction'),
   rule('RV-1', 'forever', 'hard', 'The forever home is within this many minutes of home', ['rules.forever_max_minutes']),
-  rule('RV-2', 'house1', 'hard', 'House 1 is within this many minutes of home', ['rules.house1_max_minutes']),
+  rule('RV-2', 'house1', 'hard', 'House 1 is within this many minutes of home', ['rules.house1_max_minutes'], 'block', 'D-03'),
   rule('RV-3', 'house1', 'default', 'House 1 has at least this many bedrooms as found', ['rules.house1_min_beds'], 'warn'),
   rule('RV-4', 'renting', 'hard', 'Renting lasts no more than this many months', ['rules.rent_max_months']),
 ];
@@ -241,7 +241,7 @@ const LISTINGS = [
     status_reason: 'Already done: nothing left to add' }),
   L('L09', 'X14', { name: '3 Quarry Lane, Stonebeck', postcode: 'AB8 9ST', status: 'watch', sale_method: 'private',
     property_type: '3-bed semi, tired', detached: false, beds: 3, asking_price: 265000 }),
-  L('L10', 'X05', { name: 'Larch House, Fernwick', postcode: 'AB5 1UV', status: 'watch', sale_method: 'auction',
+  L('L10', 'X05', { name: 'Larch House, Fernwick', property_id: 'demo-p003', postcode: 'AB5 1UV', status: 'watch', sale_method: 'auction',
     house_code: 'BRH', lot: '12', auction_on: '2026-10-15', property_type: '6-bed listed villa, unmodernised',
     detached: true, beds: 6, guide_price: 380000, flag: 'Over the ceiling; listed' }),
   L('L11', 'X09', { name: 'Glebe View, Ashcombe', postcode: 'AB1 9WX', status: 'closed', sale_method: 'private',
@@ -264,7 +264,7 @@ for (const x of LISTINGS) {
   delete out.judgement;
   const auction = x.auction_on ?? null;
   register.push({
-    id: `demo-${x.code}`, code: x.code, kit_ref: null, name: x.name, address: `${x.name}, ${x.postcode}`,
+    id: `demo-${x.code}`, property_id: x.property_id ?? null, code: x.code, kit_ref: null, name: x.name, address: `${x.name}, ${x.postcode}`,
     postcode: x.postcode, links: [`https://example.org/demo/${x.code.toLowerCase()}`], source: INVENTED,
     house_code: x.house_code ?? null, lot: x.lot ?? null, auction_on: auction,
     auction_at: auction ? `${auction}T10:00:00+00:00` : null, sale_method: x.sale_method,
@@ -343,7 +343,7 @@ const dd = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 
 const next = [...byDay.values()]
   .map((p) => ({ source: 'pipeline', title: `${p.house_name} ${dd(p.auction_on)}: ${p.label} (${p.lots.sort((a, b) => a - b).map((l) => `lot ${l}`).join(', ')})`,
     on_date: p.due_on, days_until: p.days_until, open_items: p.lots.length }))
-  .concat([{ source: 'milestone', title: 'Demo checkpoint: the broker has answered', on_date: '2026-11-30',
+  .concat([{ source: 'milestone', title: 'CP1: the broker has answered', on_date: '2026-11-30',
     days_until: dayDiff('2026-11-30', ON), open_items: 0 }])
   .sort((a, b) => a.days_until - b.days_until || a.title.localeCompare(b.title));
 

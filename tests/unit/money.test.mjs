@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fillsFirst, leftOut, missing, otherwise, queue, rollup, shareOut, spans, spareAt, standing, whole, WAYS } from '../../app/modules/money/sums.js';
+import { fillsFirst, otherwise, queue, shareOut, standing } from '../../app/modules/money/sums.js';
+import { leftOut, missing, neverFits, rollup, spans, spareAt, whole, WAYS } from '../../app/home/plans/costs.js';
 import { cashPlan } from '../../app/engine/cash-plan.js';
 
 const d = JSON.parse(readFileSync(new URL('../../data/fixtures/demo.json', import.meta.url), 'utf8')); const pence = (n) => Math.round(n * 100);
@@ -34,4 +35,8 @@ test('over time each group follows the last, and what is left out is said', () =
   const vars = [['income.net_pay_now', 2980], ['costs.planned_post_move', { total: 2480 }], ['cash.works_buffer', 4000], ['income.net_per_3k_gross', 125], ['income.pay_rise_month', [2027, 9]]].map(([key, value]) => ({ key, value }));
   const p = cashPlan(vars, d.cost_rollup, {}); const s = spans(p, p.plain); assert.equal(s.length, p.items.length); s.forEach((g, i) => { if (i) assert.equal(g.from, s[i - 1].to); assert.ok(g.to >= g.from); });
   assert.deepEqual(spareAt(p), { now: 500, next: { from: '2027-09', amount: 625 } }); assert.ok(leftOut(d.cost_rollup, p) > 0); assert.deepEqual(missing(cashPlan([], [], {})), ['take-home pay and the planned monthly costs', 'the cash kept for the work', 'work with prices']);
+});
+
+test('what never fits says so, and that the way round it is a choice', () => {
+  const at = (label, to) => ({ label, to }); assert.equal(neverFits([at('Kitchen', 3)]), null); assert.match(neverFits([at('Kitchen', 3), at('Loft', null)]), /^Loft does not fit in 20 years\. .*yours to decide\.$/); assert.match(neverFits(['A', 'B', 'C', 'D'].map((x) => at(x, null))), /^A, B and 2 more do not fit/);
 });

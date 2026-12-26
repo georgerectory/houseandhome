@@ -1,7 +1,7 @@
 // plan.js - the renovation, read for a screen. Pure: rows in, values
 // out. Placement, order, filters, readiness and priority are the
 // engines'; this gathers their answers into bars, days and lists.
-import { colStart, colEnd, topLevel, barKids, stepsOf, byOrder, childOrder, byTrade, byRoom, bySearch, isParked, themeLabel, isQuickJob, PARKED } from '../../engine/roadmap-model.js';
+import { colStart, colEnd, byOrder, childOrder, byTrade, byRoom, bySearch, isParked, themeLabel, tradeGroups, isQuickJob, roomOf, WHOLE_HOUSE, PARKED } from '../../engine/roadmap-model.js';
 import { whatCanIDoToday } from '../../engine/readiness.js';
 import { itemsOf } from '../../engine/checklist.js';
 import { TRUSTED } from '../../engine/format.js';
@@ -32,14 +32,15 @@ export function jobsOf(items) {
   return { live: open.filter((i) => !off(i)), parked: open.filter(off), done: jobs.filter((i) => i.status === 'done').sort((a, b) => String(b.resolved_at ?? '').localeCompare(String(a.resolved_at ?? ''))) };
 }
 
-/** Narrow by trade, room and words without orphaning a job from its
- *  project, or emptying a project whose own name matched. */
-export function narrow(items, { trade, room, q } = {}) {
-  if (!trade && !room && !q?.trim()) return items;
-  const hit = new Set(bySearch(byRoom(byTrade(items, trade), room), q).map((i) => i.id)); const all = new Map(items.map((i) => [i.id, i]));
-  const keep = new Set(hit); for (const id of hit) for (let up = all.get(id)?.parent_id; up && all.has(up); up = all.get(up).parent_id) keep.add(up);
-  if (q?.trim() && !trade && !room) for (const i of items) if (hit.has(i.parent_id)) keep.add(i.id);
-  return items.filter((i) => keep.has(i.id));
+/** Narrow by trade, room, kind and words without orphaning a job from
+ *  its project, or emptying a project whose own name matched. Small jobs
+ *  can be left out: repairs and upkeep that belong to no project. */
+export function narrow(items, { trade, room, kind, q, small } = {}) {
+  const all = small === 'off' ? items.filter((i) => !isQuickJob(i)) : items; if (!trade && !room && !kind && !q?.trim()) return all;
+  const hit = new Set(bySearch(byRoom(byTrade(all, trade), room), q).filter((i) => !kind || i.kind === kind).map((i) => i.id)); const by = new Map(all.map((i) => [i.id, i]));
+  const keep = new Set(hit); for (const id of hit) for (let up = by.get(id)?.parent_id; up && by.has(up) && !keep.has(up); up = by.get(up).parent_id) keep.add(up);
+  if (q?.trim() && !trade && !room && !kind) for (const i of all) if (hit.has(i.parent_id)) keep.add(i.id);
+  return all.filter((i) => keep.has(i.id));
 }
 
 const col = (n) => (n <= 1 ? 0 : Math.min(3, n - 1));
@@ -49,29 +50,51 @@ function inTurn(kids, links) {
   const depth = (id, seen = new Set()) => { if (deep.has(id)) return deep.get(id); if (seen.has(id)) return 0; seen.add(id); const n = Math.max(0, ...first.filter((l) => l.to_id === id && mine.has(l.from_id)).map((l) => depth(l.from_id, seen) + 1)); deep.set(id, n); return n; };
   return [...kids].sort((a, b) => colStart(a) - colStart(b) || depth(a.id) - depth(b.id) || childOrder(a, b));
 }
-/** A bar: where it starts and ends (0 done, 1 now, 2 next, 3 later). */
-function bar(i, ctx, links) {
-  const kids = (i.level === 'project' ? barKids(i, ctx) : stepsOf(i, ctx)).filter((k) => k.kind !== 'purchase' && k.status !== 'dropped');
-  return { id: i.id, title: i.title, item: i, from: col(colStart(i)), to: col(colEnd(i)), kids: inTurn(kids, links).map((k) => bar(k, ctx, links)), done: kids.filter((k) => k.status === 'done').length, total: kids.length };
+const family = (items) => { const by = new Map(); for (const i of items) if (i.parent_id) by.set(i.parent_id, [...(by.get(i.parent_id) ?? []), i]); return by; };
+/** A bar: where it starts and ends (0 done, 1 now, 2 next, 3 later), and
+ *  what opens inside it. A project opens into its jobs and a job into
+ *  its steps. A job set aside is under Parked, so it is not in here. */
+function bar(i, at) {
+  const kids = (at.kids.get(i.id) ?? []).filter((k) => k.kind !== 'purchase' && k.status !== 'dropped' && (k.level === 'step' ? i.level !== 'project' : k.status === 'done' || (isOpen(i) && !isParked(k)))); const done = kids.filter((k) => k.status === 'done');
+  return { id: i.id, title: i.title, item: i, from: col(colStart(i)), to: col(colEnd(i)), kids: inTurn(at.done ? kids : kids.filter((k) => k.status !== 'done'), at.links).map((k) => bar(k, at)), done: done.length, total: kids.length };
 }
 const pack = (id, title, bars) => { const live = bars.filter((b) => b.from > 0); const of = live.length ? live : bars; return { id, title, item: null, from: Math.min(...of.map((b) => b.from)), to: Math.max(...of.map((b) => b.to)), kids: bars, done: bars.filter((b) => b.item.status === 'done').length, total: bars.length }; };
 const order = (a, b) => a.from - b.from || (a.to - a.from) - (b.to - b.from) || (a.item?.priority ?? 1e9) - (b.item?.priority ?? 1e9);
+
+/** Every row drawn in a bar, however deep. */
+const within = (b) => [b.item, ...b.kids.flatMap(within)].filter(Boolean);
 
 /**
  * The timeline: phases, and in each the bars. A project is a bar that
  * opens. Loose jobs draw as themselves until there are more than three,
  * and then gather under what they are for, so a long list still reads.
+ * An open job whose project is finished, dropped or elsewhere is drawn
+ * by itself: it still has to be done.
  */
-export function board(items, ctx, { small = true, links = [] } = {}) {
-  const tops = topLevel(items).filter((i) => isWork(i) && i.status !== 'dropped' && (small || !isQuickJob(i)));
-  const live = tops.filter((i) => i.status !== 'done' && !isParked(i)); const groups = new Map();
-  for (const i of live) { const k = i.phase ?? 'none'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); }
+export function board(items, ctx, { done = true, links = [] } = {}) {
+  const jobs = jobsOf(items); const by = new Map(items.map((i) => [i.id, i])); const at = { kids: family(items), links, done }; const draw = (i) => bar(i, at); const flat = (list) => new Set(list.map(draw).flatMap(within).map((i) => i.id));
+  const tops = items.filter((i) => isWork(i) && i.level !== 'step' && !by.has(i.parent_id)); const mine = tops.filter((i) => isOpen(i) && !isParked(i)); const drawn = flat(mine); const lost = new Set(jobs.live.filter((i) => !drawn.has(i.id)).map((i) => i.id));
+  const live = [...mine, ...jobs.live.filter((i) => lost.has(i.id) && !lost.has(i.parent_id))]; const groups = new Map(); for (const i of live) { const k = i.phase ?? 'none'; groups.set(k, [...(groups.get(k) ?? []), i]); }
   const phases = [...PHASES.map(([k]) => k), 'none'].filter((k) => groups.has(k)).map((key) => {
-    const mine = groups.get(key); const projects = mine.filter((i) => i.level === 'project'); const loose = mine.filter((i) => i.level !== 'project').sort(byOrder); let bars = [...projects, ...(loose.length <= 3 ? loose : [])].map((i) => bar(i, ctx, links));
-    if (loose.length > 3) { const by = new Map(); for (const i of loose) { const t = i.theme ?? 'none'; if (!by.has(t)) by.set(t, []); by.get(t).push(i); } for (const [t, list] of by) bars.push(list.length === 1 ? bar(list[0], ctx, links) : pack(`${key}:${t}`, themeLabel({ theme: t }, ctx), list.map((i) => bar(i, ctx, links)).sort(order))); }
-    bars = bars.sort(order); return { key, label: phaseName(key), bars, count: mine.reduce((n, i) => n + (i.level === 'project' ? barKids(i, ctx).filter((k) => isWork(k) && isOpen(k) && !isParked(k)).length : 1), 0) };
+    const here = groups.get(key); const loose = here.filter((i) => i.level !== 'project').sort(byOrder); const bars = [...here.filter((i) => i.level === 'project'), ...(loose.length <= 3 ? loose : [])].map(draw);
+    if (loose.length > 3) { const why = new Map(); for (const i of loose) { const t = i.theme ?? 'none'; why.set(t, [...(why.get(t) ?? []), i]); } for (const [t, list] of why) bars.push(list.length === 1 ? draw(list[0]) : pack(`${key}:${t}`, themeLabel({ theme: t }, ctx), list.map(draw).sort(order))); }
+    const inside = new Set(bars.flatMap(within).map((i) => i.id)); return { key, label: phaseName(key), bars: bars.sort(order), count: jobs.live.filter((i) => inside.has(i.id)).length };
   });
-  return { phases, finished: tops.filter((i) => i.status === 'done').map((i) => bar(i, ctx, links)), parked: jobsOf(items).parked };
+  const over = tops.filter((i) => i.status === 'done'); const shown = new Set([...flat(live), ...flat(over)]);
+  return { phases, finished: done ? [...over, ...jobs.done.filter((i) => !shown.has(i.id))].map(draw) : [], parked: jobs.parked };
+}
+
+const inBand = (c) => Math.min(3, c - 1);
+/**
+ * The roadmap read four ways, from one count of the jobs. Every open job
+ * is in each reading exactly once: in its bar, in the band it starts in,
+ * under who does it, under where it is, or in what is parked.
+ */
+export function readings(items, ctx, { done = true, links = [] } = {}) {
+  const jobs = jobsOf(items); const rooms = new Map(); for (const i of jobs.live) { const k = roomOf(i) ?? WHOLE_HOUSE; rooms.set(k, [...(rooms.get(k) ?? []), i]); }
+  return { live: jobs.live, parked: jobs.parked, done: done ? jobs.done : [], line: board(items, ctx, { done, links }),
+    when: [1, 2, 3].map((b) => ({ key: b, label: BANDS[b], items: jobs.live.filter((i) => inBand(colStart(i)) === b), still: jobs.live.filter((i) => inBand(colStart(i)) < b && inBand(colEnd(i)) >= b) })),
+    trade: tradeGroups(jobs.live, ctx), room: [...rooms].map(([k, list]) => ({ key: k, label: k, items: list })).sort((a, b) => Number(a.key === WHOLE_HOUSE) - Number(b.key === WHOLE_HOUSE) || b.items.length - a.items.length) };
 }
 
 // --- What waits on what ----------------------------------------------
@@ -122,4 +145,4 @@ export function whyHere(e = {}) {
   if (!e.base) return []; const of = (n) => ['', 'least', 'a little', 'middling', 'a lot', 'most'][n] ?? 'middling';
   return [{ label: 'The room', value: e.room_weight, word: of(e.room_weight) }, { label: 'What it is for', value: e.theme_weight, word: of(e.theme_weight) }, { label: 'What it buys', value: e.benefit_weight, word: of(e.benefit_weight) }, e.unblocks ? { label: `Frees ${e.unblocks} other${e.unblocks === 1 ? '' : 's'}`, add: e.unblocks_bonus } : null, e.decay_pressure ? { label: 'Getting worse with age', add: e.decay_pressure } : null, e.blocked_by ? { label: `Waits on ${e.blocked_by}`, add: e.blocked_penalty } : null].filter(Boolean);
 }
-export { PARKED };
+export { PARKED, WHOLE_HOUSE, roomOf };

@@ -2,19 +2,27 @@
 // it could buy, when, and how low the cash goes on the way.
 import { html } from '../../vendor/ui.js';
 import { Section, Schedule, Row } from '../../ui/kit.js';
-import { AsTable, TimeChart } from '../../ui/charts.js';
-import { fromKey } from '../../kernel/time.js';
+import { AsTable } from '../../ui/charts.js';
 import { Fold } from '../../home/plans/which-house.js';
-import { DEPENDS, dryFrom, k, lanes, month, plural, routesOf, spread } from './help.js';
-import { Rests } from './parts.js';
+import { DEPENDS, cashOf, cashRange, dryFrom, howFar, k, lanes, month, plural, routesOf, spread } from './help.js';
+import { figuresFor } from './links.js';
+import { At, Rests, to } from './parts.js';
+import { CashKey, CashLine, CashSaid } from './cash.js';
 
 const PHASE = { family: 'Family stay', rent: 'Renting', house: 'A house kept', forever: 'Forever home' };
 
-function Budgets({ w, runs }) {
+function Budgets({ w, q, runs }) {
   const target = w.ctx.P['targets.endgame_today_target'] ?? null; const all = runs.map(({ road, head }) => ({ road, v: head.forever_today, s: spread(w, road.code) })); const top = Math.ceil((Math.max(target ?? 0, ...all.flatMap((a) => [a.v ?? 0, a.s?.hi ?? 0])) * 1.04) / 50000) * 50000; const at = (v) => v / top;
   return html`<${Section} title="Forever home, in today's money"><div class="road-bars" style=${{ '--target': target ? at(target) : 0 }}>${target !== null && html`<p class="road-bars__target"><span>Target ${k(target)}</span></p>`}${all.map(({ road, v, s }) => html`<div class="road-bar" key=${road.code}><span class="road-bar__track"><i style=${{ '--v': at(v ?? 0) }}></i><span class="road-bar__name">${road.name}</span>${s && html`<u style=${{ '--a': at(s.lo), '--b': at(s.hi) }}></u>`}</span><b class="road-bar__fig">${v === null ? 'Never' : k(v)}</b></div>`)}</div>
     <p class="road-keys"><span class="road-key"><b class="road-key__bar" aria-hidden="true"></b>${w.asked ? 'With your what-if' : 'As things stand'}</span><span class="road-key"><b class="road-key__range" aria-hidden="true"></b>${all.find((a) => a.s) ? `Worst to best of ${all.find((a) => a.s).s.all.length} cases` : ''}</span></p>
-    <${AsTable} head=${['Road', 'Now', ...(all[0]?.s?.all.map((h) => h.name) ?? [])]} rows=${all.map(({ road, v, s }) => [road.name, k(v), ...(s?.all.map((h) => k(h.value)) ?? [])])} /><${Rests} on=${DEPENDS.forever_budget} labels=${w.labels} /><//>`;
+    <${AsTable} head=${['Road', 'Now', ...(all[0]?.s?.all.map((h) => h.name) ?? [])]} rows=${all.map(({ road, v, s }) => [road.name, k(v), ...(s?.all.map((h) => k(h.value)) ?? [])])} /><${Rests} on=${DEPENDS.forever_budget} labels=${w.labels} who="road" href=${to(q, null, figuresFor('road'))} /><//>`;
+}
+
+/** Every road's cash on one scale, so the lines can be held against each other. */
+function Cash({ w, runs, range }) {
+  const keep = w.ctx.P['cash.works_buffer']; const all = runs.map((run) => ({ run, name: run.road.name, ...cashOf(run) }));
+  return html`<${Section} title="Cash along each road" note=${`One scale for them all, ${k(range.lo)} to ${k(range.hi)}.`}><div class="road-cash" role="list">${all.map(({ run, name }) => html`<div role="listitem" key=${run.road.code}><p class="road-cash__name"><b>${name}</b><small>${howFar(run.road)}</small></p><${CashLine} run=${run} range=${range} keep=${keep} /><${CashSaid} run=${run} /></div>`)}</div><${CashKey} keep=${keep} />
+    <${AsTable} head=${['Road', 'Below zero from', 'Lowest', 'Lowest in']} rows=${all.map((a) => [a.name, a.below ? month(a.below) : 'Never', k(a.low), month(a.when)])} /><//>`;
 }
 
 function Timeline({ w }) {
@@ -30,13 +38,13 @@ function Step({ e }) {
   const sale = e.sale != null; const bits = [e.deposit != null && `deposit ${k(e.deposit)}`, sale ? e.loan_repaid != null && `loan repaid ${k(e.loan_repaid)}` : e.loan != null && `loan ${k(e.loan)}`, e.stamp > 0 && `stamp duty ${bit(e.stamp)}`, (sale ? e.sale_costs : e.fees) > 0 && `${sale ? 'selling costs' : 'fees'} ${bit(sale ? e.sale_costs : e.fees)}`, e.monthly != null && `\u00a3${Math.round(e.monthly).toLocaleString('en-GB')} a month`, e.profit != null && `profit ${k(e.profit)}`].filter(Boolean);
   return html`<li><span class="road-ladder__when">${month(e.date)}</span><div><b>${e.step}</b>${pounds(sale ? e.sale : e.price) && html`<span class="road-ladder__price">${pounds(sale ? e.sale : e.price)}</span>`}<small>${bits.join(', ')}</small>${(e.flags ?? []).map((f) => html`<small class="t-warn" key=${f}>${f.charAt(0).toUpperCase()}${f.slice(1)}</small>`)}</div><span class="t-end"><b data-over=${e.cash_after < 0 ? 'true' : null}>${k(e.cash_after)}</b><small>cash after</small></span></li>`;
 }
-function OneRoad({ w, run: { road, result, head } }) {
-  const keep = w.ctx.P['cash.works_buffer']; const points = result.trace.map(([m, cash]) => [fromKey(`${m}-01`), cash / 1000]); const low = Math.min(0, ...points.map((p) => p[1])); const words = [road.rank_label, road.family].filter(Boolean).join('. ');
-  return html`<${Fold} title=${road.name} sub=${words} end=${html`${k(head.forever_today)}<br /><small>${month(head.forever_when)}</small>`}>
-    <div class="road-sums"><div class="road-sum"><span>Forever home when it is bought</span><b>${k(head.forever_price)}</b></div>${head.profits.map((p, i) => html`<div class="road-sum" key=${i}><span>House ${i + 1} makes</span><b>${k(p)}</b></div>`)}<div class="road-sum"><span>Cash at its lowest<small>${month(head.min_cash_when)}</small></span><b data-over=${head.min_cash < 0 ? 'true' : null}>${k(head.min_cash)}</b></div>${head.works_left > 0 && html`<div class="road-sum"><span>Work still to do at the end</span><b>${k(head.works_left)}</b></div>`}</div>
-    ${head.min_cash < 0 && html`<p class="road-warn">The cash is gone by ${month(dryFrom(result.trace))}, so this road does not work as it is set.</p>`}${head.flags.map((f) => html`<p class="road-warn" key=${f}>${f.charAt(0).toUpperCase()}${f.slice(1)}.</p>`)}
-    <h3 class="gap-t">Cash, in thousands of pounds</h3><${TimeChart} series=${[{ name: 'Cash', points }]} unit="k" floor=${low < 0 ? -Math.ceil(-low / 10) * 10 : 0} line=${{ value: low < 0 ? 0 : keep / 1000, label: low < 0 ? 'Nothing left' : `Always kept, ${k(keep)}` }} height=${170} label=${`${road.name}, cash in thousands of pounds`} />
-    <h3 class="gap-t">Step by step</h3><ol class="road-ladder">${result.ledger.map((e, i) => html`<${Step} e=${e} key=${i} />`)}</ol><//>`;
+function OneRoad({ w, run, range, here }) {
+  const { road, result, head } = run; const words = [road.rank_label, road.family, howFar(road)].filter(Boolean).join('. ');
+  return html`<${At} on=${here}><${Fold} open=${here} title=${road.name} sub=${words} end=${html`${k(head.forever_today)}<br /><small>${month(head.forever_when)}</small>`}>
+    <div class="road-sums"><div class="road-sum"><span>Forever home when it is bought</span><b>${k(head.forever_price)}</b></div>${head.profits.map((p, i) => html`<div class="road-sum" key=${i}><span>House ${i + 1} makes</span><b>${k(p)}</b></div>`)}${head.fa_used > 0 && html`<div class="road-sum"><span>Further advance<small>borrowed later against the home</small></span><b>${k(head.fa_used)}</b></div>`}${head.works_left > 0 && html`<div class="road-sum"><span>Work still to do at the end</span><b>${k(head.works_left)}</b></div>`}</div>
+    ${head.flags.map((f) => html`<p class="road-warn" key=${f}>${f.charAt(0).toUpperCase()}${f.slice(1)}.</p>`)}
+    <h3 class="gap-t">Cash</h3><${CashLine} run=${run} range=${range} keep=${w.ctx.P['cash.works_buffer']} tall /><${CashSaid} run=${run} />${head.min_cash < 0 && html`<p class="road-warn">This road does not pay its way as it is set.</p>`}
+    <h3 class="gap-t">Step by step</h3><ol class="road-ladder">${result.ledger.map((e, i) => html`<${Step} e=${e} key=${i} />`)}</ol><//><//>`;
 }
 
 /** The nearer question: how to live until the next home. */
@@ -46,9 +54,9 @@ function Routes({ w }) {
       ${r.worth.length > 0 && html`<div class="road-routes__row"><b>Money left by ${month(r.at)}</b>${r.worth.map((x) => html`<span key=${x.name}>${k(x.value)}</span>`)}</div>`}</div><//>`;
 }
 
-export function Roads({ w }) {
+export function Roads({ w, q }) {
   const runs = w.runs(); if (!runs.length) return html`<p class="empty">${w.data.roads.length ? 'The roads are here, but the figures they run on are not all written down.' : 'No roads have been set out yet.'}</p>`;
-  const most = runs.filter((r) => r.head.forever_today !== null).sort((a, b) => b.head.forever_today - a.head.forever_today)[0]; const target = w.ctx.P['targets.endgame_today_target'] ?? null; const dry = runs.filter((r) => r.head.min_cash < 0); const best = runs.filter((r) => r.head.min_cash >= 0 && !r.head.flags.length && r.head.forever_today !== null).sort((a, b) => b.head.forever_today - a.head.forever_today)[0];
-  return html`${most && html`<p class="road-say">${best ? html`<b>${best.road.name}</b> reaches ${k(best.head.forever_today)} by ${month(best.head.forever_when)} without the cash running out.` : 'Every road runs short of cash somewhere as things are set.'} ${best && best !== most ? html`<b>${most.road.name}</b> reaches ${k(most.head.forever_today)}, but ${most.head.min_cash < 0 ? `its cash is gone by ${month(dryFrom(most.result.trace))}` : `is flagged: ${most.head.flags[0]}`}.` : ''} ${target !== null && most.head.forever_today < target ? `None reaches the ${k(target)} target.` : ''}</p>`}
-    <div class="cols cols--2"><div><${Budgets} w=${w} runs=${runs} /><${Routes} w=${w} /></div><div><${Timeline} w=${w} /><${Section} title="Each road" side=${dry.length > 0 && `${plural(dry.length, 'road')} ${dry.length === 1 ? 'runs' : 'run'} short`}><div class="road-folds" role="list">${runs.map((r) => html`<${OneRoad} key=${r.road.code} w=${w} run=${r} />`)}</div><//></div></div>`;
+  const most = runs.filter((r) => r.head.forever_today !== null).sort((a, b) => b.head.forever_today - a.head.forever_today)[0]; const target = w.ctx.P['targets.endgame_today_target'] ?? null; const dry = runs.filter((r) => r.head.min_cash < 0); const range = cashRange(runs); const best = runs.filter((r) => r.head.min_cash >= 0 && !r.head.flags.length && r.head.forever_today !== null).sort((a, b) => b.head.forever_today - a.head.forever_today)[0];
+  return html`${most && html`<p class="road-say">${best ? html`<b>${best.road.name}</b> reaches ${k(best.head.forever_today)} by ${month(best.head.forever_when)} with the cash never below zero.` : 'Every road goes below zero or is flagged somewhere as things are set.'} ${best && best !== most ? html`<b>${most.road.name}</b> reaches ${k(most.head.forever_today)}, but ${most.head.min_cash < 0 ? `its cash is below zero from ${month(dryFrom(most.result.trace))}` : `is flagged: ${most.head.flags[0]}`}.` : ''} ${target !== null && most.head.forever_today < target ? `None reaches the ${k(target)} target.` : ''}</p>`}
+    <div class="cols cols--2"><div><${Budgets} w=${w} q=${q} runs=${runs} /><${Routes} w=${w} /></div><div><${Timeline} w=${w} /><${Cash} w=${w} runs=${runs} range=${range} /><${Section} title="Each road" side=${dry.length > 0 && `${plural(dry.length, 'road')} ${dry.length === 1 ? 'goes' : 'go'} below zero`}><div class="road-folds" role="list">${runs.map((r) => html`<${OneRoad} key=${`${r.road.code}${q.q === r.road.code}`} w=${w} run=${r} range=${range} here=${q.q === r.road.code} />`)}</div><//></div></div>`;
 }

@@ -2339,7 +2339,7 @@
     "rules.house1_max_minutes"
    ],
    "severity": "block",
-   "decision_code": null
+   "decision_code": "D-03"
   },
   {
    "code": "RV-3",
@@ -2369,6 +2369,7 @@
  "register": [
   {
    "id": "demo-L01",
+   "property_id": null,
    "code": "L01",
    "kit_ref": null,
    "name": "Mill House, Ashcombe",
@@ -2485,6 +2486,7 @@
   },
   {
    "id": "demo-L02",
+   "property_id": null,
    "code": "L02",
    "kit_ref": null,
    "name": "2 Orchard Row, Brimley",
@@ -2599,6 +2601,7 @@
   },
   {
    "id": "demo-L03",
+   "property_id": null,
    "code": "L03",
    "kit_ref": null,
    "name": "The Old Forge, Fernwick",
@@ -2715,6 +2718,7 @@
   },
   {
    "id": "demo-L04",
+   "property_id": null,
    "code": "L04",
    "kit_ref": null,
    "name": "Hollins Farm Close, Oakhollow",
@@ -2815,6 +2819,7 @@
   },
   {
    "id": "demo-L05",
+   "property_id": null,
    "code": "L05",
    "kit_ref": null,
    "name": "Ivy Lodge, Netherfold",
@@ -2923,6 +2928,7 @@
   },
   {
    "id": "demo-L06",
+   "property_id": null,
    "code": "L06",
    "kit_ref": null,
    "name": "12 Station Road, Brackenmere",
@@ -3023,6 +3029,7 @@
   },
   {
    "id": "demo-L07",
+   "property_id": null,
    "code": "L07",
    "kit_ref": null,
    "name": "Beech End, Wrenfield",
@@ -3119,6 +3126,7 @@
   },
   {
    "id": "demo-L08",
+   "property_id": null,
    "code": "L08",
    "kit_ref": null,
    "name": "Rowan Cottage, Kestlecombe",
@@ -3208,6 +3216,7 @@
   },
   {
    "id": "demo-L09",
+   "property_id": null,
    "code": "L09",
    "kit_ref": null,
    "name": "3 Quarry Lane, Stonebeck",
@@ -3302,6 +3311,7 @@
   },
   {
    "id": "demo-L10",
+   "property_id": "demo-p003",
    "code": "L10",
    "kit_ref": null,
    "name": "Larch House, Fernwick",
@@ -3402,6 +3412,7 @@
   },
   {
    "id": "demo-L11",
+   "property_id": null,
    "code": "L11",
    "kit_ref": null,
    "name": "Glebe View, Ashcombe",
@@ -3496,6 +3507,7 @@
   },
   {
    "id": "demo-L12",
+   "property_id": null,
    "code": "L12",
    "kit_ref": null,
    "name": "Kiln Barn, Oakhollow",
@@ -3585,6 +3597,7 @@
   },
   {
    "id": "demo-G01",
+   "property_id": null,
    "code": "G01",
    "kit_ref": null,
    "name": "The Grange, Wrenfield",
@@ -3640,6 +3653,7 @@
   },
   {
    "id": "demo-G02",
+   "property_id": null,
    "code": "G02",
    "kit_ref": null,
    "name": "7 Mill Lane, Brimley",
@@ -4345,7 +4359,7 @@
   },
   {
    "source": "milestone",
-   "title": "Demo checkpoint: the broker has answered",
+   "title": "CP1: the broker has answered",
    "on_date": "2026-11-30",
    "days_until": 61,
    "open_items": 0

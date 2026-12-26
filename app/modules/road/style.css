@@ -100,11 +100,13 @@
 .road-reg { border-block-start: 1px solid var(--rule); }
 .road-reg__row { position: relative; display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--s1) var(--s3); padding-block: var(--s2); border-block-end: 1px solid var(--rule); min-height: 4rem; }
 .road-reg__row[data-off] h3, .road-reg__row[data-off] .road-sketch { opacity: 0.72; }
+.road-reg .road-reg__rule { color: var(--warn); } .road-reg__more { grid-column: 1 / -1; font-size: var(--size-s); color: var(--ink-2); } .road-reg__more p { max-width: none; } .road-from { display: block; }
 .road-reg__name h3 { font-weight: 560; } .road-reg__name p, .road-reg__row small { font-size: var(--size-s); font-weight: 400; color: var(--ink-2); } .road-reg__row small { display: block; }
 .road-reg__wide { display: none; } .road-reg__likely { text-align: end; font-weight: 580; white-space: nowrap; }
 @media (min-width: 900px) {
   .road-reg__head, .road-reg__row { display: grid; grid-template-columns: 3.5rem minmax(0, 2.2fr) 6rem 4.5rem 4.5rem 4.5rem minmax(0, 1.5fr); gap: var(--s1) var(--s4); }
   .road-reg__head { padding-block: var(--s2); font-size: var(--size-s); color: var(--ink-2); border-block-end: 1px solid var(--rule); }
+  .road-order select { max-width: 17rem; }
   .road-reg__likely { text-align: start; } .road-reg__narrow { display: none !important; } .road-reg__wide { display: block; }
 }
 
@@ -163,6 +165,13 @@
 .road-ladder li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; gap: var(--s3); padding-block: var(--s2); border-block-end: 1px solid var(--rule); } .road-ladder b { font-weight: 560; } .road-ladder small { display: block; font-size: var(--size-s); color: var(--ink-2); } .road-ladder__when { font-size: var(--size-s); color: var(--ink-2); line-height: 1.45rem; } .road-ladder__price { margin-inline-start: var(--s2); }
 .road-routes__row { display: grid; grid-template-columns: 5.5rem repeat(var(--n), minmax(0, 1fr)); gap: var(--s3); padding-block: var(--s2); border-block-end: 1px solid var(--rule); } .road-routes__row b { font-weight: 600; } .road-routes__row--head { font-size: var(--size-s); color: var(--ink-2); } .road-routes__row small { display: block; font-size: var(--size-s); color: var(--ink-2); }
 
+/* A road's cash: the same scale and the same marks in the list and in the fold. */
+.road-cash > div { padding-block: var(--s2); border-block-end: 1px solid var(--rule); } .road-cash { border-block-start: 1px solid var(--rule); }
+.road-cash__name { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s3); max-width: none; } .road-cash__name b { font-weight: 540; } .road-cash__name small, .road-cash__say { font-size: var(--size-s); color: var(--ink-2); } .road-cash__say b { font-weight: 560; }
+.road-cash__line { margin-block: var(--s1); min-height: 170px; } .road-cash__line--small { min-height: 64px; }
+.road-cash__low { fill: var(--ink); stroke: var(--ground); stroke-width: 2; } .road-cash__low[data-over] { fill: var(--warn); }
+.road-key__zero, .road-key__keep { width: 1.2rem; border-block-start: 1px solid var(--rule-strong); } .road-key__keep { border-block-start: 1px dashed var(--ink-2); } .road-key__low { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--ink); }
+
 /* --- What if --- */
 .road-asked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-block-end: var(--s4); padding: var(--s2) var(--s3) var(--s2) var(--s4); border: 1px dashed var(--ink-2); }
 .road-pick, .road-field { display: grid; gap: var(--s1); margin-block: var(--s4) var(--s2); font-size: var(--size-s); color: var(--ink-2); } .road-pick select, .road-field textarea { font-size: var(--size-m); color: var(--ink); }
@@ -179,6 +188,7 @@
 .road-sit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
 .road-clash { padding-block: var(--s3); border-block-end: 1px solid var(--rule); } .road-clash h3 { display: flex; justify-content: space-between; gap: var(--s3); } .road-clash h3 small { font-weight: 400; font-size: var(--size-s); color: var(--ink-2); white-space: nowrap; } .road-clash > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); margin-block: var(--s2); } .road-clash > div b { display: block; font-size: var(--size-s); font-weight: 500; color: var(--ink-2); }
 .road-swing > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s3); padding-block: var(--s2) var(--s3); border-block-end: 1px solid var(--rule); } .road-swing b { font-weight: 560; } .road-swing small { display: block; font-size: var(--size-s); color: var(--ink-2); } .road-swing__bar { grid-column: 1 / -1; height: 0.4rem; margin-block-start: 0.35rem; } .road-swing__bar i { display: block; height: 100%; width: calc(var(--v) * 100%); background: var(--c1); }
+.road-at { scroll-margin-block-start: 5rem; }
 .road-why { display: grid; gap: var(--s2); } .road-why b { font-weight: 560; }
 .road-var { display: grid; grid-template-columns: minmax(0, 1fr) minmax(5rem, auto); gap: var(--s3); padding-block: var(--s2); border-block-end: 1px solid var(--rule); } .road-var b { font-weight: 540; } .road-var small { display: block; font-size: var(--size-s); color: var(--ink-2); } .road-var__now { text-align: end; max-width: 12rem; } .road-var small.road-var__key { color: var(--ink-3); overflow-wrap: anywhere; }
 @media (min-width: 1040px) { .road-behind { display: grid; grid-template-columns: 12rem minmax(0, 46rem); gap: var(--s6); } .road-behind__nav { flex-direction: column; align-items: start; position: sticky; top: 5rem; align-self: start; } }

@@ -21,13 +21,15 @@
 
 .projects-how { margin-block-end: var(--s4); }
 .projects-filters { display: grid; gap: var(--s2); margin-block-end: var(--s4); }
-.projects-picks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.projects-seek { display: flex; gap: var(--s2); } .projects-seek .seek { flex: 1; min-width: 0; }
+.projects-picks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); } .projects-pick:last-child { grid-column: 1 / -1; }
+.projects-hide { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .projects-take { margin-block-start: var(--s6); }
 .projects-rank { display: inline-block; min-width: 1.9rem; color: var(--ink-2); font-size: var(--size-s); text-align: end; }
 .projects-groups { columns: 1; }
 .projects-groups > .sec { break-inside: avoid; margin-block: 0 var(--s6); }
 @media (min-width: 900px) {
-  .projects-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .projects-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .projects-picks { grid-template-columns: repeat(3, 1fr); } .projects-pick:last-child { grid-column: auto; } .projects-hide { grid-column: 1 / -1; }
   .projects-groups { columns: 2; column-gap: 3rem; }
 }
 
@@ -106,10 +108,22 @@
 .projects-pips i[data-on] { background: var(--ink); border-color: var(--ink); }
 .projects-facts { border-block-start: 1px solid var(--rule); }
 .projects-facts > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: var(--s3); padding-block: var(--s2); border-block-end: 1px solid var(--rule); }
-.projects-facts dt { color: var(--ink-2); font-size: var(--size-s); line-height: 1.45rem; } .projects-facts dd { margin: 0; }
+.projects-facts dt { color: var(--ink-2); font-size: var(--size-s); line-height: 1.45rem; } .projects-facts dd { margin: 0; } .projects-facts dd > a, .plans-room > * { display: inline-flex; align-items: center; min-height: 2.5rem; margin-block: -0.5rem; }
+.plans-room { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); } .plans-room--one > :not(:first-child) { font-size: var(--size-s); }
+.projects-side { display: inline-flex; align-items: center; gap: var(--s3); } .projects-side a { display: inline-flex; align-items: center; min-height: 2.5rem; margin-block: -0.6rem; }
+.projects-buys { padding-block: var(--s3); border-block: 1px solid var(--rule); font-size: var(--size-l); line-height: 1.4; text-wrap: pretty; } .projects-buys small { display: block; margin-block-start: var(--s1); font-size: var(--size-s); color: var(--ink-2); }
 .projects-details { display: grid; gap: var(--s2); }
 .projects-details h3 { font-size: var(--size-s); font-weight: 620; color: var(--ink-2); margin-block-start: var(--s3); }
 .projects-details li { display: flex; align-items: center; gap: var(--s2); min-height: var(--target); border-block-end: 1px solid var(--rule); }
 .projects-details li[data-done] span { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; }
 
-@media print { .projects-line__head { position: static; } .projects-line__today { background: currentColor; } }
+/* --- The whole plan on paper ------------------------------------------ */
+.projects-paper { margin-block-start: var(--s6); }
+.projects-doc h3 { margin-block: var(--s4) var(--s2); font-size: var(--size-m); font-weight: 600; } .projects-doc p { max-width: 62ch; } .projects-doc p + p { margin-block-start: var(--s2); } .projects-doc .sec__side a { white-space: nowrap; }
+.projects-doc .scroll-x { margin-block: var(--s2) var(--s4); } .projects-doc__table tbody th { font-size: inherit; font-weight: 500; color: var(--ink); } .projects-doc__table [data-last] > * { font-weight: 640; border-block-start: 1px solid var(--rule-strong); }
+.projects-doc__list { display: grid; gap: var(--s2); padding-inline-start: 1.1rem; list-style: square; } .projects-doc__list li { max-width: 62ch; } .projects-doc__list b { font-weight: 600; } .projects-doc__list small { color: var(--ink-2); font-size: var(--size-s); }
+.projects-doc__rooms a, .projects-doc figcaption a { display: inline-flex; align-items: center; min-height: 2.5rem; } .projects-doc__rooms { display: flex; flex-wrap: wrap; gap: 0 var(--s3); }
+.projects-doc__plans { display: grid; gap: var(--s4) var(--s5); } .projects-doc__plans figure { margin: 0; break-inside: avoid; } .projects-doc__plan.drawings-paper { margin-inline: 0; } .projects-doc__plan svg { display: block; width: 100%; height: auto; max-height: 32rem; }
+@media (min-width: 900px) { .projects-doc__plans { grid-template-columns: 1fr 1fr; } }
+
+@media print { .projects-paper { display: none; } .projects-doc__plans { grid-template-columns: 1fr 1fr; } .projects-doc a { min-height: 0; } .projects-doc table { break-inside: avoid; } .projects-line__head { position: static; } .projects-line__today { background: currentColor; } }

@@ -57,7 +57,9 @@ async function open([size, width, height, touch], theme) {
   const ctx = await b.newContext({ viewport: { width, height }, hasTouch: touch, reducedMotion: 'reduce' }); const p = await ctx.newPage(); let at = 'opening';
   p.on('console', (m) => { if (m.type() === 'error') bad(at, `console: ${m.text().slice(0, 200)}`); }); p.on('pageerror', (e) => bad(at, `thrown: ${e.message}`)); p.on('request', (r) => { if (!r.url().startsWith(`http://127.0.0.1:${web.port}`) && !/^(data|blob):/.test(r.url())) bad(at, `asked another site: ${new URL(r.url()).host}`); });
   await p.addInitScript((t) => { globalThis.__HH_CONFIG__ = { url: '' }; localStorage.setItem('hh-mode', 'example'); localStorage.setItem('hh-theme', t); localStorage.setItem('hh-turn', 'off'); }, theme);
-  await p.goto(`http://127.0.0.1:${web.port}/${process.env.PAGE ?? 'index.html'}?at=${AT}#/today`); await p.evaluate(async () => { const { caught, home, failed } = await import('/app/home/runtime.js'); const t = Date.now(); while (!(home.value && caught.value >= 1)) { if (failed.value || Date.now() - t > 60_000) throw new Error(failed.value ?? 'the house never caught up'); await new Promise((f) => setTimeout(f, 50)); } await new Promise((f) => setTimeout(f, 60)); });
+  // The week is lived through on a screen with no drawing on it: a machine
+  // without a graphics chip spends three times as long when there is one.
+  await p.goto(`http://127.0.0.1:${web.port}/${process.env.PAGE ?? 'index.html'}?at=${AT}#/bills`); await p.evaluate(async () => { const { caught, home, failed } = await import('/app/home/runtime.js'); const t = Date.now(); while (!(home.value && caught.value >= 1)) { if (failed.value || Date.now() - t > 60_000) throw new Error(failed.value ?? 'the house never caught up'); await new Promise((f) => setTimeout(f, 50)); } location.hash = '#/today'; }); await p.waitForSelector('[data-screen="today"] h1', { timeout: PATIENCE }); await p.waitForTimeout(60);
   return { p, close: () => ctx.close(), at: (x) => { at = x; lane.getStore().at = x; } };
 }
 /** One page per kind of pointer and theme, resized between looks: the

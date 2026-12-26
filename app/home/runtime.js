@@ -18,7 +18,8 @@ import { say } from '../ui/kit.js';
 
 /** { name, building, sim, house, tariff, feed } or null until drawn. */
 export const home = signal(null);
-/** How much of the last week has been lived through, 0 to 1. */
+/** 1 once the last week has been lived through, and 0 until then. It is
+ *  said once, at the end: a screen told of every step redraws at each. */
 export const caught = signal(0);
 export const beat = signal(0);
 export const minute = signal(0);
@@ -60,11 +61,11 @@ export async function start(which = EXAMPLE_HOUSE) {
     home.value = { name: which.name, building, sim, house: sim.house, graph: sim.graph, tariff: TARIFF, feed: 'simulated' }; caught.value = 0;
     // Live through the last week a slice at a time, so the drawing is
     // already turning while the charts fill.
-    await new Promise((done) => { const slice = () => { caught.value = sim.catchUp(caught.value < 0.02 ? 6 : 14); if (caught.value < 1) setTimeout(slice, 8); else done(); }; setTimeout(slice, 30); });
+    await new Promise((done) => { let far = 0; const slice = () => { if (home.value?.sim !== sim) { done(); return; } far = sim.catchUp(far < 0.02 ? 6 : 14); if (far < 1) setTimeout(slice, 8); else done(); }; setTimeout(slice, 30); });
     if (home.value?.sim !== sim) return;
     for (const d of sim.house.devices) states.get(d.id).value = sim.house.state(d.id);
     sim.house.subscribe((m) => { if (m.topic === 'state') { const s = states.get(m.id); if (s) s.value = m.state; } else if (m.topic === 'event') latest.value = m.event; });
-    beat.value += 1; minute.value += 1; if (HELD === null) run();
+    batch(() => { caught.value = 1; beat.value += 1; minute.value += 1; }); if (HELD === null) run();
   } catch (e) { failed.value = e.message; }
 }
 /** The newest thing that happened. */

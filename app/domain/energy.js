@@ -33,3 +33,13 @@ export function byDevice(house, today, n = 7, keep = 8) {
  *  the proof that insulation worked. */
 export const perDegree = (list) => { const d = list.filter((x) => x.degreeDays > 2 && x.gas !== null); const g = d.reduce((a, x) => a + x.gas, 0); const c = d.reduce((a, x) => a + x.degreeDays, 0); return c ? g / c : null; };
 export { last, HOUR };
+/** One finished day as a line of the record, in the columns of home_days:
+ *  what the meters added up to, how warm and damp the rooms were on
+ *  average, and what the electricity went on. What was not measured is
+ *  null. The hour before is asked for too, so the quarter hours answer:
+ *  the minutes go back only a day. */
+export function dayLine(house, rooms, key) {
+  const { history } = house; const to3 = (v) => Math.round(v * 1000) / 1000; const of = (k) => { const v = history.daily(k).get(key); return v === undefined || v === null ? null : to3(v); }; const from = atClock(key, 0);
+  const mean = (names) => { let a = 0; let n = 0; for (const name of names) for (const [t, v] of history.range(name, from - HOUR, from + DAY)) if (v !== null && t >= from) { a += v; n += 1; } return n > 8 ? Math.round((a / n) * 100) / 100 : null; }; const kwh = of('kwh');
+  return { on_date: key, electricity_kwh: kwh, gas_kwh: of('gas'), water_l: of('litres'), data_gb: of('gb'), degree_days: of('degreeDays'), indoors_c: mean(rooms.map((r) => `temp:${r}`)), humidity: mean(rooms.map((r) => `humidity:${r}`)), outdoors_c: mean(['outside']), by_use: kwh === null ? null : Object.fromEntries(byDevice(house, key, 1, 99).filter((x) => x.value > 0.0005).map((x) => [x.name, to3(x.value)])) };
+}

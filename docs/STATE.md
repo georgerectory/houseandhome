@@ -2,21 +2,21 @@
 
 What is in flight. Rewritten in place, 40 lines at most.
 
-## Version 1.1
+## Version 1.2, 27 December 2026
 
-One app (`app/`), the house's own computer (`hub/`), household tables and
-one list of checks. The site is published from `main`; work is on a
-branch until its own checks and GitHub's have passed. 1.1 is the drawing
-and the list beside it.
+The Data page, the network map, moving in, a year of example life and
+the tables behind them. The live database has them and its fingerprint
+matches. `docs/PLAN.md` lists every piece still to do, in order.
 
-## The live database is finished
+## Next, in this order
 
-- 26 Dec 2026: `98`, `99` and the changed functions, views and policies
-  are in, and the fingerprint matches the files. Every table was compared
-  with the copy taken first, `backup_20261226`: none has fewer rows. The
-  copy stays until the owner says otherwise.
-- The household is loaded. One person still has a stand-in name, and a
-  few targets carry a number Claude guessed; each says so.
+1. **Finish the audit**: jobs and shopping, plans, and the last of the
+   frame round every screen; then a review by fresh eyes.
+2. **Talking to it** (`docs/PLAN.md`, stage 12): the part that needs no
+   AI first.
+3. **The research** in `docs/research/BRIEF.md` is being done elsewhere.
+   When a pack arrives: `docs/research/README.md` says how to take it in
+   cheaply. Do not read it whole.
 
 ## House-finding
 
@@ -34,5 +34,5 @@ November: ask how they went.
 
 - Nothing has met a real device, a wall panel, a real house or its map.
 - Bills have no payment day, so the next 30 days are not drawn.
-- With a candidate chosen and no active house, what can start is worked
-  out for the household's own jobs only, and the page says so.
+- One person has a stand-in name; a few targets carry a guessed number.
+- `backup_20261226` stays until the owner says otherwise.

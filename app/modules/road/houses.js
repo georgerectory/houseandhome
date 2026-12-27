@@ -14,7 +14,7 @@ const DOWN = new Set(['bid', 'profit', 'profit_opt']);
 const STATUS = { chase: 'Being chased', viewing: 'Viewing', legal: 'Legal pack', survey: 'Survey', bid: 'Bidding', offer: 'Offer in', watch: 'Watching', unreviewed: 'Not looked at yet', dropped: 'Dropped', closed: 'Closed', lost: 'Lost', won: 'Won' };
 export const statusOf = (r) => (r.purpose === 'benchmark' ? 'To measure others by' : STATUS[r.status] ?? r.status);
 
-function Paste({ onClose }) {
+export function Paste({ onClose }) {
   const [text, set] = useState('');
   return html`<${Sheet} title="A house you have found" onClose=${onClose}><p class="t-2">Paste what the listing says. Copy it, send it to Claude with the floor plan, and it comes back here worked out.</p><label class="road-field"><span>The listing</span><textarea class="road-paste" rows="9" data-first value=${text} onInput=${(e) => set(e.target.value)}></textarea></label><div class="flow gap-t"><${Button} kind="main" icon="copy" disabled=${!text.trim()} onClick=${() => copyOut(assessMessage(text), 'and attach the floor plan.')}>Copy for Claude<//><span class="t-s t-2">Not kept here.</span></div><//>`;
 }

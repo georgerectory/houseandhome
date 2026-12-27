@@ -4,6 +4,7 @@ import { caps, sentence } from '../../ui/reading.js';
 import { TRUSTED } from '../../engine/format.js';
 import { isOpen, jobsOf, nice } from '../../home/plans/plan.js';
 import { roomsNamed } from '../../home/plans/ties.js';
+import { WORDS } from './words.js';
 
 const partOf = (s) => sentence(String(s.part ?? '').split('\u00b7')[0].trim()) || 'The rest';
 /** Sections in the order they were written, under their parts. */
@@ -25,9 +26,10 @@ export const SURE = [['confirmed', 'Confirmed', 'One of you said so'], ['actual'
  *  is about the code. */
 export const SYSTEM = [
   { id: 'how-changes', title: 'How anything changes', lede: 'Everyday things here. Plans and money by saying it to Claude.', body: 'People, dates, jobs, shopping, records and goals are added and put right in the app, or by telling Claude.\nThe work on a house, what it costs, and every bill are changed in conversation, so that each figure keeps its reason. These pages show the result.', to: [['#/house', 'House'], ['#/shopping', 'Shopping'], ['#/chores', 'Jobs']] },
-  { id: 'how-order', title: 'How the work is put in order', lede: 'Worked out, never typed.', body: 'MARK\nOUT OF\nWHAT IT SAYS\nThe room\n5\nHow much this room matters now\nWhat it is for\n5\nSafe comes before pretty\nWhat it buys\n5\nWhat the house gets out of it' , more: 'The three are multiplied, so one low mark holds a job down: a cosmetic job in the best room does not beat a safety job in the worst.\nA job that frees others moves up. One that waits moves down. Work that stops the house getting worse climbs as it ages. Every job shows its own sum.', to: [['#/projects?tab=all', 'All the work, in order'], ['#/drawings?view=register', 'How much each room matters']] },
+  { id: 'how-order', title: 'How the work is put in order', lede: 'Worked out, never typed.', body: 'Every job has three marks out of five.\n- The room: how much it matters now.\n- What it is for: safe comes before pretty.\n- What it buys: what the house gets out of it.', more: 'The three are multiplied, so one low mark holds a job down: a cosmetic job in the best room does not beat a safety job in the worst.\nA job that frees others moves up. One that waits moves down. Work that stops the house getting worse climbs as it ages. Every job shows its own sum.', to: [['#/projects?tab=all', 'All the work, in order'], ['#/drawings?view=register', 'How much each room matters']] },
   { id: 'how-money', title: 'How money is shared out', lede: 'One pot, one list.', body: 'Jobs and things to buy are one list and share one pot, so the two never drift apart.\nEach deposit goes mostly to the top of the list, less to each one down, and a small equal share to everything so that nothing stands still.\nWhen something is paid for it leaves the list and the rest move faster.', to: [['#/money', 'The pot'], ['#/buying', 'Things to buy']] },
   { id: 'how-sure', title: 'How sure a figure is', lede: 'A figure nobody stands behind says so, and decides nothing.', body: ['STATE', 'COUNTED', 'MEANS', ...SURE.flatMap(([key, name, means]) => [name, TRUSTED.has(key) ? 'Yes' : 'No', means])].join('\n'), more: 'A price shown as about is one that does not count yet.', to: [['#/money?tab=costs', 'What the work costs', 'And how much of it is a guess'], ['#/drawings?view=check', 'How far to trust the drawings']] },
+  { id: 'words', title: 'Words worth knowing', lede: 'What builders, lenders and auction houses mean by them.', words: WORDS, body: WORDS.map(([name, list]) => [`## ${name}`, ...list.map(([w, means]) => `- ${w}: ${means}`)].join('\n')).join('\n'), to: [['#/projects?tab=all', 'All the work'], ['#/road', 'Finding a house']] },
 ].map((s, i) => ({ ...s, part: 'How this works', sort_order: 9000 + i, confidence: null }));
 
 // --- What is here now, read from the plans ------------------------------

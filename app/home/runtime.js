@@ -7,14 +7,19 @@
 import { EXAMPLE_HOUSE } from './example-house.js';
 import { signal, computed, batch } from '../vendor/ui.js';
 import { composeBuilding } from '../engine/building.js';
-import { simulate, TARIFF } from '../sim/run.js';
+import { simulate } from '../sim/run.js';
 import { RULES } from '../sim/defaults.js';
 import { DAY, MIN } from '../kernel/time.js';
 import { HELD, now as clock } from '../data/now.js';
 import { isActive, known } from '../kernel/capabilities.js';
-import { mode } from '../data/session.js';
+import { mode, ownHouse } from '../data/session.js';
+import { KEYS } from '../data/as.js';
+import { drawnHouse } from './drawn.js';
+import { rows, today } from '../data/store.js';
+import { tariffOf } from '../domain/use.js';
 import { servedByHub, setRuleOnHub } from './from-hub.js';
 import { say } from '../ui/kit.js';
+import { happening } from './situations.js';
 
 /** { name, building, sim, house, tariff, feed } or null until drawn. */
 export const home = signal(null);
@@ -28,7 +33,13 @@ export const failed = signal(null);
 /** Signed in to a real household, with an invented house on the screen:
  *  there is none yet, or its computer cannot be reached from here. It
  *  must say so, and nothing it says may sit beside what is real. */
-export const pretend = computed(() => mode.value === 'live' && !!home.value && (home.value.feed !== 'hub' || !!home.value.example));
+export const pretend = computed(() => mode.value === 'live' && !!home.value && (home.value.feed === 'simulated' || !!home.value.example));
+/** Drawn, and not one thing in it linked: no computer of its own yet. */
+export const unlinked = computed(() => home.value?.feed === 'drawing');
+
+/** The invented house is still living through its last week, so a total
+ *  taken now would be a week short. */
+export const behind = computed(() => mode.value === 'example' && caught.value < 1 && !failed.value);
 
 const states = new Map(); let timer = 0;
 /** The live state of one device. Reading it subscribes to it alone. */
@@ -47,6 +58,8 @@ async function startFromHub() {
   if (!h) return; states.clear(); for (const d of h.house.devices) states.set(d.id, signal(h.house.state(d.id)));
   h.house.subscribe((m) => { if (m.topic === 'state') { const s = states.get(m.id); if (s) s.value = m.state; } }); home.value = { ...h, feed: 'hub' }; caught.value = 1; beat.value += 1; minute.value += 1; run();
 }
+/** What every way of opening a house ends with. */
+function moveIn(h) { states.clear(); for (const d of h.house.devices) states.set(d.id, signal(h.house.state(d.id))); h.house.subscribe((m) => { if (m.topic === 'state') { const s = states.get(m.id); if (s) s.value = m.state; } }); home.value = h; caught.value = 1; beat.value += 1; minute.value += 1; if (HELD === null) run(); }
 /** The hub has gone quiet: what is shown is the last it said. */
 export const lost = signal(false);
 
@@ -54,11 +67,14 @@ export async function start(which = EXAMPLE_HOUSE) {
   stop(); failed.value = null;
   try {
     if (servedByHub()) { await startFromHub(); return; }
+    const own = await ownHouse(); if (own) { moveIn(drawnHouse(own, tariffOf(rows('rates'), today()))); return; }
     const [property, stage, variant] = await Promise.all([json(`${which.key}/building.json`), json(`${which.key}/stages/${which.stage}.json`), json(`${which.key}/variants/${which.variant}.json`)]);
+    if (KEYS) { moveIn(drawnHouse({ name: 'Your house', drawing: { property, stage, variant }, place: null, devices: [] })); return; }
     const building = composeBuilding(property, stage, variant); const kept = savedRules();
     const sim = simulate(building, { start: HELD ?? clock(), days: 8, lazy: true, overrides: { rules: RULES.map((r) => (r.id in kept ? { ...r, enabled: kept[r.id] } : r)) } });
+    if (mode.value === 'example') happening(sim);
     states.clear(); for (const d of sim.house.devices) states.set(d.id, signal(sim.house.state(d.id)));
-    home.value = { name: which.name, building, sim, house: sim.house, graph: sim.graph, tariff: TARIFF, feed: 'simulated' }; caught.value = 0;
+    home.value = { name: which.name, building, sim, house: sim.house, graph: sim.graph, tariff: sim.tariff, feed: 'simulated' }; caught.value = 0;
     // Live through the last week a slice at a time, so the drawing is
     // already turning while the charts fill.
     await new Promise((done) => { let far = 0; const slice = () => { if (home.value?.sim !== sim) { done(); return; } far = sim.catchUp(far < 0.02 ? 6 : 14); if (far < 1) setTimeout(slice, 8); else done(); }; setTimeout(slice, 30); });
@@ -77,7 +93,7 @@ function run() {
   timer = setInterval(() => { if (!document.hidden) tick(); }, 1000);
 }
 export function stop() { clearInterval(timer); home.value?.close?.(); home.value = null; caught.value = 0; }
-document.addEventListener('visibilitychange', () => { const h = home.value; if (!document.hidden && h && HELD === null && caught.value >= 1) { if (h.feed !== 'hub' && clock() - h.sim.time() > DAY) start(); else run(); } });
+document.addEventListener('visibilitychange', () => { const h = home.value; if (!document.hidden && h && HELD === null && caught.value >= 1) { if (h.feed === 'simulated' && clock() - h.sim.time() > DAY) start(); else run(); } });
 
 // --- What the house says about itself, in one place --------------------
 export const devices = computed(() => home.value?.house.devices ?? []);

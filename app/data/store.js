@@ -12,6 +12,8 @@
 // connection. A row's changes go one at a time, in the order made.
 import { signal } from '../vendor/ui.js';
 import { example } from './example.js';
+import { onSuchADay } from './example-day.js';
+import { AS } from './as.js';
 import { TABLES } from './tables.js';
 import { dateKey } from '../kernel/time.js';
 import { now } from './now.js';
@@ -41,7 +43,7 @@ export const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : `x${Date.no
 const box = { read() { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } }, write() { try { localStorage.setItem(KEY, JSON.stringify(edits)); } catch { /* private browsing: it lasts as long as the page */ } } };
 
 export function openExample() {
-  edits = box.read(); const base = example(today()); source.value = 'example'; backend = null; missing.value = {}; readAt.value = now();
+  edits = box.read(); const base = onSuchADay(AS, example(today()), today()); source.value = 'example'; backend = null; missing.value = {}; readAt.value = now();
   for (const t of Object.keys(TABLES)) { const mine = edits[t] ?? {}; const have = new Set((base[t] ?? []).map((r) => r.id)); data[t].value = [...(base[t] ?? []).map((r) => (mine[r.id] ? { ...r, ...mine[r.id] } : r)), ...Object.values(mine).filter((r) => !have.has(r.id) && r.id)]; }
 }
 export function resetExample() { edits = {}; box.write(); openExample(); }
@@ -130,6 +132,17 @@ let onFail = () => {}; export const whenWriteFails = (fn) => { onFail = fn; };
 export function add(table, values) {
   const row = { id: uuid(), ...TABLES[table].defaults?.(), ...values }; set(table, row.id, row); const sent = send(table, row.id, row, null);
   return { row, sent, undo: () => close(table, row.id) };
+}
+/** Add a great many at once, a hundred to a call. If a hundred is refused
+ *  or not answered, each of them goes by itself, so one bad row costs only
+ *  itself and none is lost. */
+export function addMany(table, list) {
+  const fresh = list.map((values) => ({ id: uuid(), ...TABLES[table].defaults?.(), ...values })); const ids = fresh.map((r) => r.id); data[table].value = [...data[table].value, ...fresh]; const db = backend;
+  if (!db) { const mine = (edits[table] ??= {}); for (const r of fresh) mine[r.id] = r; box.write(); }
+  const parts = []; for (let i = 0; i < fresh.length; i += 100) parts.push(fresh.slice(i, i + 100));
+  const sent = !db ? Promise.resolve(true) : (async () => { pendingWrites.value += fresh.length; for (const part of parts) { wrote[table] = (wrote[table] ?? 0) + 1; try { await db.insertMany(table, part); wrote[table] += 1; } catch { wrote[table] += 1; if (db === backend) part.forEach((r) => send(table, r.id, r, null)); } pendingWrites.value -= part.length; } return true; })();
+  const undo = async () => { const gone = TABLES[table].closed; const set2 = new Set(ids); data[table].value = data[table].value.map((r) => (set2.has(r.id) ? { ...r, ...gone } : r)); if (!db) { for (const id of ids) edits[table][id] = { ...edits[table][id], ...gone }; box.write(); return; } await sent; for (let i = 0; i < ids.length; i += 100) { const some = ids.slice(i, i + 100); try { await db.updateMany(table, some, gone); } catch { some.forEach((id) => close(table, id)); } } };
+  return { rows: fresh, sent, undo };
 }
 /** The same value, though a list read back is another list. */
 const same = (a, b) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

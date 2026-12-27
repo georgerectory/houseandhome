@@ -4,7 +4,7 @@ import { html, useEffect, useLayoutEffect, useRef, useState, signal } from '../v
 import { Icon } from './icons.js';
 
 export { Icon };
-const cx = (...a) => a.filter(Boolean).join(' ');
+export const cx = (...a) => a.filter(Boolean).join(' ');
 
 /** A page of the set: a title, one plain sentence, what can be done. */
 export function Page({ title, lede, back, acts, children }) {
@@ -28,7 +28,7 @@ export const Figure = ({ label, value, unit, note, icon, tint }) => html`<div cl
 export const Meter = ({ value, mark, tint, label }) => html`<div class=${cx('dim', tint && `t-${tint}`)} role="img" aria-label=${label} style=${{ '--v': clamp(value), '--m': clamp(mark ?? 0) }}><span class="dim__fill"></span>${mark !== undefined && html`<span class="dim__mark"></span>`}</div>`;
 const clamp = (v) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
 
-const WORD = { live: 'Live', simulated: 'Simulated', example: 'Example', planned: 'Not fitted', attention: 'Needs attention' };
+const WORD = { live: 'Live', simulated: 'Simulated', example: 'Example', planned: 'Not fitted', attention: 'Needs you' };
 export const State = ({ is, children }) => html`<span class=${`state state--${is}`}>${children ?? WORD[is] ?? is}</span>`;
 export const Chip = ({ on, children }) => html`<span class=${cx('chip', on && 'chip--on')}>${children}</span>`;
 export const Who = ({ person, away }) => html`<span class=${cx('who', away && 'who--away')} title=${person.name}><span aria-hidden="true">${person.initials}</span><span class="sr">${person.name}${away ? ', out' : ''}</span></span>`;
@@ -99,6 +99,13 @@ export function say(text, { undo, again, ms = 6000 } = {}) {
 }
 export const Toasts = () => html`<div class="toasts" role="status" aria-live="polite">${toasts.value.map((t) => html`<div class="toast" key=${t.id}><span class="grow">${t.text}</span>${t.act ? html`<${Button} kind="quiet" icon=${t.icon} onClick=${() => { t.act(); toasts.value = toasts.value.filter((x) => x.id !== t.id); }}>${t.word}<//>` : html`<span></span>`}</div>`)}</div>`;
 
+/** A screen with nothing in it yet: what it is for, and the first thing
+ *  to do about it. `ask` is a line to say to Claude, for what only a
+ *  conversation can fill in. Never just "Nothing here". */
+export function Blank({ icon, title, act, ask, children }) {
+  const copy = () => navigator.clipboard?.writeText(ask).then(() => say('Copied. Paste it to Claude'), () => say('Copy it by hand: this browser would not'));
+  return html`<div class="blank">${icon && html`<${Icon} name=${icon} class="blank__icon" />`}<h2 class="blank__title">${title}</h2>${children && html`<p>${children}</p>`}${act && html`<div class="blank__act">${act}</div>`}${ask && html`<div class="blank__ask"><span class="t-s t-2">${act ? 'Or say' : 'Say'} to Claude</span><p>${ask}</p><${Button} small icon="copy" onClick=${copy}>Copy<//></div>`}</div>`;
+}
 export const Empty = ({ children, act }) => html`<div class="empty stack-s"><p>${children}</p>${act}</div>`;
 export const Note = ({ kind, icon = 'info', title, children, act }) => html`<div class=${cx('note', kind && `note--${kind}`)}><${Icon} name=${kind === 'alarm' || kind === 'warn' ? 'alert' : icon} class=${kind ? `t-${kind}` : ''} /><div><strong>${title}</strong>${children && html`<div class="t-2">${children}</div>`}</div>${act ?? html`<span></span>`}</div>`;
 export const Seek = ({ value, onInput, label, placeholder, autofocus }) => { const r = useRef(null); useEffect(() => { if (autofocus) r.current?.focus(); }, []); return html`<label class="seek"><${Icon} name="search" class="t-2" /><span class="sr">${label}</span><input ref=${r} data-first=${autofocus ? '' : null} type="search" value=${value} placeholder=${placeholder ?? label} onInput=${(e) => onInput(e.target.value)} enterkeyhint="search" autocomplete="off" /></label>`; };

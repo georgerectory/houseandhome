@@ -19,10 +19,12 @@ export function createPeople(building, people = PEOPLE) {
   const main = building.rooms.find((r) => /master/i.test(r.name))?.id ?? room('bedroom');
   const hall = building.rooms.find((r) => purpose(r) === 'hall')?.id;
   const R = {
-    bed: main, wash: room('ensuite') ?? room('bathroom'), bath: room('bathroom') ?? room('ensuite'), kitchen: room('kitchen'), living: room('living'),
+    bed: main, spare: building.rooms.find((r) => purpose(r) === 'bedroom' && r.id !== main)?.id ?? room('living'), wash: room('ensuite') ?? room('bathroom'), bath: room('bathroom') ?? room('ensuite'), kitchen: room('kitchen'), living: room('living'),
     desk: { alex: room('office', 0) ?? room('living'), sam: room('office', 1) ?? room('dining') ?? room('living') }, hall, utility: room('utility') ?? room('kitchen'),
   };
-  const plans = new Map();
+  const plans = new Map(); const guests = [];
+  // A day unlike the others, when there is one: home/situations.js.
+  let other = () => null;
 
   /** [{ from, to, room | null (out), what, miles }] in minutes of the day. */
   function plan(person, t) {
@@ -66,15 +68,16 @@ export function createPeople(building, people = PEOPLE) {
     until(at + 22, R.bed, 'reading in bed');
     until(1440, R.bed, 'asleep');
     if (plans.size > 60) plans.clear();
-    plans.set(key, seg);
-    return seg;
+    const lives = other(person, dateKey(t), seg) ?? seg; plans.set(key, lives);
+    return lives;
   }
 
   function where(person, t) {
     const { minutes } = local(t); const s = plan(person, t).find((x) => minutes >= x.from && minutes < x.to) ?? plan(person, t).at(-1);
     if (s.room) return { ...person, home: true, room: s.room, what: s.what, since: s.from, miles: 0, approaching: false };
     // Out: the distance grows on the way there and shrinks on the way back.
-    const gone = minutes - s.from; const left = s.to - minutes; const travel = Math.min(s.travel, (s.to - s.from) / 2);
+    // One that began before midnight, or ends after it, is not on the way.
+    const gone = s.leaves === false ? Infinity : minutes - s.from; const left = s.returns === false ? Infinity : s.to - minutes; const travel = Math.min(s.travel, (s.to - s.from) / 2);
     const miles = s.miles * Math.min(1, gone / travel, left / travel);
     return { ...person, home: false, room: null, what: s.what, since: s.from, miles: Math.max(0.05, miles), approaching: left < travel, minutesAway: left };
   }
@@ -84,5 +87,12 @@ export function createPeople(building, people = PEOPLE) {
     const k = dateKey(t);
     return [0, 1].filter((i) => chance(k, 'parcel', i) < (i ? 0.45 : 0.75)).map((i) => Math.round(between(i ? 780 : 570, i ? 1010 : 740, k, 'parcelAt', i)));
   }
-  return { people, plan, where, all: (t) => people.map((p) => where(p, t)), deliveries, rooms: R };
+  return {
+    people, plan, where, all: (t) => people.map((p) => where(p, t)), deliveries, rooms: R,
+    /** Give (person, day, its plan) another plan to live, or nothing to leave it be. */
+    instead(fn) { other = fn; plans.clear(); },
+    /** Somebody staying. The house does not know them: it sees doors,
+     *  lights and movement, and no phone. */
+    invite(p) { guests.push({ officeDays: [], miles: 0, wake: 450, guest: true, ...p }); }, staying: (t) => guests.map((p) => where(p, t)),
+  };
 }

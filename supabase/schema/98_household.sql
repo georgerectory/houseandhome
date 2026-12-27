@@ -408,7 +408,9 @@ create table if not exists public.home_inbox (
 alter table public.bills
   add column if not exists previous_amount numeric(12,2) check (previous_amount is null or previous_amount >= 0),
   add column if not exists deal_ends_on    date,
-  add column if not exists last_used_on    date;
+  add column if not exists last_used_on    date,
+  add column if not exists free_months     smallint[] not null default '{}' check (free_months <@ array[1,2,3,4,5,6,7,8,9,10,11,12]::smallint[]);
+comment on column public.bills.free_months is 'Months nothing is taken, as with council tax paid in ten.';
 
 -- ---------------------------------------------------------------
 -- The house itself. The register of what is fitted or planned, the
@@ -474,6 +476,173 @@ create table if not exists public.home_days (
   updated_at   timestamptz not null default now(),
   unique (property_id, on_date)
 );
+alter table public.home_days
+  add column if not exists data_gb     numeric(9,2) check (data_gb >= 0),
+  add column if not exists humidity    numeric(4,1) check (humidity between 0 and 100),
+  add column if not exists degree_days numeric(5,2) check (degree_days >= 0),
+  add column if not exists by_use      jsonb not null default '{}'::jsonb;
+alter table public.home_days drop constraint if exists home_days_by_use_check;
+alter table public.home_days add constraint home_days_by_use_check check (jsonb_typeof(by_use) = 'object');
+comment on column public.home_days.by_use is
+  'Electricity by what it was for (kitchen, laundry, heating, lights, screens, network, other), in kWh. Never by device: which one was on says who was in.';
+
+-- ---------------------------------------------------------------
+-- What was spent. One line for each payment, typed, or read from a bank
+-- statement on the device that opened it: the date, the amount, who was
+-- paid and what for. No account, card or balance has a place here. A
+-- minus is money back. `ref` marks a statement's line, so the same line
+-- read twice is one line. One that would give away a present is hidden
+-- from the person it is for, as the present is.
+-- ---------------------------------------------------------------
+create table if not exists public.home_spend (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  on_date      date not null default current_date,
+  amount       numeric(12,2) not null check (amount <> 0),
+  what         text not null check (length(trim(what)) > 0),
+  shop         text,
+  category     text not null default 'other' check (category in ('groceries','eating_out','home','transport','fun','clothes','care',
+                 'presents','holidays','pets','bills','works','other')),
+  paid_by      uuid references public.home_people (id) on delete set null,
+  order_id     uuid references public.home_orders (id) on delete set null,
+  bill_id      uuid references public.bills (id) on delete set null,
+  source       text not null default 'typed' check (source in ('typed','statement')),
+  ref          text check (ref is null or ref ~ '^[a-z0-9-]{8,80}$'),
+  hidden_from  uuid references public.home_people (id) on delete set null,
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists home_spend_when_idx on public.home_spend (household_id, on_date desc);
+create unique index if not exists home_spend_once on public.home_spend (household_id, ref) where ref is not null;
+
+-- ---------------------------------------------------------------
+-- What a meter said when somebody read it, for a house with no computer
+-- of its own yet, and to check the one that has. `new_meter` is the first
+-- reading of a meter that was changed. Which house it belongs to is
+-- filled in here and never by the page; none means where the household
+-- lives now, before any house here is theirs.
+-- ---------------------------------------------------------------
+create table if not exists public.home_readings (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  property_id  uuid references public.properties (id) on delete cascade,
+  meter        text not null check (meter in ('electricity','electricity_night','gas','water')),
+  on_date      date not null default current_date,
+  value        numeric(12,3) not null check (value >= 0),
+  unit         text not null default 'kwh' check (unit in ('kwh','m3','ft3')),
+  estimated    boolean not null default false,
+  new_meter    boolean not null default false,
+  note         text,
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists home_readings_when_idx on public.home_readings (household_id, meter, on_date desc);
+
+-- What the work cost is shown beside it, so a page is told when it moves.
+alter table public.spend_events add column if not exists updated_at timestamptz not null default now();
+drop trigger if exists spend_events_updated_at on public.spend_events;
+create trigger spend_events_updated_at before update on public.spend_events for each row execute function public.set_updated_at();
+
+-- What a unit cost, and from when, so last winter is priced as it was.
+-- Written in conversation, like every rate.
+create table if not exists public.home_tariffs (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  property_id  uuid references public.properties (id) on delete cascade,
+  fuel         text not null check (fuel in ('electricity','electricity_night','gas','water')),
+  unit_price   numeric(10,5) not null check (unit_price >= 0),
+  standing     numeric(8,4) not null default 0 check (standing >= 0),
+  starts_on    date not null,
+  ends_on      date check (ends_on is null or ends_on >= starts_on),
+  name         text,
+  confidence   text not null default 'drafted' references public.confidence_levels (key),
+  status       text not null default 'active' check (status in ('active','closed')),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+comment on column public.home_tariffs.unit_price is 'Pounds for one kWh, or for one litre of water in and out. standing is pounds a day.';
+
+-- ---------------------------------------------------------------
+-- The drawing of the real house: its walls, rooms and furniture, and
+-- roughly where it is, for sunrise. Never in the repository, which
+-- anybody can read. Made in conversation from a floor plan or a tape
+-- measure. A new one takes over; the old one stays.
+-- ---------------------------------------------------------------
+create table if not exists public.home_drawings (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  property_id  uuid not null references public.properties (id) on delete cascade,
+  name         text not null,
+  drawing      jsonb not null check (drawing ? 'property' and drawing ? 'stage'),
+  place        jsonb check (place is null or (jsonb_typeof(place -> 'lat') = 'number' and jsonb_typeof(place -> 'lon') = 'number')),
+  in_use       boolean not null default true,
+  confidence   text not null default 'drafted' references public.confidence_levels (key),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create unique index if not exists home_drawings_one on public.home_drawings (property_id) where in_use;
+
+-- ---------------------------------------------------------------
+-- Moving in. What there is to find out and do is in the app
+-- (app/domain/moving.js); most of it is ticked by the fact turning up in
+-- its own list. This holds only what no list can show: done, or not ours.
+-- ---------------------------------------------------------------
+create table if not exists public.home_setup (
+  id           uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  property_id  uuid references public.properties (id) on delete cascade,
+  key          text not null check (key ~ '^[a-z0-9-]{2,60}$'),
+  state        text not null default 'done' check (state in ('done','not_ours','open')),
+  on_date      date not null default current_date,
+  by           uuid references public.home_people (id) on delete set null,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create unique index if not exists home_setup_one on public.home_setup (household_id, property_id, key) nulls not distinct;
+
+-- Which house a reading, a tick or a fact about the house belongs to is
+-- not the page's to say. Where the stop tap is, what the paint is called
+-- and what the boiler's label says are true of one house; a warranty goes
+-- with whoever owns the thing.
+create or replace function public.home_this_house()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  -- Two ifs: only one of the tables has a kind to ask about.
+  if tg_table_name = 'home_records' then if not public.is_of_house(new.kind) then return new; end if; end if;
+  new.property_id := coalesce(new.property_id, public.active_property_id(new.household_id)); return new;
+end $$;
+create or replace function public.is_of_house(kind text)
+returns boolean language sql immutable set search_path = public as $$ select kind in ('where','finish','number') $$;
+revoke execute on function public.is_of_house(text) from public, anon;
+grant execute on function public.is_of_house(text) to authenticated;
+revoke execute on function public.home_this_house() from public, anon, authenticated;
+drop trigger if exists home_readings_house on public.home_readings;
+create trigger home_readings_house before insert on public.home_readings for each row execute function public.home_this_house();
+drop trigger if exists home_setup_house on public.home_setup;
+create trigger home_setup_house before insert on public.home_setup for each row execute function public.home_this_house();
+drop trigger if exists home_records_house on public.home_records;
+create trigger home_records_house before insert or update of kind on public.home_records for each row execute function public.home_this_house();
+
+-- Somebody who said which day they get the keys was writing about the next
+-- house, whether or not it was the household's yet. When it becomes so, it
+-- is given what they wrote. With no such day, what was written is about
+-- where they lived before, and stays there.
+create or replace function public.home_adopt()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.status not in ('active','committed','owned') or old.status in ('active','committed','owned')
+     or not exists (select 1 from public.home_setup s where s.household_id = new.household_id and s.property_id is null and s.key = 'keys-day' and s.state = 'done') then return new; end if;
+  update public.home_setup s set property_id = new.id where s.household_id = new.household_id and s.property_id is null
+     and not exists (select 1 from public.home_setup o where o.property_id = new.id and o.key = s.key);
+  update public.home_readings r set property_id = new.id where r.household_id = new.household_id and r.property_id is null;
+  update public.home_records r set property_id = new.id where r.household_id = new.household_id and r.property_id is null and public.is_of_house(r.kind);
+  return new;
+end $$;
+revoke execute on function public.home_adopt() from public, anon, authenticated;
+drop trigger if exists properties_adopt on public.properties;
+create trigger properties_adopt after update of status on public.properties for each row execute function public.home_adopt();
 
 -- ---------------------------------------------------------------
 -- What changed, who changed it and what it said before. Written by a
@@ -510,7 +679,7 @@ begin
   values (new.household_id, auth.uid(),
           (select m.person_id from public.household_members m where m.user_id = auth.uid() and m.household_id = new.household_id),
           tg_table_name, new.id, case tg_op when 'INSERT' then 'added' else 'changed' end, gone,
-          tg_table_name in ('home_gifts','home_present_budgets','home_goals','home_goal_logs'));
+          tg_table_name in ('home_gifts','home_present_budgets','home_goals','home_goal_logs') or after ->> 'hidden_from' is not null or before ->> 'hidden_from' is not null);
   return new;
 end $$;
 revoke execute on function public.home_log_write() from public, anon, authenticated;
@@ -527,13 +696,13 @@ declare t text;
 begin
   foreach t in array array['home_people','home_prices','home_orders','home_basket','home_meals','home_chores','home_chore_logs',
     'home_occasions','home_gifts','home_present_budgets','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_inbox',
-    'home_devices','home_rules','home_days'] loop
+    'home_devices','home_rules','home_days','home_spend','home_readings','home_tariffs','home_drawings','home_setup'] loop
     execute format('drop trigger if exists %I on public.%I', t || '_updated_at', t);
     execute format('create trigger %I before update on public.%I for each row execute function public.set_updated_at()', t || '_updated_at', t);
   end loop;
   foreach t in array array['home_people','home_prices','home_orders','home_basket','home_meals','home_chores','home_chore_logs',
     'home_occasions','home_gifts','home_present_budgets','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_inbox',
-    'home_devices','home_rules','consumables','recipes','scheduled_events'] loop
+    'home_devices','home_rules','consumables','recipes','scheduled_events','home_spend','home_readings','home_tariffs'] loop
     execute format('drop trigger if exists %I on public.%I', t || '_log', t);
     execute format('create trigger %I after insert or update on public.%I for each row execute function public.home_log_write()', t || '_log', t);
   end loop;
@@ -580,6 +749,11 @@ begin
     ('home_devices',       array['property_id:properties','asset_id:assets']),
     ('home_rules',         array['property_id:properties']),
     ('home_days',          array['property_id:properties']),
+    ('home_spend',         array['paid_by:home_people','order_id:home_orders','bill_id:bills','hidden_from:home_people']),
+    ('home_readings',      array['property_id:properties']),
+    ('home_tariffs',       array['property_id:properties']),
+    ('home_drawings',      array['property_id:properties']),
+    ('home_setup',         array['property_id:properties','by:home_people']),
     ('household_members',  array['person_id:home_people'])) v(t, refs)
   loop
     execute format('drop trigger if exists %I on public.%I', r.t || '_same_household', r.t);
@@ -603,7 +777,8 @@ declare t text; part text; hit boolean; out text[] := '{}'; plans text[] := '{}'
 begin
   if since is not null then
     foreach t in array array['home_people','consumables','home_prices','home_basket','home_orders','recipes','home_meals','home_chores','home_chore_logs',
-      'scheduled_events','home_occasions','home_gifts','home_present_budgets','home_cards','home_goals','home_goal_logs','bills','home_logins','home_records','home_inbox'] loop
+      'scheduled_events','home_occasions','home_gifts','home_present_budgets','home_cards','home_goals','home_goal_logs','bills','home_logins','home_records','home_inbox',
+      'home_spend','home_readings','home_tariffs','home_days','home_setup','spend_events'] loop
       execute format('select exists (select 1 from public.%I where household_id = $1 and updated_at > $2)', t) into hit using hh, since - interval '20 seconds';
       if hit then out := out || t; end if;
     end loop;
@@ -632,7 +807,7 @@ grant execute on function public.home_changed(uuid, timestamptz) to authenticate
 create or replace view public.home_bills with (security_invoker = true) as
   select b.id, b.household_id, b.property_id, b.name, b.provider, b.category, b.amount, b.previous_amount, b.cadence, b.due_day,
          b.next_due_on, b.is_variable, b.is_active, b.cost_class, b.starts_on, b.ends_on, b.deal_ends_on, b.last_used_on,
-         b.confidence, b.confirmed_at, b.notes
+         b.confidence, b.confirmed_at, b.notes, b.free_months
     from public.bills b
    where public.in_default_scope(b.household_id, b.property_id);
 
@@ -647,7 +822,13 @@ returns setof jsonb language sql stable security definer set search_path = publi
     from public.home_people p where list = 'home_people' and p.household_id = hh and p.kind = 'member' and p.status = 'active' and public.my_role(hh) is not null
   union all
   select jsonb_build_object('id', o.id, 'shop', o.shop, 'label', o.label, 'placed_on', o.placed_on, 'arrives_on', o.arrives_on, 'status', o.status)
-    from public.home_orders o where list = 'home_orders' and o.household_id = hh and o.status = 'placed' and public.my_role(hh) is not null;
+    from public.home_orders o where list = 'home_orders' and o.household_id = hh and o.status = 'placed' and public.my_role(hh) is not null
+  union all
+  -- Only what somebody standing in water needs: where it is turned off.
+  select jsonb_build_object('id', r.id, 'title', r.title, 'kind', r.kind, 'status', r.status)
+    from public.home_records r where list = 'home_records' and r.household_id = hh and r.status = 'active' and r.kind = 'where' and public.my_role(hh) is not null
+     and r.property_id is not distinct from public.active_property_id(hh)
+     and split_part(r.title, ':', 1) ~* '(stop ?(tap|cock)|gas .*(lever|tap|valve)|fuse ?(board|box)|consumer unit|carbon monoxide|^co alarm|^heating|^hot water|^thermostat)';
 $$;
 revoke execute on function public.home_for_panel(uuid, text) from public, anon;
 grant execute on function public.home_for_panel(uuid, text) to authenticated;
@@ -657,6 +838,80 @@ create or replace view public.home_events with (security_invoker = true) as
          e.repeats, e.repeats_until, e.skips
     from public.scheduled_events e
    where public.in_default_scope(e.household_id, e.property_id);
+
+-- ---------------------------------------------------------------
+-- Readings, prices, days and ticks of the house lived in now. One that
+-- was let go keeps its own, and they are not added to this one's.
+-- ---------------------------------------------------------------
+create or replace view public.home_meter_readings with (security_invoker = true) as
+  select r.id, r.household_id, r.meter, r.on_date, r.value, r.unit, r.estimated, r.new_meter, r.note, r.status
+    from public.home_readings r where r.property_id is not distinct from public.active_property_id(r.household_id);
+create or replace view public.home_rates with (security_invoker = true) as
+  select t.id, t.household_id, t.fuel, t.unit_price, t.standing, t.starts_on, t.ends_on, t.name, t.confidence, t.status
+    from public.home_tariffs t where t.property_id is not distinct from public.active_property_id(t.household_id);
+create or replace view public.home_use with (security_invoker = true) as
+  select d.id, d.household_id, d.on_date, d.electricity_kwh, d.gas_kwh, d.water_l, d.cost, d.indoors_c, d.outdoors_c, d.humidity, d.degree_days, d.data_gb, d.online_share, d.by_use
+    from public.home_days d where d.property_id = public.active_property_id(d.household_id);
+create or replace view public.home_setup_here with (security_invoker = true) as
+  select s.id, s.household_id, s.key, s.state, s.on_date, s.by
+    from public.home_setup s where s.property_id is not distinct from public.active_property_id(s.household_id);
+create or replace view public.home_records_here with (security_invoker = true) as
+  select r.id, r.household_id, r.title, r.kind, r.device, r.starts_on, r.ends_on, r.url, r.notes, r.status
+    from public.home_records r where not public.is_of_house(r.kind) or r.property_id is not distinct from public.active_property_id(r.household_id);
+create or replace view public.home_drawn with (security_invoker = true) as
+  select d.id, d.household_id, d.property_id, d.name, d.drawing, d.place, d.confidence, d.updated_at
+    from public.home_drawings d where d.in_use and d.property_id = public.active_property_id(d.household_id);
+-- What the work on the house has cost, beside everything else spent.
+create or replace view public.home_work_spend with (security_invoker = true) as
+  select e.id, e.household_id, e.spent_on, e.amount, e.description, e.vendor, e.confidence
+    from public.spend_events e left join public.work_items w on w.id = e.work_item_id
+   where public.in_default_scope(e.household_id, w.property_id);
+
+-- ---------------------------------------------------------------
+-- A recipe and what goes in it are saved together or not at all, so a
+-- phone that loses its signal half way leaves no recipe with nothing in
+-- it. Sent twice it is one recipe. With no list given, what goes in it is
+-- left alone; a list given takes the place of the one before, line for
+-- line, and lines left over are blanked and never read.
+-- ---------------------------------------------------------------
+alter table public.recipe_ingredients add column if not exists status text not null default 'active';
+alter table public.recipe_ingredients drop constraint if exists recipe_ingredients_status_check;
+alter table public.recipe_ingredients add constraint recipe_ingredients_status_check check (status in ('active','closed'));
+create or replace function public.home_save_recipe(hh uuid, recipe uuid, fields jsonb, goes_in jsonb default null)
+returns void language plpgsql security invoker set search_path = public as $$
+declare x jsonb; n int := 0; line uuid; have uuid[];
+begin
+  if goes_in is not null and (jsonb_typeof(goes_in) <> 'array' or jsonb_array_length(goes_in) > 80) then raise exception 'A recipe has a list of up to 80 things in it.' using errcode = '22023'; end if;
+  if exists (select 1 from recipes r where r.id = recipe and r.household_id = hh) then
+    update recipes r set name = coalesce(fields ->> 'name', r.name),
+      picture = case when fields ? 'picture' then fields ->> 'picture' else r.picture end, serves = case when fields ? 'serves' then (fields ->> 'serves')::int else r.serves end,
+      prep_minutes = case when fields ? 'prep_minutes' then (fields ->> 'prep_minutes')::int else r.prep_minutes end, cook_minutes = case when fields ? 'cook_minutes' then (fields ->> 'cook_minutes')::int else r.cook_minutes end,
+      tags = case when jsonb_typeof(fields -> 'tags') = 'array' then array(select jsonb_array_elements_text(fields -> 'tags')) else r.tags end, steps = case when jsonb_typeof(fields -> 'steps') = 'array' then fields -> 'steps' else r.steps end,
+      note = case when fields ? 'note' then fields ->> 'note' else r.note end, source = case when fields ? 'source' then fields ->> 'source' else r.source end,
+      liked = case when fields ? 'liked' then (fields ->> 'liked')::boolean else r.liked end, status = coalesce(fields ->> 'status', r.status)
+     where r.id = recipe;
+    if not found then raise exception 'You may not change that recipe.' using errcode = '42501'; end if;
+  else
+    insert into recipes (id, household_id, name, picture, serves, prep_minutes, cook_minutes, tags, steps, note, source, liked, status)
+    values (recipe, hh, fields ->> 'name', fields ->> 'picture', (fields ->> 'serves')::int, (fields ->> 'prep_minutes')::int, (fields ->> 'cook_minutes')::int,
+      case when jsonb_typeof(fields -> 'tags') = 'array' then array(select jsonb_array_elements_text(fields -> 'tags')) else '{}' end, case when jsonb_typeof(fields -> 'steps') = 'array' then fields -> 'steps' else '[]' end,
+      fields ->> 'note', fields ->> 'source', (fields ->> 'liked')::boolean, coalesce(fields ->> 'status', 'active'));
+  end if;
+  if goes_in is null then return; end if;
+  have := array(select i.id from recipe_ingredients i where i.recipe_id = recipe order by (i.status = 'closed'), i.sort, i.id);
+  for x in select value from jsonb_array_elements(goes_in) loop
+    n := n + 1; line := have[n];
+    if line is null then
+      insert into recipe_ingredients (household_id, recipe_id, consumable_id, label, quantity, amount, unit, basic, sort)
+      values (hh, recipe, (x ->> 'product_id')::uuid, x ->> 'label', x ->> 'words', (x ->> 'quantity')::numeric, x ->> 'unit', coalesce((x ->> 'basic')::boolean, false), n);
+    else
+      update recipe_ingredients i set consumable_id = (x ->> 'product_id')::uuid, label = x ->> 'label', quantity = x ->> 'words', amount = (x ->> 'quantity')::numeric, unit = x ->> 'unit', basic = coalesce((x ->> 'basic')::boolean, false), sort = n, status = 'active' where i.id = line;
+    end if;
+  end loop;
+  update recipe_ingredients i set status = 'closed' where i.recipe_id = recipe and i.id = any (have[n + 1:]) and i.status <> 'closed';
+end $$;
+revoke execute on function public.home_save_recipe(uuid, uuid, jsonb, jsonb) from public, anon;
+grant execute on function public.home_save_recipe(uuid, uuid, jsonb, jsonb) to authenticated;
 
 -- ---------------------------------------------------------------
 -- home_context: the household at the start of a conversation. What was

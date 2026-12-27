@@ -2,7 +2,7 @@
 .which { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s3); min-height: var(--target); margin-block: calc(-1 * var(--s3)) var(--s4); color: var(--ink-2); }
 .which > b { color: var(--ink); font-weight: 600; }
 .which__pick { position: relative; display: inline-flex; align-items: center; color: var(--ink); }
-.which__pick select { appearance: none; width: auto; max-width: 100%; padding: 0 1.4rem 0 0; border: 0; background: transparent; font-weight: 600; text-overflow: ellipsis; cursor: pointer; }
+.which__pick select { appearance: none; width: auto; max-width: 100%; padding: 0 1.4rem 0 0; border: 0; background: transparent; font-weight: 600; text-overflow: ellipsis; cursor: pointer; field-sizing: content; }
 .which__pick select option { background: var(--sheet); color: var(--ink); }
 .which__pick .icon { position: absolute; inset-inline-end: 0; width: 1.05rem; height: 1.05rem; transform: rotate(90deg); pointer-events: none; color: var(--ink-2); }
 @media print { .which__pick .icon { display: none; } }

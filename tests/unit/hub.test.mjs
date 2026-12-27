@@ -16,6 +16,7 @@ import { ourName } from '../../hub/serve.js';
 import { createCloud } from '../../hub/cloud.js';
 import { checkConfig, realHouse } from '../../hub/live.js';
 import { createHistory } from '../../app/kernel/history.js';
+import { dateKey } from '../../app/kernel/time.js';
 
 const until = async (fn, what, ms = 20_000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) assert.fail(`never happened: ${what}`); await new Promise((f) => { setTimeout(f, 15); }); } };
 const folder = () => mkdtempSync(join(tmpdir(), 'hub-'));
@@ -145,6 +146,17 @@ test('an offered rule: a person accepts or declines it, and what was answered ne
   await anHour(); assert.deepEqual(await offered(alex), []); assert.match((await alex.call('/api/offer', { id: 'o2', accept: true })).body.reason, /no longer/);
   await hub.stop(); hub = await start(); alex = await sign(false); await anHour(); assert.deepEqual(await offered(alex), [], 'nor after a restart'); assert.equal(rule('lamp-seven').length, 1, 'what was accepted is still there'); assert.equal(rule('lamp-off').length, 0);
   list = [offer('o4', 'lamp-seven', lamp(false))]; await anHour(); await alex.call('/api/offer', { id: 'o4', accept: true }); assert.equal(rule('lamp-seven').length, 1, 'a new wording takes the place of the old'); assert.equal(rule('lamp-seven')[0].then[0].set.on, false); await hub.stop(); hub = await start(); assert.deepEqual(rule('lamp-seven').map((r) => r.then[0].set.on), [false]);
+});
+
+test('every finished day is left in the record once, and days without the internet are caught up', async (t) => {
+  const left = []; let down = false;
+  const cloud = http.createServer((q, r) => { r.setHeader('content-type', 'application/json'); if (q.url.startsWith('/auth/')) { r.end('{"access_token":"x","expires_in":3600}'); return; } if (!q.url.startsWith('/rest/v1/home_days')) { r.end('[]'); return; } if (down) { r.statusCode = 503; r.end('{}'); return; } let body = ''; q.on('data', (c) => { body += c; }); q.on('end', () => { if (q.method === 'POST') left.push(JSON.parse(body)); r.end('[]'); }); }); await new Promise((f) => { cloud.listen(0, '127.0.0.1', f); });
+  const dir = folder(); let clock = Date.parse('2027-01-12T12:00'); const DAYS = 864e5; const hub = await startHub({ folder: dir, now: () => clock, every: 1e6, config: { ...HOUSE(1), mqtt: undefined, cloud: { url: `http://127.0.0.1:${cloud.address().port}`, household: 'h', property: 'p' } } });
+  t.after(async () => { await hub.stop(); cloud.close(); rmSync(dir, { recursive: true, force: true }); });
+  const day = (kwh) => { const k = dateKey(clock); hub.house.history.setDaily('kwh', k, kwh); hub.house.history.setDaily('gas', k, 31.25); };
+  day(7.123456); clock += DAYS; day(8); await hub.step(); assert.equal(left.length, 1); assert.deepEqual([left[0].on_date, left[0].electricity_kwh, left[0].gas_kwh, 'water_l' in left[0]], ['2027-01-12', 7.123, 31.25, false], 'what was not measured is not sent');
+  clock += 2 * 3600e3; await hub.step(); assert.equal(left.length, 1, 'once');
+  down = true; for (const v of [9, 10, 11]) { clock += DAYS; day(v); await hub.step(); } assert.equal(left.length, 1); down = false; clock += 2 * 3600e3; await hub.step(); assert.deepEqual(left.map((x) => x.on_date), ['2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15']); assert.deepEqual(left.map((x) => x.electricity_kwh), [7.123, 8, 9, 10]);
 });
 
 test('a house that has said nothing puts nothing on the charts, and half a reading only its half', () => {

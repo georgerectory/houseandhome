@@ -17,7 +17,8 @@ export function hold(id) {
   const d = home.value?.house.device(id); if (!d) return;
   const act = primaryAction(d, stateOf(id));
   if (!act || !holdable(d.kind) || d.status !== 'in_use') { open(id); return; }
-  if (send(id, act.settings)) say(`${d.name}: ${{ 'Turn on': 'on', 'Turn off': 'off', Raise: 'going up', Lower: 'coming down', Open: 'opening', Close: 'closing', Play: 'playing', Pause: 'quiet' }[act.label] ?? act.label.toLowerCase()}`, { undo: () => { const back = primaryAction(d, stateOf(id)); if (back) send(id, back.settings); }, ms: 4000 });
+  const was = saidOf(id, Object.keys(act.settings)); const undo = Object.values(was).some(known) ? () => putBack([{ id, settings: was }]) : undefined;
+  if (send(id, act.settings)) say(`${d.name}: ${{ 'Turn on': 'on', 'Turn off': 'off', Raise: 'going up', Lower: 'coming down', Play: 'playing', Pause: 'quiet' }[act.label] ?? act.label.toLowerCase()}`, { undo, ms: 4000 });
 }
 /** The device whose sheet is open, wherever the reader is. */
 export const opened = signal(null);
@@ -27,7 +28,7 @@ export const open = (id) => { opened.value = id; };
 export function scene(id) {
   const h = home.value?.house; const s = h?.scenes.find((x) => x.id === id); if (!s) return;
   const was = s.then.flatMap((a) => (a.target ? h.find(a.target) : []).filter((d) => d.status === 'in_use' && holdable(d.kind)).map((d) => ({ id: d.id, settings: saidOf(d.id, Object.keys(a.set)) })));
-  const r = h.scene(id, who()); say(r.ok ? s.name : `${s.name}: some things did not answer`, { undo: () => putBack(was) });
+  const r = h.scene(id, who()); say(r.ok ? s.name : `${s.name}: some things did not answer`, { undo: was.length ? () => putBack(was) : undefined });
 }
 /** Ask several things at once: [{ id, settings }], with one Undo that puts
  *  each back to what it was. What already is that way is left alone. */

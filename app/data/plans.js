@@ -18,14 +18,15 @@ import * as prefs from './prefs.js';
 import { database, mode } from './session.js';
 import { plansMoved } from './store.js';
 import { whole } from './whole.js';
+import { BLANK, emptied } from './as.js';
 
 const sets = { house: signal({ busy: false, data: null, error: null }), road: signal({ busy: false, data: null, error: null }), market: signal({ busy: false, data: null, error: null }) };
 const none = signal({ busy: false, data: null, error: null });
-const fixture = async (name) => { const r = await fetch(new URL(`../../data/fixtures/${name}.json`, import.meta.url)); if (!r.ok) throw new Error(`The example did not load (${r.status}).`); return r.json(); };
+const fixture = async (name) => { const r = await fetch(new URL(`../../data/fixtures/${name}.json`, import.meta.url)); if (!r.ok) throw new Error(`The example did not load (${r.status}).`); const d = await r.json(); return BLANK ? emptied(d) : d; };
 const reading = {
-  async house() { if (mode.value === 'live') return readHouse(await database()); const d = await fixture('demo'); const list = d.properties ?? (d.property ? [d.property] : []); const choice = chooseProperty(list, wantedRef()); return scopeTo(d, choice, choice.properties.find((p) => p.status === 'active')?.id ?? d.property?.id); },
-  async road() { return mode.value === 'live' ? readRoad(await database()) : fixture('road-ahead'); },
-  async market() { return mode.value === 'live' ? readMarket(await database()) : fixture('marketplace'); },
+  async house() { if (mode.value === 'live' && !BLANK) return readHouse(await database()); const d = await fixture('demo'); const list = d.properties ?? (d.property ? [d.property] : []); const choice = chooseProperty(list, wantedRef()); return scopeTo(d, choice, choice.properties.find((p) => p.status === 'active')?.id ?? d.property?.id); },
+  async road() { return mode.value === 'live' && !BLANK ? readRoad(await database()) : fixture('road-ahead'); },
+  async market() { return mode.value === 'live' && !BLANK ? readMarket(await database()) : fixture('marketplace'); },
 };
 export async function loadPlans(which, { again = false } = {}) {
   const s = sets[which]; if (!again && (s.value.busy || s.value.data)) return s.value; s.value = { busy: true, data: s.value.data, error: null };

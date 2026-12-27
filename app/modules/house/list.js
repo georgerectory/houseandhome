@@ -6,13 +6,14 @@
 // brings the drawing to it.
 import { html, useEffect, useMemo, useRef, useState } from '../../vendor/ui.js';
 import { Button, Icon, Row, Schedule, Seek, Segmented } from '../../ui/kit.js';
-import { home, stateOf, caught, roomName } from '../../home/runtime.js';
+import { home, stateOf, caught, roomName, unlinked } from '../../home/runtime.js';
 import { sendAll } from '../../home/control.js';
 import { Flick, flicks } from '../../home/ready.js';
 import { KINDS, tintOf, describe, isActive, known, NOT_KNOWN } from '../../kernel/capabilities.js';
 import { sketch } from '../../scene/shapes.js';
 import { MODULES } from '../../shell/registry.js';
-import { LAYERS } from './layers.js';
+import { LAYERS, howIs } from './layers.js';
+import { under } from './common.js';
 import { byRoom, bySystem, everything, find } from './tree.js';
 import { hidden, only, show, showing } from './shown.js';
 import { RoomToo } from './room.js';
@@ -30,8 +31,8 @@ const lit = (list) => list.filter((t) => t.d?.status === 'in_use' && KINDS[t.kin
 const short = (name, room) => { const s = name.toLowerCase().startsWith(`${room.toLowerCase()} `) ? name.slice(room.length + 1) : name; return s[0].toUpperCase() + s.slice(1); };
 /** One thing. */
 function Item({ t, see, where, onSee, onHover }) {
-  const s = t.d && stateOf(t.id); const off = t.d && t.d.status !== 'in_use'; const on = t.d && !off && t.kind !== 'blind' && isActive(t.d, s); const what = !t.d ? t.says : off ? 'Not fitted' : describe(t.d, s); const here = see === t.id;
-  return html`<div class="house-item" role="listitem" data-id=${t.id} data-off=${off ? '' : null} data-hidden=${hidden.value.has(t.id) ? '' : null} data-here=${here ? '' : null} onPointerEnter=${(e) => e.pointerType === 'mouse' && onHover(t.id)} onPointerLeave=${() => onHover(null)}><${Eye} ids=${[t.id]} name=${t.name} /><button type="button" class=${`house-item__open ${on ? `t-${tintOf(t.kind)}` : ''}`} aria-current=${here ? 'true' : null} onClick=${() => onSee(t)}><${Thumb} kind=${t.kind} size=${t.size} /><span class="house-item__words"><span class="house-item__name">${where || !t.room ? t.name : short(t.name, roomName(t.room))}</span><small>${where ? `${roomName(t.room ?? 'outside')}. ` : ''}${what}</small></span></button>${t.d && flicks(t.d) && html`<span class="house-item__end"><${Flick} d=${t.d} /></span>`}</div>`;
+  const s = t.d && stateOf(t.id); const off = t.d && (t.d.status !== 'in_use' || unlinked.value); const on = t.d && !off && t.kind !== 'blind' && isActive(t.d, s); const what = !t.d ? t.says : off ? (t.d.status === 'in_use' ? 'Not linked' : 'Not fitted') : describe(t.d, s); const here = see === t.id;
+  return html`<div class="house-item" role="listitem" data-id=${t.id} data-off=${off ? '' : null} data-hidden=${hidden.value.has(t.id) ? '' : null} data-here=${here ? '' : null} onPointerEnter=${(e) => e.pointerType === 'mouse' && onHover(t.id)} onPointerLeave=${() => onHover(null)}><${Eye} ids=${[t.id]} name=${t.name} /><button type="button" class=${`house-item__open ${on ? `t-${tintOf(t.kind)}` : ''}`} aria-current=${here ? 'true' : null} onClick=${() => onSee(t)}><${Thumb} kind=${t.kind} size=${t.size} /><span class="house-item__words"><span class="house-item__name">${where || !t.room ? t.name : short(t.name, roomName(t.room))}</span><small>${where ? under(t.name, roomName(t.room ?? 'outside'), what) : what}</small></span></button>${t.d && !off && flicks(t.d) && html`<span class="house-item__end"><${Flick} d=${t.d} /></span>`}</div>`;
 }
 /** A room or a system: its eye, its name, and what is in it once open. */
 function Group({ id, label, icon, tint, things, say, open, onOpen, onHover, children }) {
@@ -46,7 +47,7 @@ export function List({ by, room, layer, see, round, onBy, onRoom, onLayer, onSee
   // room, or a system, that has just been opened.
   useEffect(() => { const at = (q) => box.current?.querySelector(q)?.closest('.house-item'); const el = see && at('[aria-current]'); if (el) el.scrollIntoView({ block: 'nearest' }); else at('[aria-expanded="true"]')?.scrollIntoView({ block: 'start' }); }, [see, by, room, layer]);
   if (!h) return null; const ids = [...all.map((t) => t.id), ...PARTS.map((p) => p.id)]; const out = ids.filter((id) => hidden.value.has(id)).length; const rest = { see, onSee, onHover }; const off = (list) => sendAll(list.map((t) => ({ id: t.id, settings: { on: false } })), 'Lights off');
-  const climate = (id) => { const c = caught.value >= 1 ? h.house.roomClimate(id) : null; return c && (known(c.temp) ? `${c.temp.toFixed(1)}\u00b0` : NOT_KNOWN); }; const count = (things) => { const n = lit(things).length; return n ? html`<span class="t-light">${n} on</span>` : null; };
+  const climate = (id) => { const c = caught.value >= 1 && !unlinked.value ? h.house.roomClimate(id) : null; return c && (known(c.temp) ? `${c.temp.toFixed(1)}\u00b0` : NOT_KNOWN); }; const count = (things) => { const n = lit(things).length; return n ? html`<span class="t-light">${n} on</span>` : null; };
   const found = find(all, words, (id) => roomName(id ?? 'outside'));
   return html`<div class="house-list" ref=${box}>
     <div class="house-list__head">${seeking ? html`<${Seek} value=${words} onInput=${setWords} label="Find a thing" autofocus /><${Button} kind="quiet" icon="close" label="Stop looking" onClick=${() => { setWords(''); seek(false); }} />` : html`<${Segmented} label="Sorted by" value=${by} onChange=${onBy} options=${[{ id: 'rooms', label: 'Rooms' }, { id: 'systems', label: 'Systems' }, { id: 'parts', label: 'Building' }]} /><${Button} kind="quiet" icon="search" label="Find a thing" onClick=${() => seek(true)} />`}</div>
@@ -54,10 +55,10 @@ export function List({ by, room, layer, see, round, onBy, onRoom, onLayer, onSee
     ${seeking ? html`${found.length ? html`<${Things} list=${found.slice(0, 40)} label="Found" where ...${rest} />` : words && html`<p class="empty">Nothing here is called that.</p>`}`
       : by === 'parts' ? html`<div role="list" aria-label="The building">${PARTS.map((p) => html`<div class="house-item" role="listitem" key=${p.id} data-hidden=${hidden.value.has(p.id) ? '' : null} data-here=${see === p.id ? '' : null}><${Eye} ids=${[p.id]} name=${p.name} /><button type="button" class="house-item__open" aria-current=${see === p.id ? 'true' : null} onClick=${() => (p.see ? onSee(p) : show([p.id]))}><span class="house-item__words"><span class="house-item__name">${p.name}</span>${p.says && html`<small>${p.says}</small>`}</span></button></div>`)}
           <div class="house-item" role="listitem"><${Eye} ids=${pieces} name="Furniture" /><button type="button" class="house-item__open" onClick=${() => show(pieces)}><span class="house-item__words"><span class="house-item__name">Furniture</span><small>${pieces.length} pieces</small></span></button></div></div>`
-        : by === 'systems' ? html`<div role="list" aria-label="Systems">${systems.map((g) => { const on = lit(g.things); return html`<${Group} key=${g.id} ...${g} open=${layer === g.id} onOpen=${onLayer} onHover=${onHover} say=${g.id === 'light' ? count(g.things) : g.id === 'clean' ? null : g.things.length}>
+        : by === 'systems' ? html`<div role="list" aria-label="Systems">${systems.map((g) => { const on = lit(g.things); return html`<${Group} key=${g.id} ...${g} open=${layer === g.id} onOpen=${onLayer} onHover=${onHover} say=${unlinked.value || g.id === 'clean' ? null : html`<span class=${g.id === 'light' && on.length ? 't-light' : ''}>${howIs(g.id, h.house, stateOf)}</span>`}>
             <div class="house-group__acts"><${Button} small href=${`#/${g.page}`}>${MODULES.find((m) => m.id === g.page).title}<//>${g.id === 'light' && on.length > 0 && html`<${Button} small onClick=${() => off(on)}>All off<//>`}</div>
             ${g.id === 'clean' ? round && html`<p class="house-group__note">A 40-minute round.</p><${Schedule}>${round.jobs.map((j, i) => html`<${Row} key=${j.chore.id + i} lead=${html`<span class="house-num">${i + 1}</span>`} title=${j.chore.title} sub=${j.room?.name} />`)}<//>` : html`<${Things} list=${room ? [...g.things].sort((a, b) => (a.room === room ? 0 : 1) - (b.room === room ? 0 : 1)) : g.things} label=${g.label} where ...${rest} />`}<//>`; })}</div>`
           : floors.map((f) => html`<div class="house-floor" key=${f.id}><h2>${f.label}</h2><div role="list" aria-label=${f.label}>${f.groups.map((g) => { const on = lit(g.things); const open = room === g.id; return html`<${Group} key=${g.id} ...${g} open=${open} onOpen=${onRoom} onHover=${onHover} say=${html`${count(g.things)}${g.id !== 'outside' && html`<span>${climate(g.id)}</span>`}`}>
-              <div class="house-group__acts"><${Button} small onClick=${() => only(g.things.map((t) => t.id), all.map((t) => t.id))}>Only these<//>${on.length > 0 && html`<${Button} small onClick=${() => off(on)}>Lights off<//>`}</div>
-              <${Things} list=${g.things} label=${g.label} ...${rest} />${g.id !== 'outside' && html`<${RoomToo} h=${h} room=${h.building.rooms.find((r) => r.id === g.id)} />`}<//>`; })}</div></div>`)}</div>`;
+              <div class="house-group__acts">${g.things.length > 0 && html`<${Button} small onClick=${() => only(g.things.map((t) => t.id), all.map((t) => t.id))}>${g.id === 'outside' ? 'Show only what is outside' : 'Show only this room'}<//>`}${on.length > 0 && html`<${Button} small onClick=${() => off(on)}>Lights off<//>`}</div>
+              ${g.things.length ? html`<${Things} list=${g.things} label=${g.label} ...${rest} />` : html`<p class="house-group__note">Nothing is drawn in here yet.</p>`}${g.id !== 'outside' && html`<${RoomToo} h=${h} room=${h.building.rooms.find((r) => r.id === g.id)} />`}<//>`; })}</div></div>`)}</div>`;
 }

@@ -2,7 +2,7 @@
 // and what to pay. Read only: a find, a price and a check are written in
 // conversation. What is typed here stays on this device.
 import { html, useMemo } from '../../vendor/ui.js';
-import { Page, Section, Schedule, Row, Seek, Button, Figures, Figure, Note, styles } from '../../ui/kit.js';
+import { Page, Section, Schedule, Row, Seek, Blank, Button, Figures, Figure, Note, styles } from '../../ui/kit.js';
 import { setQuery } from '../../shell/router.js';
 import { usePlans, loadPlans } from '../../data/plans.js';
 import { today } from '../../data/store.js';
@@ -54,10 +54,11 @@ function Found({ m, q }) {
 }
 
 function Front({ m, q }) {
-  const s = q.q ?? '';
+  const s = q.q ?? ''; const behind = Object.entries(MORE).filter(([id]) => id !== 'plan');
+  if (!m.kinds.length && !m.finds.length) return html`<${Page} title=${TITLE}><${Blank} icon="marketplace" title="Is it any good, and what should it cost?" ask="Here is something I have seen for sale: [a link or a photograph]. Is it any good, and what should I offer?">What to look for second-hand, what to check when you are standing in front of it, and the most to pay.<//><//>`;
   return html`<${Page} title=${TITLE}><${Seek} value=${s} label="What are you looking at?" onInput=${(v) => setQuery({ q: v })} />
     ${HOUSE[m.state] && !s.trim() && html`<p class="market-house t-2">${HOUSE[m.state]}</p>`}
-    ${s.trim() ? html`<${Found} m=${m} q=${s} />` : html`${q.for && html`<${ForLine} m=${m} id=${q.for} />`}<div class="cols cols--main market-front"><div><${Waited} m=${m} /><${Kinds} m=${m} q=${q} /></div><div><${Finds} m=${m} /></div></div><div class="cols cols--main"><div><${Plan} m=${m} /></div><div><${Section} title="Behind it"><${Schedule} label="Behind it">${Object.entries(MORE).filter(([id]) => id !== 'plan').map(([id, x]) => html`<${Row} key=${id} icon=${x.icon} title=${x.title} sub=${x.line(m)} href=${`#/market/${id}`} />`)}<//><//></div></div>`}<//>`;
+    ${s.trim() ? html`<${Found} m=${m} q=${s} />` : html`${q.for && html`<${ForLine} m=${m} id=${q.for} />`}<div class="cols cols--main market-front"><div><${Waited} m=${m} /><${Kinds} m=${m} q=${q} /></div><div><${Finds} m=${m} /></div></div><div class="cols cols--main"><div><${Plan} m=${m} /></div><div><${Section} title="Behind it"><${Schedule} label="Behind it">${behind.map(([id, x]) => html`<${Row} key=${id} icon=${x.icon} title=${x.title} sub=${x.line(m)} href=${`#/market/${id}`} />`)}<//><//></div></div>`}<//>`;
 }
 
 export default function Market({ route }) {

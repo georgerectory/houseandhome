@@ -29,6 +29,8 @@
   --ink-3: #8fa09d;
   --rule: #f1ebde24;
   --rule-strong: #f1ebde57;
+  /* The edge of anything you type in or press: 3 to 1 on every ground. */
+  --edge: #757d7b;
   --line: #efe7d6;
   --line-faint: #7f9591;
   --press: #f1ebde14;
@@ -98,6 +100,7 @@
   --ink-3: #596b6f;
   --rule: #14252b24;
   --rule-strong: #14252b5c;
+  --edge: #7e898b;
   --line: #17292f;
   --line-faint: #93a3a4;
   --press: #14252b0f;

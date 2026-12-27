@@ -8,4 +8,5 @@
 .climate__pick select { flex: 1 1 11rem; width: auto; min-width: 0; }
 .climate__notes { margin-block-end: var(--s4); }
 [data-large] .climate__now { grid-template-columns: minmax(0, 1fr); }
-[data-large] .climate__nudge { --target: 44px; }
+[data-large] .climate__nudge { --target: 44px; grid-template-columns: var(--target) auto var(--target); }
+[data-large] .climate__t { min-width: 0; font-size: var(--size-m); }

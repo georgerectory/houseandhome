@@ -36,7 +36,7 @@ test('what is typed is read as it is meant', () => {
   const every = r('Pilates every Tuesday 7pm until 30 June'); assert.deepEqual([every.kind, every.title, every.key, every.minutes, every.repeats, every.until], ['event', 'Pilates', '2027-01-19', 19 * 60, 'week', '2027-06-30']);
   const row = timesOf(every); assert.deepEqual([row.repeats, row.repeats_until], ['week', '2027-06-30']);
   assert.equal(r('Football every other Friday 6pm').repeats, 'fortnight'); assert.equal(r('Dentist Tuesday 3pm').repeats ?? null, null);
-  const jo = r("Jo's birthday 3 March 1985"); assert.deepEqual([jo.kind, jo.name, jo.birthday], ['birthday', 'Jo', '1985-03-03']); assert.equal(r("Jo's birthday 3 March").birthday, '1900-03-03');
+  const jo = r("Jo's birthday 3 March 1985"); assert.deepEqual([jo.kind, jo.name, jo.birthday], ['birthday', 'Jo', '1985-03-03']); assert.equal(r("Jo's birthday 3 March").birthday, '1896-03-03');
 });
 
 test('the file says it comes round, by the clock on the wall', () => {

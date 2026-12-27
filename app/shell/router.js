@@ -16,7 +16,7 @@ addEventListener('hashchange', () => {
  *  they are; coming back goes to where they were on it. */
 function land(path, y, tries = 40) {
   if (route.value.path !== path || (y !== null && Math.abs(scrollY - y) < 2)) return; const h = document.querySelector(`.screen[data-screen="${CSS.escape(route.value.id)}"] h1`); const tall = document.documentElement.scrollHeight - innerHeight;
-  if (h && (y === null || tall >= y || !tries)) { if (y === null) { if (document.activeElement === document.body || !document.activeElement?.isConnected || document.activeElement.closest('.places, .app__main')) h.focus({ preventScroll: true }); } else if (scrollY < 2) scrollTo(0, y); } else if (tries) setTimeout(land, 50, path, y, tries - 1);
+  if (h && (y === null || tall >= y || !tries)) { if (y === null) { if (document.activeElement === document.body || !document.activeElement?.isConnected || document.activeElement.closest('.block, .places, .app__main')) h.focus({ preventScroll: true }); } else if (scrollY < 2) scrollTo(0, y); } else if (tries) setTimeout(land, 50, path, y, tries - 1);
 }
 export const go = (path) => { location.hash = path; };
 export const link = (id, ...rest) => `#/${[id, ...rest].map(encodeURIComponent).join('/')}`;

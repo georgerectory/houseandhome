@@ -22,9 +22,10 @@ export const SCENES = [
  *  and nothing that runs hot, wet or unattended starts by the clock. */
 export const RULES = [
   { id: 'leak', name: 'Leak: water off', critical: true, enabled: true, when: [{ type: 'state', target: { kind: 'leak' }, key: 'alert', value: true }], then: [{ target: { kind: 'stopcock' }, set: { open: false } }, { type: 'tell', level: 'alarm', text: 'Leak. The water is off.' }] },
-  { id: 'warm-morning', name: 'Warm mornings', enabled: true, when: [{ type: 'time', at: '06:00', days: WORKDAYS }, { type: 'time', at: '07:15', days: [0, 6] }], if: [{ type: 'home' }], then: [{ target: { kind: 'radiator' }, set: { target: 19.5 } }, { target: { kind: 'towel_rail' }, set: { on: true } }] },
+  { id: 'warm-morning', name: 'Warm mornings', enabled: true, when: [{ type: 'time', at: '06:00', days: WORKDAYS }, { type: 'time', at: '07:15', days: [0, 6] }], if: [{ type: 'home' }], then: [{ target: { kind: 'radiator' }, set: { target: 19.5 } }] },
+  { id: 'towels-on', name: 'Warm towels', enabled: true, when: [{ type: 'time', at: '06:15', days: WORKDAYS }, { type: 'time', at: '07:30', days: [0, 6] }], if: [{ type: 'home' }, { type: 'state', target: { kind: 'radiator' }, key: 'temp', op: 'below', value: 18 }], then: [{ target: { kind: 'towel_rail' }, set: { on: true } }] },
   { id: 'towels-off', name: 'Towel rails off', enabled: true, when: [{ type: 'time', at: '09:00' }], then: [{ target: { kind: 'towel_rail' }, set: { on: false } }] },
-  { id: 'night-back', name: 'Heating back at night', enabled: true, when: [{ type: 'time', at: '22:30' }], then: [{ target: { kind: 'radiator' }, set: { target: 16.5 } }] },
+  { id: 'night-back', name: 'Heating back at night', enabled: true, when: [{ type: 'time', at: '22:30' }], if: [{ type: 'home' }], then: [{ target: { kind: 'radiator' }, set: { target: 16.5 } }] },
   { id: 'heading-home', name: 'Warm the way home', enabled: true, when: [{ type: 'distance', miles: 5 }], then: [{ target: { kind: 'radiator' }, set: { target: 20 } }] },
   { id: 'nobody-home', name: 'Nobody home', enabled: true, when: [{ type: 'home', event: 'last_leaves' }], then: [{ type: 'scene', scene: 'out' }] },
   { id: 'outside-dusk', name: 'Outside lights at dusk', enabled: true, when: [{ type: 'sun', event: 'sunset', offset: 15 }], then: [{ target: { kind: 'outdoor_light' }, set: { on: true, level: 60 } }] },

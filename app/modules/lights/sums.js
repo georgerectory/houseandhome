@@ -9,6 +9,8 @@ export const pence = (v) => (v < 0.995 ? `${+(v * 100).toFixed(v < 0.0995 ? 1 : 
 /** What a light draws, by its size and how bright it is; null when that
  *  is not known. One that has not said how bright is taken as full. */
 export const drawOf = (d, s) => (known(s?.watts) ? s.watts : known(d.watts) ? d.watts * (0.12 + 0.88 * ((s?.level ?? 100) / 100)) : null);
+/** Rooms in a few words: "Living room, Outside and 2 more". */
+export const sayPlaces = (names, most = 3) => { const all = [...new Set(names)]; const n = all.length > most ? most - 1 : all.length; return `${all.slice(0, n).join(', ')}${all.length > n ? ` and ${all.length - n} more` : ''}`; };
 /** Lights that have burned for nobody for `quiet` minutes: on, and the
  *  room still. `from` is when that began, whichever came second. */
 export function leftOn(house, t, state = house.state, quiet = 15) {

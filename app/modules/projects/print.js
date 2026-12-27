@@ -19,6 +19,8 @@ import { TAGS, forThisHouse, missing, moneyPlan, leftOut, neverFits, rollup, spa
 import { BANDS, isWork, nice, readings } from '../../home/plans/plan.js';
 import { allIn } from '../../home/plans/room.js';
 import { roomy, useDrawn } from '../../home/plans/drawn.js';
+import { stage } from '../../home/plans/stage.js';
+import { NoWork } from './first.js';
 
 // The ink of a plan has one home, and this only borrows it.
 await styles(import.meta.url, '../drawings/plan.css');
@@ -54,11 +56,11 @@ function Costs({ d }) {
   const line = (r) => [r.label, round(r.low), round(r.base), round(r.high), round(r.base - r.unsure)]; const head = ['', 'Least', 'Likely', 'Most', 'Confirmed']; const list = rollup(d.cost_rollup, 'room', d.rooms); const all = whole(list); const tags = TAGS.map(([k, label]) => [label, rollup(d.cost_rollup, k, d.rooms)]).filter(([, l]) => l.length);
   if (!list.length) return html`<${Part} title="What it costs" to=${`${link('money')}?tab=costs`} of="Costs"><p class="t-2">No open work has a price yet.</p><//>`;
   return html`<${Part} title="What it costs" to=${`${link('money')}?tab=costs`} of="Costs"><${Grid} head=${head} rows=${[...list.map(line), line({ ...all, label: 'All the open work' })]} last />
-    ${tags.length > 0 && html`<h3>Marked out</h3><p class="t-2">These overlap, and some are alternatives, so they do not add up to anything.</p>${tags.map(([label, l]) => html`<${Grid} key=${label} head=${[label, ...head.slice(1)]} rows=${l.map(line)} />`)}`}<//>`;
+    ${tags.length > 0 && html`<h3>Other ways to look at it</h3><p class="t-2">These overlap, and some are alternatives, so they do not add up to anything.</p>${tags.map(([label, l]) => html`<${Grid} key=${label} head=${[label, ...head.slice(1)]} rows=${l.map(line)} />`)}`}<//>`;
 }
 function Cash({ d, road }) {
   const plan = moneyPlan(road, d, today()); const to = `${link('money')}?tab=time`; if (!plan.ready) return html`<${Part} title="When the money would be there" to=${to} of="Over time"><p class="t-2">This needs ${missing(plan).join(', and ')}.</p><//>`;
-  const a = spans(plan, plan.plain); const b = plan.withBonus && spans(plan, plan.withBonus); const loose = plan.items.some((i) => i.unconfirmedCost > 0); const show = (g) => (g.month && loose ? g.month.slice(0, 4) : month(g.month)); const out = leftOut(d.cost_rollup, plan); const never = neverFits(a);
+  const a = spans(plan, plan.plain); const b = plan.withBonus && spans(plan, plan.withBonus); const loose = plan.items.some((i) => i.unconfirmedCost > 0); const show = (g) => (g.month && loose ? g.month.slice(0, 4) : month(g.month)); const out = leftOut(d.cost_rollup, plan, d.items); const never = neverFits(a);
   return html`<${Part} title="When the money would be there" to=${to} of="Over time"><p>A model, not a forecast. It starts with ${round(plan.startCash)} and adds what is spare each month: one thing at a time, in this order, each paid for once the money is there.${b ? ` The last column counts a bonus of ${round(plan.bonus)} each April, which is never certain.` : ''}</p>
     <${Grid} head=${['', 'Cost', 'Planned money only', ...(b ? ['With the bonus'] : [])]} rows=${a.map((g, i) => [g.label, `${g.unconfirmed ? 'about ' : ''}${round(g.cost)}`, show(g), ...(b ? [show(b[i])] : [])])} />${never && html`<p class="gap-t">${never}</p>`}${out > 0 && html`<p class="t-2 gap-t">Not in this: about ${round(out)} of work to the whole house.</p>`}<//>`;
 }
@@ -75,14 +77,14 @@ function Offer({ d, road }) {
 }
 
 function Paper({ d, ctx, drawn, road }) {
-  const own = workedOut(d); const cash = !shared(); const mine = road.data && own && forThisHouse(road.data, d) ? road.data : null; const known = mine && variable(mine.variables, 'offer.property_ref');
+  const own = workedOut(d); const cash = !shared(); const mine = road.data && own && forThisHouse(road.data, d) ? road.data : null; const known = mine && stage(d) !== 'ours' && variable(mine.variables, 'offer.property_ref');
   return html`<div class="projects-doc"><p class="t-2">${mode.value !== 'live' ? 'An example: every word and figure is invented. ' : ''}As it stood on ${+today().slice(8)} ${month(today())}. A figure nobody has confirmed says so.</p>
     ${road.error && html`<${Note} kind="alarm" title="Could not read the money figures" act=${html`<${Button} onClick=${() => loadPlans('road', { again: true })}>Try again<//>`}>${road.error}<//>`}
     ${cash && known && html`<${Buying} road=${mine} />`}<${Condition} d=${d} road=${cash ? mine : null} /><${Floors} d=${d} drawn=${drawn} /><${Work} d=${d} ctx=${ctx} />
-    ${!cash ? html`<p class="t-2">Money is not shown on a shared screen.</p>` : !own ? html`<p class="t-2">Costs, the money and the offer are worked out for the house being worked on, not for ${d.property?.name ?? 'a house that is not chosen'}.</p>` : html`<${Costs} d=${d} />${mine && html`<${Cash} d=${d} road=${mine} />`}${known ? html`<${Offer} d=${d} road=${mine} />` : road.data && html`<p class="t-2">No offer has been worked out for this house.</p>`}`}</div>`;
+    ${!cash ? html`<p class="t-2">Money is not shown on a shared screen.</p>` : !own ? html`<p class="t-2">Costs, the money and the offer are worked out for the house being worked on, not for ${d.property?.name ?? 'a house that is not chosen'}.</p>` : html`<${Costs} d=${d} />${mine && html`<${Cash} d=${d} road=${mine} />`}${known ? html`<${Offer} d=${d} road=${mine} />` : road.data && stage(d) !== 'ours' && html`<p class="t-2">No offer has been worked out for this house.</p>`}`}</div>`;
 }
 
 export function PrintedPlan({ contextOf }) {
-  const road = usePlans('road'); const house = usePlans('house'); const drawn = useDrawn(house.data?.property); const ready = !!house.data && !road.busy && (drawn.none || drawn.stages);
-  return html`<${HousePage} bare title=${(d) => (d.property ? `The plan for ${d.property.name}` : 'The plan')} back=${{ href: '#/projects', label: 'Projects' }} acts=${() => html`<${Button} small kind="main" disabled=${!ready} onClick=${() => print()}>Print<//>`}>${(d) => html`<${Paper} d=${d} ctx=${contextOf(d)} drawn=${drawn} road=${road} />`}<//>`;
+  const road = usePlans('road'); const house = usePlans('house'); const drawn = useDrawn(house.data?.property); const ready = !!house.data && !road.busy && (drawn.none || drawn.stages); const bare = (d) => drawn.none && !d.items.length && !d.rooms.length && !d.house_facts.length;
+  return html`<${HousePage} bare title=${(d) => (d.property ? `The plan for ${d.property.name}` : 'The plan')} back=${{ href: '#/projects', label: 'Projects' }} acts=${(d) => (bare(d) ? null : html`<${Button} small kind="main" disabled=${!ready} onClick=${() => print()}>Print<//>`)}>${(d) => (bare(d) ? html`<${NoWork} d=${d} />` : html`<${Paper} d=${d} ctx=${contextOf(d)} drawn=${drawn} road=${road} />`)}<//>`;
 }

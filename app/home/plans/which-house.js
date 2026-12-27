@@ -2,10 +2,11 @@
 // read it. The switcher, waiting, a failed read and "no house yet" are
 // said here so that six screens say them the same way.
 import { html, useState } from '../../vendor/ui.js';
-import { Page, Button, Icon, Note, styles } from '../../ui/kit.js';
+import { Page, Button, Icon, Note, Blank, styles } from '../../ui/kit.js';
 import { usePlans, chooseHouse, loadPlans } from '../../data/plans.js';
 import { say } from '../../shell/words.js';
 import { isTrusted, provenance } from '../../engine/format.js';
+import { stage, waysOn } from './stage.js';
 
 await styles(import.meta.url, './which-house.css');
 
@@ -35,10 +36,16 @@ export function ItsDrawings({ test }) {
   return house ? html`<p class="gap-t"><a href="#/drawings" onClick=${() => chooseHouse(house.ref)}>${house.map_lat == null ? 'See its drawings' : 'See its drawings, and where it is on the map'}</a></p>` : null;
 }
 
-/** Some answers are worked out for the chosen house and no other. For a
- *  candidate they are not empty, they are not worked out: said, not
- *  shown as nothing. */
-export const NotWorkedOut = ({ what, data }) => html`<p class="empty">${data.property ? `${what} for the house being worked on, not for ${data.property.name}.` : 'There is no house to work on yet, so this waits until there is.'}</p>`;
+/**
+ * What a screen of the plans says before it has anything to show: what it
+ * is for, a press that goes somewhere, and the line that starts it. `says`
+ * has words of its own for a house only being thought about, because then
+ * the answers are not empty: they are not worked out.
+ */
+export function First({ data, icon, title, ask, act, children, says = {} }) {
+  const at = stage(data); const name = data?.property?.name; const own = says[at] ?? {}; const fill = (t) => (typeof t === 'function' ? t(name) : t); const ways = waysOn(data); const off = !act && at === 'none';
+  return html`<${Blank} icon=${icon} title=${fill(own.title ?? title)} ask=${fill(own.ask ?? ask)} act=${act || ways.length || off ? html`${act}${ways.map((w) => html`<${Button} key=${w.ref} onClick=${() => chooseHouse(w.ref)}>${w.says}<//>`)}${off && html`<${Button} kind="main" href="#/road">Find a house<//>`}` : null}>${fill(own.body) ?? children}<//>`;
+}
 export const workedOut = (data) => !!data.property && data.propertyIsDefault !== false;
 /** Lists that are kept whether or not there is a house: what belongs to
  *  the household and goes wherever it goes. */

@@ -34,7 +34,7 @@ input, select, textarea {
   width: 100%;
   padding: 0 var(--s3);
   background: var(--sheet);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
 }
 textarea { padding-block: var(--s3); }
@@ -72,7 +72,7 @@ input::placeholder { color: var(--ink-3); }
 
 /* --- The frame ------------------------------------------------------ */
 
-.app { display: grid; min-height: 100dvh; grid-template-rows: auto 1fr; }
+.app { display: grid; min-height: 100dvh; grid-template: auto 1fr / minmax(0, 1fr); }
 .app__main {
   min-width: 0;
   padding: 0 var(--gutter) calc(var(--bar) + env(safe-area-inset-bottom) + var(--s6));
@@ -82,9 +82,9 @@ input::placeholder { color: var(--ink-3); }
 /* The title block: what a drawing says about itself, kept true. */
 .block {
   position: sticky; top: 0; z-index: 20;
-  /* What does not fit, with larger text, wraps out of sight: the last
-     thing goes first, and the page never grows wider than the screen. */
-  display: flex; flex-wrap: wrap; overflow: clip;
+  /* One line, always. The name gives way first, with dots, so that
+     nothing beside it is ever cut or pushed out of reach. */
+  display: flex; overflow: clip;
   height: calc(var(--target) + env(safe-area-inset-top) + 1px);
   align-items: stretch;
   padding-top: env(safe-area-inset-top);
@@ -103,8 +103,21 @@ input::placeholder { color: var(--ink-3); }
   text-decoration: none;
 }
 .block__cell b { font-weight: 560; color: var(--ink); }
-.block__cell--name { overflow: hidden; text-overflow: ellipsis; max-width: 48%; padding-inline-start: var(--gutter); color: var(--ink); font-weight: 620; font-stretch: 108%; font-size: clamp(0.875rem, 4.2vw, var(--size-m)); }
-.block__cell--wide { display: none; }
+.block__cell { flex: none; }
+.block__cell--name { flex: 0 1 auto; min-width: 3.5rem; padding-inline-start: var(--gutter); color: var(--ink); font-weight: 620; font-stretch: 108%; font-size: clamp(0.875rem, 4.2vw, var(--size-m)); }
+.block__cell--name > span { overflow: hidden; text-overflow: ellipsis; }
+/* The time is on the phone already, so Data has its place there. The
+   weather is there when there is room to read it. */
+.block__cell--wide, .block__cell--clock, .block__cell--sky { display: none; }
+@media (min-width: 360px) { :root:not([data-large]) .block__cell--sky { display: flex; } }
+.block__cell--data { border-inline: 0; padding-inline-end: var(--gutter); position: relative; }
+.block__cell--data[aria-current]::after { content: ''; position: absolute; inset-block-end: 0; inset-inline: 0; height: 3px; background: var(--lamp); }
+/* Very large text: the name gives way, then the word beside its mark. */
+[data-large] .block__cell { font-size: min(var(--size-s), 5vw); }
+[data-large] .block__cell--name { flex: 0 99 auto; min-width: 25%; font-size: min(var(--size-m), 6vw); }
+[data-large] .block__cell:has(.state) { flex: 0 1 auto; } [data-large] .block__cell .state { min-width: 0; overflow: hidden; font-size: inherit; } [data-large] .block__cell .state::before { flex: none; }
+[data-large] .block__cell .icon { width: min(1.35rem, 7vw); height: min(1.35rem, 7vw); } [data-large] .block__cell--data .icon { display: none; }
+[data-large] .places__count { min-width: 1.4em; font-size: min(0.6875rem, 4vw); line-height: 1.4em; inset-inline-start: 60%; }
 .block__fill { flex: 1; }
 .block__cell--act { padding: 0; min-width: var(--target); justify-content: center; border-inline-end: 0; }
 
@@ -132,7 +145,7 @@ input::placeholder { color: var(--ink-3); }
   content: ''; position: absolute; inset-block-start: -1px; inset-inline: 22%;
   height: 3px; background: var(--lamp);
 }
-.places__subs, .places__sys { display: none; }
+.places__subs, .places__wide { display: none; }
 .places__count {
   position: absolute; inset-block-start: 0.35rem; inset-inline-start: calc(50% + 0.55rem);
   min-width: 1.05rem; padding: 0 0.25rem;
@@ -143,7 +156,8 @@ input::placeholder { color: var(--ink-3); }
 @media (min-width: 900px) {
   .app { grid-template-columns: var(--rail) minmax(0, 1fr); }
   .block { grid-column: 1 / -1; }
-  .block__cell--wide { display: flex; }
+  .block__cell--wide, .block__cell--clock { display: flex; }
+  .block__cell--data { display: none; }
   .app__main { padding: 0 clamp(1.25rem, 2.4vw, 2.5rem) var(--s7); }
   .places {
     position: sticky; top: calc(var(--target) + env(safe-area-inset-top) + 1px); align-self: start;
@@ -164,9 +178,12 @@ input::placeholder { color: var(--ink-3); }
   .places__link .icon { width: 1.3rem; height: 1.3rem; }
   .places__link[aria-current]::before { inset-block: 0.55rem; inset-inline: 0 auto; width: 3px; height: auto; }
   .places__count { position: static; }
-  .places__sys { display: block; border-block-start: 1px solid var(--rule); }
-  .places::after { content: ''; position: sticky; display: block; inset-block-end: calc(var(--s4) * -1); height: 2rem; margin-block-start: -2rem; background: linear-gradient(transparent, var(--ground)); pointer-events: none; }
-  .places__subs { display: block; padding: 0 0 var(--s3) calc(var(--s4) + 1.5rem + var(--s3)); }
+  .places__wide { display: block; }
+  /* Only when there is more of it below. */
+  .places[data-more]::after { content: ''; position: sticky; display: block; inset-block-end: calc(var(--s4) * -1); height: 2rem; margin-block-start: -2rem; background: linear-gradient(transparent, var(--ground)); pointer-events: none; }
+  /* The place you are in is open. The others wait, one line each. */
+  [data-open] > .places__subs { display: block; }
+  .places__subs { padding: 0 0 var(--s3) calc(var(--s4) + 1.5rem + var(--s3)); }
   .places__sub {
     display: flex; align-items: center; gap: var(--s2);
     min-height: 1.75rem;
@@ -187,26 +204,56 @@ input::placeholder { color: var(--ink-3); }
   .places__list { display: grid; grid-template-columns: 1fr; grid-auto-rows: 1fr; height: 100%; }
   .places__link { display: grid; grid-template-columns: 1fr; justify-items: center; align-content: center; gap: 0.1rem; height: 100%; min-height: 0; padding: 0; font-size: 0.6875rem; }
   .places__link[aria-current]::before { inset-block: 15%; inset-inline: 0 auto; width: 3px; height: auto; }
-  .places__subs, .places__sys, .places::after { display: none; } .places__find { display: block; }
+  [data-open] > .places__subs, .places__subs, .places__wide, .places[data-more]::after { display: none; } .places__find { display: block; }
+  .block__cell--data { display: flex; } .block__cell--clock { display: none; }
 }
 /* A thumb needs more room than a mouse. */
-@media (pointer: coarse) { .places__sub { min-height: 2.5rem; } }
+@media (pointer: coarse) { .places__sub { min-height: var(--target); } }
+/* A screen tall enough for all of it shows all of it. */
+@media (min-width: 900px) and (min-height: 1120px) and (pointer: fine), (min-width: 900px) and (min-height: 1900px) { .places__subs { display: block; } }
 
 /* A wall panel is looked at from across a room and never leaves home. */
 :root[data-panel] { font-size: 112.5%; }
-:root[data-panel] .places__subs { display: none; }
+:root[data-panel] .places .places__subs { display: none; }
 /* Its larger type gives way in the title block of a very narrow screen. */
 :root[data-panel] .block__cell { font-size: min(var(--size-s), 3.9vw); }
 :root[data-panel] .block__cell--name { font-size: min(var(--size-m), 4.3vw); }
 :root[data-panel] .block__cell:not(.block__cell--name, .block__cell--act) { padding-inline: clamp(0.25rem, 1.6vw, var(--s3)); }
 
+/* --- What the frame has to say -------------------------------------- */
+
+/* Water or smoke. It stays in sight on every screen until it stops. */
+.alarm[data-on] {
+  position: sticky; top: calc(var(--target) + env(safe-area-inset-top) + 1px); z-index: 15;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s5);
+  margin-inline: calc(var(--gutter) * -1);
+  padding: var(--s3) var(--gutter);
+  background: var(--alarm-ground); color: var(--ink);
+  border-block-end: 2px solid var(--alarm);
+}
+.alarm p:first-child { display: flex; gap: var(--s2); }
+.alarm p + p { padding-inline-start: calc(1.35rem + var(--s2)); }
+.alarm .icon { color: var(--alarm); }
+.alarm .btn { border-color: var(--ink); color: var(--ink); }
+.alarm .btn .icon { color: inherit; }
+:root:has(.alarm[data-on]) { scroll-padding-block-start: calc(var(--target) * 2 + 8rem); }
+@media (min-width: 900px) { .alarm[data-on] { margin-inline: calc(clamp(1.25rem, 2.4vw, 2.5rem) * -1); padding-inline: clamp(1.25rem, 2.4vw, 2.5rem); } }
+@media (max-height: 500px) { .alarm[data-on] { position: static; } }
+[data-large] .alarm[data-on] { position: static; } [data-large]:has(.alarm[data-on]) { scroll-padding-block-start: calc(var(--target) + var(--s3)); }
+/* No signal, a list that did not load, a newer version: a line each. */
+.tell { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3); min-height: var(--target); padding-block: var(--s1); border-block-end: 1px solid var(--rule); font-size: 0.9375rem; }
+[data-large] .tell { grid-template-columns: auto minmax(0, 1fr); } [data-large] .tell .btn { grid-column: 2; justify-self: start; }
+.broke { display: grid; justify-items: start; gap: var(--s2); margin-block-start: var(--s6); padding-block-start: var(--s3); border-block-start: 1px solid var(--rule); }
+.broke code { font-family: inherit; overflow-wrap: anywhere; }
+
 /* --- A page of the set ---------------------------------------------- */
 
 .page__head {
   display: flex; flex-wrap: wrap; align-items: end; gap: var(--s2) var(--s4);
-  padding: var(--s5) 0 var(--s4);
+  padding: var(--s4) 0;
 }
-.page__head h1 { flex: 1 1 min(14rem, 100%); overflow-wrap: anywhere; }
+/* As tall as a button, so a title stands in one place with or without. */
+.page__head h1 { flex: 1 1 min(14rem, 100%); min-height: var(--target); align-content: center; overflow-wrap: anywhere; }
 .page__back { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--target); margin-block-end: calc(var(--s4) * -1); margin-inline-start: -0.3rem; padding-inline-end: var(--s3); color: var(--ink-2); text-decoration: none; }
 @media (hover: hover) { .page__back:hover { color: var(--ink); } }
 .page__lede { flex: 1 1 100%; max-width: none; order: 3; color: var(--ink-2); }
@@ -233,10 +280,30 @@ input::placeholder { color: var(--ink-3); }
 
 /* --- On paper ------------------------------------------------------- */
 @media print {
-  .places, .block, .page__acts, .toasts, .skip, .seg, .btn, .seek { display: none !important; }
+  .places, .block, .alarm, .tells, .page__acts, .toasts, .skip, .seg, .btn, .seek { display: none !important; }
   .app { display: block; } .app__main { padding: 0; }
   .sec, .row { break-inside: avoid; } h2 { break-after: avoid; }
 }
 
 /* Shown by boot.js, when nothing else could be. */
 .stuck { display: grid; justify-items: start; gap: var(--s4); padding: var(--s6) var(--gutter); }
+
+/* --- Colours chosen by the reader -------------------------------------
+   Their own colours take the place of ours, and a background is not one
+   of them. So whatever we say with a fill is said with an edge. */
+@media (forced-colors: active) {
+  :root {
+    .btn, .seg, .scene, .chip, .note, .toast, .alarm[data-on], .places__count { border: 1px solid; }
+    .places__link[aria-current]::before, .block__cell--data[aria-current]::after { background: Highlight; }
+    :is(.btn, .seg__opt)[aria-pressed='true'], .seg__opt[aria-current], .btn--main, .chip--on { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+    .switch::after { background: ButtonText; }
+    .switch[aria-checked='true'] { &::before { forced-color-adjust: none; background: Highlight; border-color: Highlight; } &::after { forced-color-adjust: none; background: HighlightText; } }
+    .tick[aria-checked='true'] { &::before { forced-color-adjust: none; background: Highlight; border-color: Highlight; } .icon { forced-color-adjust: none; color: HighlightText; } }
+    .dim__fill, .dim__mark, .btn__hold { forced-color-adjust: none; background: Highlight; }
+    .dim::before { border-block-end: 1px solid; }
+    :is(.state--live, .state--attention)::before { forced-color-adjust: none; background: CanvasText; }
+    .range { forced-color-adjust: none; color: CanvasText; }
+    :focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+    :is(h1, h2)[tabindex='-1']:focus-visible { outline: none; }
+  }
+}

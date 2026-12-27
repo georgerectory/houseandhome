@@ -85,8 +85,8 @@ test('what an answer rests on is counted exactly, and the house\'s own figures a
 test('profit at its best, and what the owner\'s own price leaves', () => {
   assert.equal(w.of('L02').now.profit_opt_hi, 121000); const j = w.of('L03').now.judgement; assert.equal(j.walk_away, 520250); assert.equal(j.bid_limit, 360000); assert.equal(Math.round(j.profit_opt / 1000), 26); assert.equal(Math.round(j.cash_left / 1000), -12);
 });
-test('a rule missed is named by its code, and the next step by its day', () => {
-  assert.deepEqual(misses(w.of('L06')), [{ code: 'RV-3', text: 'Misses RV-3: House 1 has at least 2 bedrooms as found' }]); assert.deepEqual(misses(w.of('L02')), []);
+test('a rule missed is said in words and kept by its code, and the next step by its day', () => {
+  assert.deepEqual(misses(w.of('L06')), [{ code: 'RV-3', text: 'Misses a rule: House 1 has at least 2 bedrooms as found' }]); assert.deepEqual(misses(w.of('L02')), []);
   const step = { next_step: { step: 'Viewing: bring a torch', due_on: '2026-10-07' }, auction_on: '2026-10-21' }; assert.equal(nextStep(step, TODAY), 'Viewing, Wed 7 Oct'); assert.equal(nextStep(step, '2026-10-07'), 'Viewing, today'); assert.match(nextStep(step, '2026-10-08'), /^Viewing, was due Wed 7 Oct$/); assert.equal(nextStep({ next_step: null }, TODAY), null);
 });
 test('below zero from, and lowest in, are two months on one scale', () => {

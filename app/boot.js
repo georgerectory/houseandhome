@@ -4,7 +4,7 @@
   var root = document.documentElement; var want = null;
   try { want = localStorage.getItem('hh-theme'); } catch (e) { /* private browsing */ }
   if (want === 'light' || (!want && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches)) root.dataset.theme = 'light';
-  var panel = null; try { panel = new URLSearchParams(location.search).get('panel') || localStorage.getItem('hh-panel'); } catch (e) { /* fine */ }
+  var panel = null; try { var asked = new URLSearchParams(location.search); panel = asked.get('panel') || (asked.get('as') === 'panel' ? '1' : null) || localStorage.getItem('hh-panel'); } catch (e) { /* fine */ }
   if (panel) root.dataset.panel = panel;
 
   // A new version can arrive while half of the last one is still in the

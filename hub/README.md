@@ -47,7 +47,9 @@ repository, and its backups deserve the same care.
   keeps fourteen. One that fails is tried again every hour, and said.
 - Once an hour it looks for automations written in conversation. They wait
   on the Automations screen until somebody at home accepts one.
-- Once a day it leaves one line of meter totals in the database. Nothing
+- Once a day it leaves one line in the database: meter totals, how warm
+  and damp the rooms were on average, and what the electricity went on.
+  Days without the internet are caught up, a fortnight at most. Nothing
   about locks, cameras or who is in ever leaves the house.
 
 ## Devices

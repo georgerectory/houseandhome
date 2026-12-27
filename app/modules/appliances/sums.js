@@ -25,5 +25,7 @@ export function perGo(house, d, t, state = house.state) {
   const times = spells(house.events, d.id, from, to, busy).filter((x) => !x.cut).length; const idle = busy || !known(s?.watts) ? null : (s.watts * 24 * keys.length) / 1000;
   return { kwh, days: keys.length, times, each: times && idle !== null && kwh > idle ? (kwh - idle) / times : null };
 }
+/** What each go comes to, in words; one that only idled was not used. */
+export const sayGoes = (g, each) => (g.times ? `${each ? `${each} a go, ` : ''}${g.times} ${g.times === 1 ? 'time' : 'times'}` : 'On standby, not used');
 /** A fridge is safe at 5 degrees or below (Food Standards Agency). */
 export const fridgeSaid = (s) => (!s?.heard ? NOT_KNOWN : s.open ? 'Door open' : !known(s.temp) ? 'Temperature not known' : s.temp <= 5 ? 'Cold enough' : 'Too warm. It should be 5\u00b0 or below.');

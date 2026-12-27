@@ -41,6 +41,7 @@ test('what is drawing adds up to the meter', () => {
   const s = { kettle: { watts: 2000 }, router: { watts: 14 }, cam: { watts: 6 }, tv: { watts: 0.5 } }; const d = (id, kind) => ({ id, kind, name: id, status: 'in_use' });
   const r = drawing({ devices: [d('kettle', 'kettle'), d('router', 'router'), d('cam', 'camera'), d('tv', 'tv'), d('m', 'elec_meter')] }, 2100, (id) => s[id]);
   near(r.list.reduce((a, x) => a + x.watts, 0) + r.idle.watts + r.rest, 2100); assert.equal(r.list.find((x) => x.id === 'network').count, 2); assert.equal(r.idle.count, 1);
+  s.kettle.online = false; assert.ok(!drawing({ devices: [d('kettle', 'kettle')] }, 100, (id) => s[id]).list.length, 'one that has stopped answering is not still boiling');
 });
 
 test('nothing is advised from a house with no whole day behind it', () => {

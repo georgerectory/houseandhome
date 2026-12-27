@@ -54,15 +54,16 @@
 .dim__mark { position: absolute; inset-block: -0.1rem; inset-inline-start: calc(var(--m, 0) * 100%); width: 2px; background: var(--ink); }
 
 /* An invented house on a real household's screen says so. */
-.pretend { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); margin-block-start: var(--s4); padding-block-end: var(--s3); border-block-end: 1px solid var(--rule-strong); color: var(--ink-2); font-size: var(--size-s); }
-.hub__house > .pretend { margin-block: var(--s3); border: 0; padding: 0; }
+.pretend { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s3); min-height: var(--target); max-width: none; border-block-end: 1px solid var(--rule-strong); color: var(--ink-2); font-size: var(--size-s); }
+.pretend .state { white-space: normal; } .pretend a { display: inline-flex; align-items: center; min-height: var(--target); color: var(--ink); }
+.hub__house > .pretend { justify-content: start; border: 0; }
 
 /* --- Things to press ------------------------------------------------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
   min-height: var(--target);
   padding: 0 var(--s4);
-  border: 1px solid var(--rule-strong); border-radius: var(--radius);
+  border: 1px solid var(--edge); border-radius: var(--radius);
   font-weight: 560; text-decoration: none; white-space: nowrap;
   position: relative; overflow: hidden; flex-shrink: 0;
   transition: background var(--quick), transform var(--quick);
@@ -86,7 +87,7 @@
   flex: none; width: 3.25rem; height: var(--target);
   display: grid; align-items: center; position: relative;
 }
-.switch::before { content: ''; height: 1.75rem; border: 1px solid var(--rule-strong); border-radius: 1rem; background: transparent; transition: background var(--quick), border-color var(--quick); }
+.switch::before { content: ''; height: 1.75rem; border: 1px solid var(--edge); border-radius: 1rem; background: transparent; transition: background var(--quick), border-color var(--quick); }
 .switch::after {
   content: ''; position: absolute; inset-inline-start: 0.25rem; width: 1.25rem; height: 1.25rem;
   background: var(--ink-2); border-radius: 50%;
@@ -115,7 +116,7 @@
 .along[data-more~='after'] { mask-image: linear-gradient(to left, transparent, var(--ink) 2.5rem); }
 .along[data-more~='before'] { mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem); }
 .along[data-more~='before'][data-more~='after'] { mask-image: linear-gradient(to right, transparent, var(--ink) 2.5rem calc(100% - 2.5rem), transparent); }
-.seg { display: inline-flex; max-width: 100%; border: 1px solid var(--rule-strong); border-radius: var(--radius); }
+.seg { display: inline-flex; max-width: 100%; border: 1px solid var(--edge); border-radius: var(--radius); }
 .seg__opt { display: inline-flex; align-items: center; gap: var(--s2); min-height: calc(var(--target) - 2px); padding: 0 var(--s3); white-space: nowrap; color: var(--ink-2); font-size: 0.9375rem; text-decoration: none; }
 .seg__opt + .seg__opt { border-inline-start: 1px solid var(--rule); }
 .seg__opt[aria-pressed='true'], .seg__opt[aria-current] { background: var(--ink); color: var(--ground); font-weight: 600; }
@@ -126,6 +127,7 @@
 /* Words you can press get a thumb's height without moving the line. */
 .sec__side > a { position: relative; }
 .sec__side > a::before { content: ''; position: absolute; inset: 50% 0 auto auto; height: 2.75rem; width: max(100%, 2.75rem); translate: 0 -50%; }
+button.chip, label.chip { border-color: var(--edge); }
 @media (pointer: coarse) { summary { min-height: 2.75rem; align-content: center; } button.chip, label.chip { min-height: 2.5rem; padding-inline: 0.8rem; border-radius: 1.25rem; } }
 .chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 
@@ -173,11 +175,29 @@
 .note--warn { border-inline-start-color: var(--warn); }
 .note--alarm { background: var(--alarm-ground); border-color: var(--alarm); }
 .empty { padding: var(--s5) 0; color: var(--ink-2); }
+/* The first day: what the screen is for, and where to begin. */
+.blank { display: grid; justify-items: start; gap: var(--s3); max-width: 34rem; padding-block: var(--s5); border-block: 1px solid var(--rule); }
+.blank > p { color: var(--ink-2); }
+.blank__icon { width: 3rem; height: 3rem; stroke-width: 1; color: var(--ink-2); }
+.blank__title { font-size: var(--size-l); font-weight: 620; }
+.blank__act { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.blank__ask { display: grid; justify-items: start; gap: var(--s2); padding-inline-start: var(--s4); border-inline-start: 2px solid var(--rule-strong); }
 
-.seek { display: flex; align-items: center; gap: var(--s2); border: 1px solid var(--rule-strong); border-radius: var(--radius); padding-inline-start: var(--s3); background: var(--sheet); }
+.seek { display: flex; align-items: center; gap: var(--s2); border: 1px solid var(--edge); border-radius: var(--radius); padding-inline-start: var(--s3); background: var(--sheet); }
 .seek input { border: 0; background: transparent; padding-inline: 0 var(--s3); }
 .seek:focus-within { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--focus); }
 .seek input:focus-visible { box-shadow: none; }
+
+/* Find or add: every screen by its place, and where a thing can go. */
+.find { display: grid; gap: var(--s4); align-content: start; }
+.screens { display: grid; gap: var(--s4); }
+.screens h3 { font-size: var(--size-s); font-weight: 560; color: var(--ink-2); padding-block-end: var(--s1); border-block-end: 1px solid var(--rule); }
+.screens ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); column-gap: var(--s4); }
+.screens a { display: flex; align-items: center; gap: var(--s3); min-height: var(--target); text-decoration: none; }
+.screens .icon { color: var(--ink-2); }
+@media (hover: hover) { .screens a:hover { background: var(--press); } }
+.put { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); color: var(--ink-2); overflow-wrap: anywhere; }
+.put .btn { color: var(--ink); }
 
 /* --- Tables ---------------------------------------------------------- */
 .scroll-x { overflow-x: auto; }

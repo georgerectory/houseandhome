@@ -19,6 +19,7 @@ const all = (d) => inOrder([...known(d), ...here(d), ...d.document_sections, ...
 function Text({ s }) {
   if (s.facts) return html`<${Schedule}>${s.facts.map((f) => html`<${Row} key=${f.fact} title=${f.fact} sub=${f.detail} end=${html`<small>${isTrusted(f.confidence) ? 'Confirmed' : 'Not confirmed'}</small>`} />`)}<//>`;
   if (s.counts) return html`<div class="reading"><${Schedule}>${s.counts.map(([name, n, href]) => html`<${Row} key=${name} title=${name} href=${href} end=${html`<span class="row__fig">${n}</span>`} />`)}<//>${parse(s.more).map((b, i) => html`<${Block} key=${i} b=${b} />`)}</div>`;
+  if (s.words) return s.words.map(([name, list]) => html`<${Section} key=${name} title=${name}><dl class="handbook-words">${list.map(([w, means]) => html`<div key=${w}><dt>${w}</dt><dd>${means}</dd></div>`)}</dl><//>`);
   return html`<div class="reading">${[...(s.table ? [s.table] : parse(s.body)), ...parse(s.more)].map((b, i) => html`<${Block} key=${i} b=${b} />`)}</div>`;
 }
 const Lead = ({ s }) => html`${s.lede && !s.facts && html`<p class="handbook-lede">${s.lede}</p>`}`;
@@ -32,7 +33,7 @@ function Contents({ d, q }) {
   return html`<div class="handbook-seek"><${Seek} label="Search the handbook" value=${q.q ?? ''} onInput=${(v) => setQuery({ q: v || null })} /></div>
     ${hits ? html`<${Section} title=${hits.length ? plural(hits.length, 'section') : 'Nothing found'}>${hits.length ? html`<${Schedule}>${hits.map(({ s, line }) => html`<${Row} key=${s.id} title=${html`<${Mark} text=${s.title} q=${q.q} />`} sub=${html`<${Mark} text=${line} q=${q.q} />`} href=${link('handbook', s.id)} />`)}<//>` : html`<p class="t-2">No section has all of those words.</p>`}<//>`
       : html`${at && html`<p class="handbook-on"><span class="t-2">You were reading</span><a href=${link('handbook', at.id)}>${at.title}</a></p>`}<nav class="handbook-parts" aria-label="Contents">${contents(list).map((g) => html`<${Section} key=${g.label} title=${g.label}><${Schedule}>${g.items.map((s) => html`<${Row} key=${s.id} title=${s.title} sub=${s.lede} href=${link('handbook', s.id)} />`)}<//><//>`)}</nav>
-        <div class="flow handbook-print"><${Button} small onClick=${() => setWhole(true)}>Print the handbook's words<//><${Button} small href="#/projects?tab=print">Print the plans<//></div>`}`;
+        <div class="flow handbook-print"><${Button} small onClick=${() => setWhole(true)}>Print the handbook's words<//>${d.items.length > 0 && html`<${Button} small href="#/projects?tab=print">Print the plans<//>`}</div>`}`;
 }
 
 /** From the words to the thing itself. */

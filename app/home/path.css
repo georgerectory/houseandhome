@@ -1,0 +1,24 @@
+/* How each way of joining is drawn, wherever it is drawn. */
+.wire { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.wire--cable, .wire--line { stroke: var(--line); }
+.wire--wifi { stroke-dasharray: 6 5; }
+.wire--zigbee, .wire--thread, .wire--bluetooth { stroke-width: 2.2; stroke-dasharray: 0.1 5.2; }
+
+.path-mark { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--ink-2); }
+.path-mark[data-is='ok'] { background: var(--network); border-color: var(--network); }
+.path-mark[data-is='look'] { background: var(--warn); border-color: var(--warn); border-radius: 1px; rotate: 45deg; }
+.path-mark[data-is='off'], .path-mark[data-is='behind'] { border-color: var(--warn); }
+.path-mark[data-is='unknown'] { border-width: 0; background: var(--ink-3); scale: 0.55; }
+
+.path__step { position: relative; display: grid; grid-template-columns: 1rem minmax(0, 1fr) auto; align-items: center; gap: 0 var(--s3); min-height: 2rem; }
+.path__step > .path-mark { justify-self: center; }
+.path__name { overflow-wrap: anywhere; }
+.path__step:first-child > .path__name { font-weight: 560; }
+.path__by { color: var(--ink-2); font-size: var(--size-s); }
+/* From the middle of one mark to the middle of the next. */
+.path-wire { position: absolute; inset-inline-start: 0; inset-block-start: calc(50% + 8px); width: 1rem; height: calc(100% - 16px); overflow: visible; }
+
+.path[data-across] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
+.path[data-across] .path__step { display: flex; gap: var(--s2); min-height: 1.75rem; }
+.path[data-across] .path-wire { position: static; order: 3; width: 1.75rem; height: 0.75rem; }
+.path[data-across] .path__by { order: 2; }

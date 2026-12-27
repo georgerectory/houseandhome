@@ -1,16 +1,20 @@
 // edit.js - what can be said about each everyday thing, and the one sheet
-// that adds it or puts it right. Anything about money is not here: that
-// is changed in conversation, where there is a reason to write down.
+// that adds it or puts it right. A payment and a meter reading are here,
+// being things that happened. What something ought to cost is not: that is
+// changed in conversation, where there is a reason to write down.
 import { html } from '../vendor/ui.js';
 import { Sheet, Button, say as toast } from '../ui/kit.js';
 import { Form } from '../ui/form.js';
 import { add, close, patch, rows, today } from '../data/store.js';
 import { members } from '../data/session.js';
-import { shared, viewer } from '../data/mine.js';
+import { goals, shared, viewer } from '../data/mine.js';
 import { home, pretend } from './runtime.js';
 import { PURPOSES, purpose } from '../kernel/places.js';
 import { sayEvery } from '../domain/chores.js';
 import { beginsOn } from '../domain/goals.js';
+import { AISLES } from '../domain/shopping.js';
+import { KINDS_OF_SPEND } from '../domain/spend.js';
+import { reads } from '../domain/use.js';
 import { MONTHS } from '../shell/words.js';
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -27,6 +31,8 @@ function machines(now) { const all = home.value && !pretend.value ? home.value.h
 const TARGET = { weekly: 'Times a week', count: 'How many in the year', measure: 'The figure to reach', avoid: 'Clear days to aim for' };
 const KIND = [{ id: 'warranty', label: 'Warranty' }, { id: 'manual', label: 'Manual' }, { id: 'certificate', label: 'Certificate' }, { id: 'insurance', label: 'Insurance' }, { id: 'mot', label: 'MOT' }, { id: 'papers', label: 'Papers' }, { id: 'where', label: 'Where something is' }, { id: 'finish', label: 'Paint or finish' }, { id: 'number', label: 'A number to keep' }, { id: 'other', label: 'Something else' }];
 
+const METER = [{ id: 'electricity', label: 'Electricity' }, { id: 'electricity_night', label: 'Electricity, night rate' }, { id: 'gas', label: 'Gas' }, { id: 'water', label: 'Water' }];
+
 /** { one, name(row), fields(row), start(), away } for each list. */
 export const FORMS = {
   people: {
@@ -37,7 +43,7 @@ export const FORMS = {
   },
   occasions: {
     one: 'day', name: (r) => r.title, away: () => true,
-    fields: () => [text('title', 'What it is', { must: true, like: 'Anniversary' }), { key: 'day', label: 'When, every year', type: 'day', noYear: true, must: true, get: (r) => (r.month ? `1900-${String(r.month).padStart(2, '0')}-${String(r.day).padStart(2, '0')}` : null), out: (v) => ({ month: +v.slice(5, 7), day: +v.slice(8) }) }, { key: 'presents', label: 'Presents are given', type: 'yes' }, { key: 'cards', label: 'A card is sent', type: 'yes' }],
+    fields: () => [text('title', 'What it is', { must: true, like: 'Anniversary' }), { key: 'day', label: 'When, every year', type: 'day', noYear: true, must: true, get: (r) => (r.month ? `1896-${String(r.month).padStart(2, '0')}-${String(r.day).padStart(2, '0')}` : null), out: (v) => ({ month: +v.slice(5, 7), day: +v.slice(8) }) }, { key: 'presents', label: 'Presents are given', type: 'yes' }, { key: 'cards', label: 'A card is sent', type: 'yes' }],
     start: () => ({ kind: 'other' }),
   },
   chores: {
@@ -61,7 +67,7 @@ export const FORMS = {
     fields: () => [text('title', 'The goal', { must: true }), { key: 'kind', label: 'What sort of goal', type: 'pick', blank: 'once', options: [{ id: 'once', label: 'To do once' }, { id: 'weekly', label: 'Every week' }, { id: 'count', label: 'So many in the year' }, { id: 'measure', label: 'A figure to reach' }, { id: 'avoid', label: 'To leave behind' }] },
       { key: 'target', label: (v) => TARGET[v.kind] ?? 'How many', type: 'number', must: true, min: 0, blank: 1, show: (v) => v.kind !== 'once' }, text('unit', 'Counted in', { like: 'miles, books, lbs', show: (v) => ['count', 'measure'].includes(v.kind) }), { key: 'start_value', label: 'Where it starts from', type: 'number', hint: 'Leave it out to start from the first reading', show: (v) => v.kind === 'measure' }, text('starts_on', 'From', { type: 'date', show: (v) => v.kind !== 'once', out: (v) => ({ starts_on: v, ...(v ? { year: +v.slice(0, 4) } : {}) }) }), text('note', 'Why, or how', { type: 'long' }),
       ...(members.value.length > 1 ? [{ key: 'both', label: members.value.length === 2 ? 'For both of us' : 'For all of us', type: 'yes', hint: 'Otherwise nobody else sees it', get: (r) => 'owner' in r && !r.owner, out: (v) => (v ? { owner: null, private: false } : { owner: viewer(), private: true }) }] : [])],
-    start: () => ({ owner: viewer(), private: true, year: +beginsOn(today()).slice(0, 4), starts_on: beginsOn(today()), sort: Math.min(9999, rows('goals').length) }),
+    start: () => ({ owner: viewer(), private: true, year: +beginsOn(today()).slice(0, 4), starts_on: beginsOn(today()), sort: Math.min(9999, goals().length) }),
   },
   events: {
     one: 'date', name: (r) => r.title, away: () => false,
@@ -69,7 +75,20 @@ export const FORMS = {
   },
   products: {
     one: 'thing', name: (r) => r.name, away: () => true,
-    fields: (r) => [text('name', 'What it is', { must: true }), text('aisle', 'Where in the shop', { like: 'Dairy' }), text('shop', 'Bought from'), { key: 'reorder_interval_days', label: 'How often it is bought', type: 'pick', options: [{ id: null, label: 'Now and then' }, ...some([3, 7, 10, 14, 21, 30, 61, 91, 182, 365], r?.reorder_interval_days, (n) => cap(sayEvery(n)))] }],
+    fields: (r) => [text('name', 'What it is', { must: true }), { key: 'aisle', label: 'Where in the shop', type: 'pick', blank: 'Other', options: [...AISLES, ...(r?.aisle && !AISLES.includes(r.aisle) ? [r.aisle] : [])].map((a) => ({ id: a, label: a })) }, text('shop', 'Bought from'), { key: 'reorder_interval_days', label: 'How often it is bought', type: 'pick', options: [{ id: null, label: 'Now and then' }, ...some([3, 7, 10, 14, 21, 30, 61, 91, 182, 365], r?.reorder_interval_days, (n) => cap(sayEvery(n)))] }],
+    start: () => ({}),
+  },
+  spend: {
+    one: 'payment', name: (r) => r.what, away: () => true,
+    fields: (r) => { const them = members.value.filter((m) => m.id !== viewer()); return [{ key: 'amount', label: 'How much, in pounds', type: 'number', must: true, hint: 'A minus is money back', check: (v) => (v === 0 ? 'More than nothing' : Math.abs(v) >= 1e8 ? 'That is too much to be right' : null), out: (v) => ({ amount: Math.round(v * 100) / 100 }) }, text('what', 'Who was paid, or what it was', { must: true, like: 'Bakery' }), { key: 'category', label: 'What sort of thing', type: 'pick', blank: 'groceries', options: KINDS_OF_SPEND.map((k) => ({ id: k.id, label: k.name })) }, text('on_date', 'When', { type: 'date', must: true, blank: today() }),
+      ...(members.value.length > 1 ? [{ key: 'paid_by', label: 'Who paid', type: 'pick', options: [{ id: null, label: 'Both, or it does not matter' }, ...members.value.map((m) => ({ id: m.id, label: m.name }))] }] : []),
+      ...(viewer() && them.length ? [them.length === 1 ? { key: 'hidden_from', label: `Keep it from ${them[0].name}`, type: 'yes', hint: 'It is left out of what they see, totals too', show: (v) => v.category === 'presents' || !!r?.hidden_from, get: (x) => !!x.hidden_from, out: (v) => ({ hidden_from: v ? them[0].id : null }) } : { key: 'hidden_from', label: 'Keep it from', type: 'pick', show: (v) => v.category === 'presents' || !!r?.hidden_from, options: [{ id: null, label: 'Nobody' }, ...them.map((m) => ({ id: m.id, label: m.name }))] }] : [])]; },
+    start: () => ({ source: 'typed' }),
+  },
+  readings: {
+    one: 'meter reading', name: (r) => METER.find((m) => m.id === r.meter)?.label ?? 'Reading', away: () => true,
+    fields: (r) => [{ key: 'meter', label: 'Which meter', type: 'pick', blank: 'electricity', options: METER }, { key: 'value', label: 'What it says', type: 'number', must: true, min: 0, hint: 'All the figures before the point, and any after it', check: (v, all) => { const last = reads(rows('readings'), all.meter).findLast((x) => x.id !== r?.id && x.on_date <= (all.on_date || today())); return last && !all.new_meter && v < last.value ? `Less than last time, ${last.value.toLocaleString('en-GB')}. Turn on the last switch if the meter was changed` : null; } },
+      { key: 'unit', label: 'Counted in', type: 'pick', blank: 'm3', show: (v) => v.meter === 'gas' || v.meter === 'water', options: [{ id: 'm3', label: 'Cubic metres, m\u00b3' }, { id: 'ft3', label: 'Hundreds of cubic feet, ft\u00b3' }, { id: 'kwh', label: 'kWh' }] }, text('on_date', 'When it was read', { type: 'date', must: true, blank: today() }), { key: 'estimated', label: 'Estimated, not read', type: 'yes' }, { key: 'new_meter', label: 'The first reading of a new meter', type: 'yes' }],
     start: () => ({}),
   },
   inbox: { one: 'note', name: () => 'Note', away: () => true, fields: () => [text('text', 'For Claude', { type: 'long', rows: 5, must: true })], start: () => ({}) },
@@ -87,6 +106,6 @@ export function EditSheet({ list, row = null, with: given = {}, title, keep, onC
     const d = add(list, { ...f.start?.(), ...given, ...c }); toast(`${f.name(d.row)}: added`, { undo: d.undo }); onClose(); onKept?.(d.row);
   };
   const away = () => { const d = close(list, row.id); toast(`${f.name(row)}: put away`, { undo: d.undo }); onClose(true); };
-  return html`<${Sheet} title=${title ?? (row ? `Change ${f.name(row)}` : `Add a ${f.one}`)} onClose=${() => onClose()}><${Form} fields=${fields} row=${row ?? given} fresh=${!row} word=${row ? 'Keep' : 'Add'} onKeep=${put} onCancel=${() => onClose()} />
+  return html`<${Sheet} title=${title ?? (row ? `Change ${f.name(row)}` : `Add a ${f.one}`)} onClose=${() => onClose()}><${Form} fields=${fields} row=${row ?? given} fresh=${!row} word=${row ? 'Save' : 'Add'} onKeep=${put} onCancel=${() => onClose()} />
     ${row && f.away(row) && html`<div class="gap-t"><${Button} kind="quiet" icon="bin" onClick=${away}>Not needed any more<//></div>`}<//>`;
 }

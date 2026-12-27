@@ -46,6 +46,12 @@ export default function Bills({ route }) {           // route: { id, rest: [], q
   into a row, sending only what was changed. A new field goes there.
 - **Plans rows** (projects, money, Road Ahead, Marketplace): `usePlans('house' | 'road' | 'market')`
   from `data/plans.js`. Read only, always.
+- **What it used and cost**: `record()` from `home/record.js` is the one
+  book of days, payments, readings, jobs and dinners; `domain/measures.js`
+  says what is usual and why it changed. Never add payments up again
+  somewhere else: lead there with `#/data?see=<measure>`.
+- **A chart**: `ui/plots.js` for what a finger reads, `ui/charts.js` for
+  the small ones. Each has its numbers as a table (`AsTable`).
 - **The house**: `home`, `stateOf(id)`, `beat`, `minute`, `caught` from
   `home/runtime.js`; `send`, `hold`, `open`, `scene` from `home/control.js`.
   `caught.value < 1` means the week is still being worked out: say so.

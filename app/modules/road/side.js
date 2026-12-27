@@ -29,7 +29,7 @@ export function SideBySide({ w, list, q, today }) {
       <${Line} name="The money says" of=${(x) => (x.now ? verdict(x) : none)} />
       <${Head}>Fit<//>
       <${Line} name="From home" of=${(x) => text(x.row.minutes_from_home, ' min')} /><${Line} name="Bedrooms" of=${(x) => text(x.row.beds)} /><${Line} name="Size" of=${(x) => text(x.row.floor_area_m2, ' m\u00b2')} /><${Line} name="Plot" of=${(x) => (x.row.plot_acres ? `${x.row.plot_acres} acres` : none)} />
-      <${Line} name="Rules" of=${(x) => { const bad = x.rules.filter((c) => c.pass === false); return bad.length ? bad.map((c) => `${c.severity === 'block' ? 'Breaks' : 'Misses'} ${c.code}: ${ruleWords(c)}`).join('. ') : x.rules.some((c) => c.pass) ? 'None broken' : none; }} />
+      <${Line} name="Rules" of=${(x) => { const bad = x.rules.filter((c) => c.pass === false); return bad.length ? bad.map((c) => `${c.severity === 'block' ? 'Breaks' : 'Misses'} a rule: ${ruleWords(c)}`).join('. ') : x.rules.some((c) => c.pass) ? 'None broken' : none; }} />
       <${Line} name="Road it suits best" of=${(x) => { const b = bestFit(x); return b ? html`<a href=${to(q, null, homeOf('road', b.road).more)}>${w.data.roads.find((r) => r.code === b.road)?.name ?? b.road}</a><small>you gave it ${b.yours} of 3</small>` : html`<span class="t-2">Not scored</span>`; }} />
       <${Head}>What is known<//>
       <${Line} name="Known" of=${(x) => { const c = coverage(x.row, near); return `${c.known} of ${c.of}`; }} /><${Line} name="Not known" of=${(x) => some(coverage(x.row, near).not.map((n) => n.charAt(0).toUpperCase() + n.slice(1)), 4) ?? 'Nothing missing'} />

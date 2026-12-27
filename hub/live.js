@@ -7,7 +7,7 @@
 import { createHouse } from '../app/kernel/house.js';
 import { MIN, HOUR, dateKey } from '../app/kernel/time.js';
 import { KINDS, known } from '../app/kernel/capabilities.js';
-import { simulate, TARIFF } from '../app/sim/run.js';
+import { simulate } from '../app/sim/run.js';
 import { PROFILES } from './profiles.js';
 import { topicMatches } from './mqtt.js';
 
@@ -19,7 +19,7 @@ const SAMPLE = 10_000;
 /** The invented household, for trying the hub before there is a house. */
 export function exampleHouse(building, { now }) {
   const sim = simulate(building, { start: now(), days: 8, lazy: true }); while (sim.catchUp(200) < 1);
-  return { house: sim.house, building, example: true, name: 'The example house', tariff: TARIFF, tick: () => sim.runTo(now()), hear: () => {}, topics: [], arrive: () => false, weather: () => sim.weather() };
+  return { house: sim.house, building, example: true, name: 'The example house', tariff: sim.tariff, tick: () => sim.runTo(now()), hear: () => {}, topics: [], arrive: () => false, weather: () => sim.weather() };
 }
 
 /** Everything wrong with house.json, in words, before anything runs. A
@@ -75,7 +75,7 @@ export function realHouse(config, { now, keep, onError = () => {}, offset = 0 })
       if (d.kind === 'elec_meter') { h.add('watts', t, s.watts, ms); if (s.kwhToday) { if (said) h.setDaily('kwh', today, s.kwhToday); } else h.addDaily('kwh', t, kwh(s.watts, hours)); }
       else if (d.kind === 'gas_meter') { h.add('gas', t, s.kw, ms); if (said) h.setDaily('gas', today, s.kwhToday); }
       else if (d.kind === 'water_meter') { h.add('lpm', t, s.lpm, ms); if (said) h.setDaily('litres', today, s.litresToday); }
-      else if (d.kind === 'router') { h.add('down', t, s.down, ms); h.add('up', t, s.upload, ms); h.add('latency', t, s.up ? s.latency : null, ms); h.add('capDown', t, s.up === false ? 0 : s.capDown, ms); }
+      else if (d.kind === 'router') { h.add('down', t, s.down, ms); h.add('up', t, s.upload, ms); h.add('latency', t, s.up ? s.latency : null, ms); h.add('capDown', t, s.up === false ? 0 : s.capDown, ms); if (known(s.down) && known(s.upload)) h.addDaily('gb', t, ((s.down + s.upload) * ms) / 8e6); }
       else if (s.watts > 0) { named += s.watts; if (!energy.has(d.id)) h.addDaily(`device:${d.id}`, t, kwh(s.watts, hours)); }
       if (d.room === 'outside' && typeof s.temp === 'number') { h.add('outside', t, s.temp, ms); h.addDaily('degreeDays', t, Math.max(0, 15.5 - s.temp) * (ms / (24 * HOUR))); }
     }

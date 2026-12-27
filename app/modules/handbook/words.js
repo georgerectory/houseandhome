@@ -1,0 +1,35 @@
+// words.js - what the building and buying words mean, in plain ones. Kept
+// with the code because they are the same for every house. Pure.
+export const WORDS = [
+  ['Finding and buying', [
+    ['Guide price', 'What an auction house says a lot might make. It often goes for more.'],
+    ['Reserve', 'The least the seller will take at an auction. It is not told to you.'],
+    ['Limit, or walk-away', 'The most to pay, settled before the day so that nobody settles it in the room.'],
+    ['Legal pack', 'The papers for a house at auction: who owns it, what comes with it, and what the buyer pays on top. A solicitor reads it before you bid.'],
+    ['Title register', 'The public record of who owns a place and what limits it, such as a right of way.'],
+    ['Possessory title', 'The owner holds it by long use and not by papers. Some lenders will not lend on it.'],
+    ['Decision in principle', 'A lender\'s first word on what it might lend. It is not a promise.'],
+    ['Down-valuation', 'The lender\'s valuer says the house is worth less than the price. You find the difference.'],
+    ['Retention', 'Money a lender keeps back until work it wants is done.'],
+    ['Exchange', 'When both sides are bound to the sale. At most auctions that is when the hammer falls.'],
+    ['Completion', 'The day the money moves and you get the keys.'],
+    ['Stamp duty', 'A tax on buying a house. First-time buyers may pay less.'],
+    ['Further advance', 'Borrowing more later from the same lender, against what the house is worth by then.'],
+    ['EPC', 'The energy certificate: A is cheap to heat, G is dear.'],
+    ['Road', 'One way from here to the house you stay in: what to buy first, when to sell it, and what that leaves.'],
+  ]],
+  ['The work', [
+    ['Strip-out', 'Taking away what is not staying: old plaster, floors, units, pipes and wires.'],
+    ['First fix', 'Wires, pipes and frames, put in while the walls are open.'],
+    ['Second fix', 'Sockets, taps, doors and skirting, put on once the plaster is dry.'],
+    ['Consumer unit', 'The fuse box: where the electricity comes in and is split up.'],
+    ['Skim', 'A thin last coat of plaster, smooth enough to paint.'],
+    ['Damp course', 'A layer low in the wall that stops water rising from the ground.'],
+    ['Textured ceiling', 'An old patterned coating. Some put up before 2000 holds asbestos, so test it before anybody scrapes it.'],
+    ['Party wall', 'A wall shared with next door. Some work to it needs their agreement first.'],
+    ['Building control', 'The check that work is safe and legal. It is not the same as planning permission.'],
+    ['Making good', 'Mending what other work broke, so that it is ready to decorate.'],
+    ['Stockpile', 'Something found second-hand a little at a time, before the job that needs it.'],
+    ['Parked', 'Kept, but not being planned for now.'],
+  ]],
+];

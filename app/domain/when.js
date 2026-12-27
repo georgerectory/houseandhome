@@ -29,6 +29,17 @@ export function readLine(text, { today, day = null, at = 0 }) {
   if (last && said) { const e = readWhen(last, key); if (e) days = daysBetween(key, e.key) + 1; }
   return { title: title[0].toUpperCase() + title.slice(1), key, minutes: days > 1 ? null : minutes, length: days > 1 ? null : length, days, repeats, until, need: !said && !day && minutes === null && repeats !== 'day' };
 }
+/** The same words about something that has happened: { key, rest }, the
+ *  last such day and what was left when it was taken out. Nothing said is
+ *  today, and "Tuesday" is the one just gone. */
+export function readPast(text, today) {
+  const s = ` ${text.replace(/\s+/g, ' ').trim()} `; const cut = (m, key) => ({ key, rest: s.replace(m, ' ').replace(/\s+/g, ' ').trim(), said: true });
+  let m = /\s(?:the )?day before yesterday\s/i.exec(s); if (m) return cut(m[0], addDays(today, -2)); m = /\s(?:today|tonight|just now|this (?:morning|afternoon|evening))\s/i.exec(s); if (m) return cut(m[0], today); m = /\s(?:yesterday(?: (?:morning|afternoon|evening))?|last night)\s/i.exec(s); if (m) return cut(m[0], addDays(today, -1));
+  m = /\s(\d{1,2}|a|two|three) (day|week)s? ago\s/i.exec(s); if (m) return cut(m[0], addDays(today, -({ a: 1, two: 2, three: 3 }[m[1].toLowerCase()] ?? +m[1]) * (/^w/i.test(m[2]) ? 7 : 1)));
+  m = new RegExp(`\\s(?:on )?(?:the )?(\\d{1,2})(?:st|nd|rd|th)?(?: of)? (${MONTH})\\s`, 'i').exec(s); const day = m && dayIn(m[0]); if (day) { const y = +today.slice(0, 4); return cut(m[0], [y, y - 1, y - 2, y - 3, y - 4].map((n) => `${n}-${day}`).find((k) => k <= today && (day !== '02-29' || dateKey(atClock(k, 720)) === k)) ?? today); }
+  m = new RegExp(`\\s(?:on |last )?(${WEEKDAY})\\s`, 'i').exec(s); if (m) { const want = DOW.findIndex((d) => d.startsWith(m[1].slice(0, 3).toLowerCase())); return cut(m[0], addDays(today, -(((dowOf(today) - want + 7) % 7) || 7))); }
+  return { key: today, rest: s.trim(), said: false };
+}
 /** When a row starts and ends, from what was read. An hour if not said. */
 export const timesOf = (r) => { const t = atClock(r.key, r.minutes ?? 0); const again = r.repeats ? { repeats: r.repeats, ...(r.until ? { repeats_until: r.until } : {}) } : {}; return r.minutes === null ? { starts_at: t, ends_at: atClock(addDays(r.key, r.days ?? 1), 0) - MIN, all_day: true, ...again } : { starts_at: t, ends_at: t + (r.length ?? 60) * MIN, all_day: false, ...again }; };
 export const endOf = (e) => e.ends_at ?? e.starts_at + HOUR;
@@ -56,6 +67,9 @@ export function roundAgain(events, from, to) {
   });
 }
 
+/** The day of the year in some words, "3 March" as 03-03, or null. The
+ *  29th of February is a day, whatever this year has. */
+export function dayIn(text) { const m = new RegExp(`(?:^|\\s)(\\d{1,2})(?:st|nd|rd|th)?(?: of)? (${MONTH})(?=\\s|$)`, 'i').exec(text.trim()); if (!m) return null; const mm = MON.indexOf(m[2].slice(0, 3).toLowerCase()) + 1; return +m[1] >= 1 && +m[1] <= new Date(Date.UTC(2024, mm, 0)).getUTCDate() ? `${String(mm).padStart(2, '0')}-${m[1].padStart(2, '0')}` : null; }
 /** What someone typed, as an event. "Dentist Tuesday 3pm", "Lunch 14 Jan". */
 const DOW = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']; const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 export function readWhen(text, today) {

@@ -20,3 +20,4 @@
 .security__who { stroke: var(--ink); stroke-width: 1.2; fill: var(--sheet); }
 .security__glow { stop-color: var(--lamp); }
 .security__name { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s2); font-size: var(--size-s); }
+[data-large] .security__cams, [data-large] .security__arm { grid-template-columns: minmax(0, 1fr); }

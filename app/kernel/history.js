@@ -4,7 +4,10 @@
 // for a year or more. Fixed-size rings, so a panel left running for a
 // month holds as much as one opened this morning.
 
-import { MIN, DAY, dateKey } from './time.js';
+import { MIN, DAY, addDays, dateKey } from './time.js';
+
+/** Years of daily totals as where they start and their values in order. */
+const days = (d) => { const keys = [...d.keys()].sort(); if (!keys.length) return null; const values = []; for (let k = keys[0]; k <= keys.at(-1); k = addDays(k, 1)) values.push(d.has(k) ? Math.round(d.get(k) * 1000) / 1000 : null); return { from: keys[0], values }; };
 
 const TIERS = [
   { name: 'minute', step: MIN, size: 1500 },
@@ -81,11 +84,11 @@ export function createHistory() {
     dump() {
       const tidy = (points) => { let a = 0; let b = points.length; while (a < b && points[a][1] === null) a++; while (b > a && points[b - 1][1] === null) b--; return a === b ? null : { from: points[a][0], values: points.slice(a, b).map((p) => (p[1] === null ? null : Math.round(p[1] * 1000) / 1000)) }; };
       const all = (r) => { const newest = Math.max(...r.slot); return newest < 0 ? null : tidy(r.range((newest - r.size + 1) * r.step, (newest + 1) * r.step)); };
-      return { series: Object.fromEntries([...series].map(([k, s]) => [k, s.map(all)])), daily: Object.fromEntries([...daily].map(([k, d]) => [k, Object.fromEntries(d)])) };
+      return { series: Object.fromEntries([...series].map(([k, s]) => [k, s.map(all)])), daily: Object.fromEntries([...daily].map(([k, d]) => [k, days(d)]).filter(([, d]) => d)) };
     },
     load(got) {
       for (const [k, tiers] of Object.entries(got.series ?? {})) { const s = of(k); tiers.forEach((t, i) => t?.values.forEach((v, n) => { if (v !== null) s[i].add(t.from + n * s[i].step, v); })); }
-      for (const [k, d] of Object.entries(got.daily ?? {})) daily.set(k, new Map(Object.entries(d)));
+      for (const [k, d] of Object.entries(got.daily ?? {})) { const m = new Map(); d.values.forEach((v, i) => { if (v !== null) m.set(addDays(d.from, i), v); }); daily.set(k, m); }
     },
   };
 }

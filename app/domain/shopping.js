@@ -9,6 +9,15 @@ export function daysLeft(p, today) { const on = runsOut(p, today); return on ? d
 
 /** On the list: asked for, or put off until a day that has now come. */
 export const onList = (b, today) => b.state === 'wanted' || (b.state === 'not_now' && !!b.until && b.until <= today);
+/** One line for each thing. Two phones can write the same thing down
+ *  before either has heard from the other: that is one thing to buy, in
+ *  the larger number, and `also` is the other rows, so that a press on the
+ *  line settles all of them. The first to ask is the one who asked. */
+export function oneEach(items) {
+  const by = new Map();
+  for (const it of [...items].sort((a, b) => (a.at ?? 0) - (b.at ?? 0))) { const key = it.product_id ?? `~${String(it.label ?? '').trim().toLowerCase()}`; const has = by.get(key); by.set(key, has ? { ...has, quantity: Math.max(has.quantity ?? 1, it.quantity ?? 1), also: [...(has.also ?? []), it.id] } : it); }
+  const keep = new Map([...by.values()].map((x) => [x.id, x])); return items.flatMap((it) => keep.get(it.id) ?? []);
+}
 /** What is probably needed soon and not already dealt with. */
 export function likely({ products, basket, today, within = 5 }) {
   const taken = new Set(basket.filter((b) => ['wanted', 'ordered', 'not_now'].includes(b.state)).map((b) => b.product_id));
@@ -32,7 +41,7 @@ export function bulk(product, prices, today) {
 export function byAisle(items, products) {
   const p = new Map(products.map((x) => [x.id, x])); const groups = new Map();
   for (const it of items) { const a = p.get(it.product_id)?.aisle ?? it.aisle ?? 'Other'; if (!groups.has(a)) groups.set(a, []); groups.get(a).push(it); }
-  return [...groups].sort((a, b) => AISLES.indexOf(a[0]) - AISLES.indexOf(b[0]));
+  const at = (a) => (AISLES.includes(a) ? AISLES.indexOf(a) : AISLES.length); return [...groups].sort((a, b) => at(a[0]) - at(b[0]));
 }
 export const cost = (items, products) => { const p = new Map(products.map((x) => [x.id, x])); return items.reduce((a, it) => a + (it.price ?? p.get(it.product_id)?.typical_price ?? 0) * (it.quantity ?? 1), 0); };
 

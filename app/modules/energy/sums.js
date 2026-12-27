@@ -37,7 +37,7 @@ export function running(history, tariff, key, until = Infinity) {
 }
 /** Whether the readings of each fuel cover a day, midnight to midnight. */
 export const whole = (history, key, fuels = ['electricity']) => covered(history, key, fuels.map((f) => FUELS[f].key));
-/** The mean of the full days before today: { n, line, hours, total }.
+/** The average of the full days before today: { n, line, hours, total }.
  *  A day the readings do not cover from midnight is left out. */
 export function usual(history, tariff, today, n = 7) {
   const keys = Array.from({ length: n }, (_, i) => addDays(today, -i - 1)).filter((k) => whole(history, k, Object.keys(tariff))); if (!keys.length) return null;
@@ -48,10 +48,11 @@ export function usual(history, tariff, today, n = 7) {
 /** A usual day's cost by this point in it, read between two quarters. */
 export const usualBy = (u, from, t) => { const x = Math.min(96, Math.max(0, (t - from) / Q)); const i = Math.floor(x); const a = u.line[i]; const b = u.line[i + 1] ?? a; return a + (b - a) * (x - i); };
 
-/** What is drawing power this moment, most first, the unnamed rest last. */
+/** What is drawing power this moment, most first, the unnamed rest last.
+ *  One that has stopped answering is not still drawing what it last said. */
 export function drawing(house, watts, state = house.state) {
   const kit = ['router', 'access_point', 'hub', 'nas', 'camera']; let net = 0; let n = 0; const list = [];
-  for (const d of house.devices) { if (d.status !== 'in_use' || d.kind === 'elec_meter') continue; const w = state(d.id)?.watts ?? 0; if (w <= 0) continue; if (kit.includes(d.kind)) { net += w; n += 1; } else list.push({ id: d.id, device: d, name: d.name, watts: w }); }
+  for (const d of house.devices) { if (d.status !== 'in_use' || d.kind === 'elec_meter') continue; const s = state(d.id); const w = s?.online === false ? 0 : s?.watts ?? 0; if (w <= 0) continue; if (kit.includes(d.kind)) { net += w; n += 1; } else list.push({ id: d.id, device: d, name: d.name, watts: w }); }
   if (n) list.push({ id: 'network', name: 'Network and cameras', watts: net, count: n }); const named = list.reduce((a, x) => a + x.watts, 0);
   const big = list.filter((x) => x.watts >= 5).sort((a, b) => b.watts - a.watts); const small = list.filter((x) => x.watts < 5);
   return { list: big, idle: { count: small.length, watts: small.reduce((a, x) => a + x.watts, 0) }, rest: Math.max(0, watts - named) };
@@ -78,8 +79,8 @@ export function savings({ house, tariff, t, folk = null, rooms = [] }) {
   // no guide to a year, and two periods in one list cannot be compared.
   const add = ({ year, ...x }) => { const w = x.week ?? year / 52; if (w >= 0.06) out.push({ ...x, week: w }); };
   const on = alwaysOn(house, t); const p = (v) => `${Math.round(v * 1000) / 10}p`;
-  add({ id: 'always', fixed: true, title: `Always on: ${Math.round(on.kw * 1000)} W`, year: on.kw * 24 * YEAR * unit, href: '#/network', working: `Day and night, at ${p(unit)}. Largest part with a name: ${on.top}. Each 10 W left on is \u00a3${(0.01 * 24 * YEAR * unit).toFixed(0)} a year.` });
-  const off = house.devices.filter((d) => d.status === 'in_use' && KINDS[d.kind].caps.includes('power') && !['fridge', 'boiler', 'vacuum', 'camera', 'router', 'access_point', 'hub', 'nas'].includes(d.kind) && activity(d, house.state(d.id)) === false).map((d) => ({ d, w: house.state(d.id).watts ?? 0 })).filter((x) => x.w > 0.3); const standby = off.reduce((a, x) => a + x.w, 0);
+  add({ id: 'always', fixed: true, title: `${Math.round(on.kw * 1000)} W, day and night`, year: on.kw * 24 * YEAR * unit, href: '#/network', working: `At ${p(unit)} a kWh.${on.top ? ` The largest part with a name is the ${on.top}.` : ''} Each 10 W left on costs \u00a3${(0.01 * 24 * YEAR * unit).toFixed(0)} a year.` });
+  const off = house.devices.filter((d) => d.status === 'in_use' && KINDS[d.kind].caps.includes('power') && !['fridge', 'boiler', 'vacuum', 'camera', 'router', 'access_point', 'hub', 'nas'].includes(d.kind) && house.state(d.id)?.online !== false && activity(d, house.state(d.id)) === false).map((d) => ({ d, w: house.state(d.id).watts ?? 0 })).filter((x) => x.w > 0.3); const standby = off.reduce((a, x) => a + x.w, 0);
   if (off.length) add({ id: 'standby', title: `Switched off, still drawing ${standby.toFixed(0)} W`, year: (standby / 1000) * 24 * YEAR * unit, working: `${off.length} things. The most: ${[...new Map([...off].sort((a, b) => b.w - a.w).map((x) => [x.d.name, x])).values()].slice(0, 3).map((x) => `${x.d.name.toLowerCase()} at ${x.w.toFixed(1)} W`).join(', ')}.` });
   const inside = mean(rooms.map((r) => mean(house.history.range(`temp:${r.id}`, t - 7 * DAY, t).map((q) => q[1]).filter((v) => v !== null))).filter((v) => v !== null)); const outside = mean(house.history.range('outside', t - 7 * DAY, t).map((q) => q[1]).filter((v) => v !== null)); const gas = (mean(week.map((d) => d.gas).filter(known)) ?? 0) * 7;
   if (tariff.gas && inside !== null && outside !== null && inside - outside > 4 && gas > 20) add({ id: 'degree', title: 'One degree cooler', week: (gas * tariff.gas.unit) / (inside - outside), href: '#/climate', working: `Indoors averaged ${inside.toFixed(1)}\u00b0, outside ${outside.toFixed(1)}\u00b0, so a degree is ${Math.round(100 / (inside - outside))}% of ${Math.round(gas)} kWh of gas. At most: some of it heats water.` });

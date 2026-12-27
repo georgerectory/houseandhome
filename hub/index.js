@@ -27,6 +27,7 @@ import { connectMqtt } from './mqtt.js';
 import { exampleHouse, realHouse, checkConfig } from './live.js';
 import { createDesk } from './serve.js';
 import { createCloud } from './cloud.js';
+import { dayLine } from '../app/domain/energy.js';
 import { watch } from './ping.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)); const json = (p) => JSON.parse(readFileSync(p, 'utf8'));
@@ -68,6 +69,13 @@ export async function startHub({ folder, config = readConfig(folder), now = () =
   if (!live.example) unwatch = watch((config.devices ?? []).filter((d) => d.ping).map((d) => ({ id: d.id, host: d.ping.host, port: d.ping.port })), live.heard);
   const cloud = config.cloud ? createCloud(config.cloud) : null;
 
+  /** A line for every finished day not yet left, oldest first, so a week
+   *  without the internet is not a week missing from the record. */
+  const leave = async (t) => {
+    if (live.example) return; const y = addDays(dateKey(t), -1); const last = keep.get('left'); let d = last && last < y ? [addDays(last, 1), addDays(y, -13)].sort().at(-1) : last ? null : y;
+    for (; d && d <= y; d = addDays(d, 1)) { const { on_date, ...sums } = dayLine(house, house.rooms.map((r) => r.id).filter((r) => r !== 'outside'), d); if (Object.values(sums).some((v) => v !== null)) await cloud.leave(on_date, sums); keep.set('left', d); }
+  };
+
   let minute = Math.floor(now() / MIN); let day = dateKey(now()); let asked = 0; let copied = null; let tried = -Infinity;
   /** Today's copy, made at midnight or as soon as the hub is next on.
    *  Tried again every hour until it works, and said out loud when it does not. */
@@ -75,7 +83,7 @@ export async function startHub({ folder, config = readConfig(folder), now = () =
   const flush = (t) => { if (dirty.size) { keep.saveStates([...dirty]); dirty.clear(); } const from = (minute - 1) * MIN; const h = house.history; const rows = h.keys().flatMap((k) => { const v = h.range(k, from, from + MIN)[0]?.[1]; return v === null || v === undefined ? [] : [[k, from, v]]; }); const k = dateKey(t); if (!live.example) keep.saveReadings(rows, h.dailyKeys().flatMap((x) => { const v = h.daily(x).get(k); return v === undefined ? [] : [[x, k, v]]; })); desk.tell({ topic: 'minute', at: from, people: house.people(), weather: live.weather(), rows: rows.map(([a, , v]) => [a, v]), days: Object.fromEntries(h.dailyKeys().filter((x) => h.daily(x).has(k)).map((x) => [x, h.daily(x).get(k)])), day: k }); };
   const errands = async (t) => {
     if (!cloud || t - asked < 60 * MIN) return; asked = t; const dealt = new Set(keep.get('dealt', []));
-    try { offered = (await cloud.offers()).filter((o) => !dealt.has(o.id)); keep.set('offers', offered); desk.tell({ topic: 'rules', rules: house.rules, scenes: house.scenes, offers: offered }); const y = addDays(dateKey(t), -1); if (!live.example && keep.get('left') !== y) { const d = (k) => house.history.daily(k).get(y); await cloud.leave(y, { electricity_kwh: d('kwh'), gas_kwh: d('gas'), water_l: d('litres') }); keep.set('left', y); } } catch (e) { say('cloud:', e.message); }
+    try { offered = (await cloud.offers()).filter((o) => !dealt.has(o.id)); keep.set('offers', offered); desk.tell({ topic: 'rules', rules: house.rules, scenes: house.scenes, offers: offered }); await leave(t); } catch (e) { say('cloud:', e.message); }
   };
   /** Once a minute's worth. What it gives back is done when any errand is. */
   const step = () => { const t = now(); let gone = null; try { live.tick(); const m = Math.floor(t / MIN); if (m !== minute) { minute = m; flush(t); gone = errands(t); } const d = dateKey(t); if (d !== day) { day = d; keep.tidy(t); } copy(t, d); } catch (e) { say('tick:', e.message); } return gone; };

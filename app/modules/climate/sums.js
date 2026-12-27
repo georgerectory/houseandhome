@@ -19,12 +19,14 @@ export function heatPlan(house, t) {
  *  meter has said nothing today. */
 export const boilerRan = (history, t) => { const read = history.range('gas', atClock(dateKey(t), 0), t).filter((p) => p[1] !== null); return read.length ? read.filter((p) => p[1] > 0.05).length : null; };
 
-/** Several rooms' readings as one line: the mean of those that have one. */
-export function meanLine(history, keys, from, to) { const all = keys.map((k) => history.range(k, from, to)); return (all.find((l) => l.length) ?? []).map((p, i) => { const v = all.map((l) => l[i]?.[1]).filter((x) => x !== null && x !== undefined); return [p[0], v.length ? v.reduce((a, x) => a + x, 0) / v.length : null]; }); }
+/** Several rooms' readings as one line: the average of those that have one. */
+export function averageLine(history, keys, from, to) { const all = keys.map((k) => history.range(k, from, to)); return (all.find((l) => l.length) ?? []).map((p, i) => { const v = all.map((l) => l[i]?.[1]).filter((x) => x !== null && x !== undefined); return [p[0], v.length ? v.reduce((a, x) => a + x, 0) / v.length : null]; }); }
 
 /** The Health and Safety Executive's marks: under 800 is well aired,
  *  over 1,500 is not. */
 export const airWord = (co2) => (co2 < 800 ? 'Fresh' : co2 <= 1500 ? 'Fair' : 'Stuffy');
+/** Whether anything was read under a key since `from`. */
+export const hasRead = (history, key, from, to) => history.range(key, from, to).some((p) => p[1] !== null);
 /** Hours of the last day a room was damper than 65%. */
 export const dampHours = (history, room, t) => history.range(`humidity:${room}`, t - DAY, t).filter((p) => p[1] > 65).length * (MIN / HOUR);
 

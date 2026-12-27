@@ -33,4 +33,4 @@ test('a bigger pack shows its working, and a small saving is not worth saying', 
   const b = bigger(rolls, offer(27), T); assert.ok(b); assert.equal(Math.round(b.yearly), 27); assert.match(b.line, /75p a roll, not \u00a31\.00/); assert.equal(b.working.length, 4); const now = asUsual(b); assert.deepEqual([now.reorder_interval_days, now.shop_ref, now.pack_qty], [120, 'B0ABCDEFGH', 36]);
   assert.equal(bigger(rolls, offer(34), T), null); assert.equal(bigger(null, [], T), null);
 });
-test('names and times', () => { assert.equal(names([{ label: 'Milk' }, { label: 'Bread' }]), 'Milk and bread'); assert.equal(names(['A', 'B', 'C', 'D'].map((label) => ({ label }))), 'A, B and 2 more'); assert.deepEqual([inTime(-3), inTime(5), inTime(20), inTime(90), inTime(null)], ['now', 'week', 'month', 'later', 'later']); });
+test('names and times', () => { assert.equal(names([{ label: 'Milk' }, { label: 'Bread' }]), 'Milk and bread'); assert.equal(names(['A', 'B', 'C', 'D'].map((label) => ({ label }))), 'A, B and 2 more'); assert.deepEqual([inTime(-3), inTime(5), inTime(20), inTime(90), inTime(null)], ['now', 'week', 'month', 'later', 'new']); });

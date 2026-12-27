@@ -6,11 +6,13 @@ const NICE = [[0.25, '\u00bc'], [0.333, '\u2153'], [0.5, '\u00bd'], [0.667, '\u2
 export function amount(q, unit) {
   if (q === null || q === undefined) return '';
   if (q > 0 && q < (unit === 'g' || unit === 'ml' ? 1 : 0.12)) return unit === 'ml' ? 'a drop' : 'a pinch';
-  if (unit === 'g' || unit === 'ml') { const r = q >= 100 ? Math.round(q / 10) * 10 : q >= 20 ? Math.round(q / 5) * 5 : Math.round(q); return r >= 1000 ? `${(r / 1000).toFixed(r % 1000 ? 1 : 0)} ${unit === 'g' ? 'kg' : 'litres'}` : `${r} ${unit}`; }
+  if (unit === 'g' || unit === 'ml') { const r = q >= 100 ? Math.round(q / 10) * 10 : q >= 20 ? Math.round(q / 5) * 5 : Math.round(q); return r >= 1000 ? `${(r / 1000).toFixed(r % 1000 ? 1 : 0)} ${unit === 'g' ? 'kg' : r === 1000 ? 'litre' : 'litres'}` : `${r} ${unit}`; }
   const whole = Math.floor(q + 0.06); const f = q - whole; const nice = f > 0.12 ? NICE.reduce((a, b) => (Math.abs(b[0] - f) < Math.abs(a[0] - f) ? b : a))[1] : '';
   return `${whole || !nice ? whole || (nice ? '' : 1) : ''}${nice}${unit ? ` ${unit}` : ''}`.trim();
 }
-export const sayIngredient = (i, factor = 1) => { const a = amount(i.quantity === null || i.quantity === undefined ? null : i.quantity * factor, i.unit); return [/^a /.test(a) ? `${a} of` : a, i.label].filter(Boolean).join(' '); };
+/** An amount kept in words is said as it was written: a handful of spinach. */
+const inWords = (i) => (/^to /i.test(i.words) ? `${i.label}, ${i.words}` : /^(?:a|an|some|half) \S/i.test(i.words) && !/ of$/i.test(i.words) ? `${i.words} of ${i.label}` : `${i.words} ${i.label}`);
+export const sayIngredient = (i, factor = 1) => { if (i.words && (i.quantity === null || i.quantity === undefined)) return inWords(i); const a = amount(i.quantity === null || i.quantity === undefined ? null : i.quantity * factor, i.unit); return [/^a /.test(a) ? `${a} of` : a, i.label].filter(Boolean).join(' '); };
 /** How many times over it is made. One that never says how many it serves
  *  is made as it is written. */
 export const factorFor = (recipe, servings) => (recipe.serves > 0 && servings > 0 ? servings / recipe.serves : 1);

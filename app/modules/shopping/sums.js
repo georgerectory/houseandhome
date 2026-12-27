@@ -1,6 +1,6 @@
 // sums.js - what the shopping screen works out for itself. No DOM.
 import { several, thing } from '../../domain/capture.js';
-import { byAisle, basketLink, cost, unitPrice, bulk } from '../../domain/shopping.js';
+import { byAisle, basketLink, cost, daysLeft, unitPrice, bulk } from '../../domain/shopping.js';
 import { addDays, dateKey } from '../../kernel/time.js';
 
 /** "milk, 2 bread" as things to buy. Everything typed here is shopping,
@@ -14,7 +14,11 @@ export function guess(text, products, n = 4) {
 }
 
 export const ANYWHERE = 'Anywhere';
-export const shopOf = (item, products) => products.find((p) => p.id === item.product_id)?.shop ?? ANYWHERE;
+/** Where most of the usuals come from, leaving out the one with a link. */
+const mainShop = (products) => { const n = {}; for (const p of products) if (p.status !== 'closed' && p.shop && p.shop !== 'Amazon') n[p.shop] = (n[p.shop] ?? 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a])[0] ?? ANYWHERE; };
+/** Its own shop. Something typed by hand whose aisle is known goes with the
+ *  main shop, not on a second list beside it. */
+export const shopOf = (item, products) => products.find((p) => p.id === item.product_id)?.shop ?? (item.aisle && item.aisle !== 'Other' ? mainShop(products) : ANYWHERE);
 /** The list the way it is shopped: a shop at a time, then its aisles. The
  *  shop that fills a basket by link comes first: one press and it is gone. */
 export function byShop(items, products) {
@@ -36,6 +40,9 @@ export const askAgain = (product, today) => (product?.reorder_interval_days ? ad
 export const waiting = (basket, today) => basket.filter((b) => b.state === 'not_now' && (!b.until || b.until > today)).sort((a, b) => ((a.until ?? '9') < (b.until ?? '9') ? -1 : 1));
 export const gotToday = (basket, today) => basket.filter((b) => b.state === 'bought' && dateKey(b.at) === today);
 
+/** The usual that will be missed first, of those that are not in hand. */
+export const next = (usuals, basket, today) => { const taken = new Set(basket.filter((b) => ['wanted', 'ordered', 'not_now'].includes(b.state)).map((b) => b.product_id)); return usuals.filter((p) => !taken.has(p.id)).map((p) => ({ p, left: daysLeft(p, today) })).filter((x) => x.left !== null && x.left > 0).sort((a, b) => a.left - b.left)[0] ?? null; };
+
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const BIG = { g: [1000, 'a kilo'], ml: [1000, 'a litre'] };
 /** What one of it costs, said the way a shelf label should. */
@@ -55,5 +62,5 @@ export const asUsual = (b) => ({ pack_label: b.offer.pack_label, pack_qty: b.off
 export function names(items) { const n = items.map((x, i) => (i && /^[A-Z][a-z]/.test(x.label) ? x.label[0].toLowerCase() + x.label.slice(1) : x.label)); return n.length <= 3 ? n.join(', ').replace(/, ([^,]*)$/, ' and $1') : `${n.slice(0, 2).join(', ')} and ${n.length - 2} more`; }
 
 /** Usuals in the order they will be missed. */
-export const WHEN = [{ id: 'now', label: 'Probably out', max: 0 }, { id: 'week', label: 'This week', max: 7 }, { id: 'month', label: 'This month', max: 31 }, { id: 'later', label: 'Later', max: 1e9 }];
-export const inTime = (left) => (left === null ? 'later' : WHEN.find((w) => left <= w.max).id);
+export const WHEN = [{ id: 'new', label: 'Not bought yet', max: null }, { id: 'now', label: 'Probably out', max: 0 }, { id: 'week', label: 'This week', max: 7 }, { id: 'month', label: 'This month', max: 31 }, { id: 'later', label: 'Later', max: 1e9 }];
+export const inTime = (left) => (left === null ? 'new' : WHEN.find((w) => w.max !== null && left <= w.max).id);

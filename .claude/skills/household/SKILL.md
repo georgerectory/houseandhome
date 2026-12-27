@@ -25,6 +25,9 @@ or anything about money is quicker in conversation.
 | A recipe | `recipes`, `recipe_ingredients` | Quantities per serving, steps with minutes; the minutes add up |
 | Something bought again and again | `consumables`, `home_prices` | Shop, pack size, what was paid and when |
 | A bill | `bills` | `drafted` until the owner confirms it |
+| Something paid for | `home_spend` | One row a payment. A bank statement goes in through Data, which finds the ones already there |
+| A meter reading | `home_readings` | The number on the dial, the day it was read |
+| What a unit costs | `home_tariffs` | From the bill, with the day it starts. A new price is a new row |
 | A manual or warranty | `home_records` | When it ends |
 | Where a login lives | `home_logins` | Never the login itself |
 | A goal | `home_goals` | Private to its owner unless they share it |

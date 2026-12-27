@@ -8,12 +8,12 @@ import { peopleIn } from '../../app/domain/joined.js';
 const F = [{ key: 'name', label: 'Name', must: true }, { key: 'birthday', label: 'Birthday', type: 'day' }, { key: 'url', label: 'Link', type: 'url' }, { key: 'minutes', label: 'Minutes', type: 'number', min: 1 }, { key: 'rooms', label: 'Rooms', type: 'many' }, { key: 'cards', label: 'Cards', type: 'yes' }];
 
 test('nothing touched is nothing written', () => {
-  const row = { name: 'Priya', birthday: '1900-03-04', url: 'https://example.com', minutes: 10, rooms: ['kitchen'], cards: true }; assert.deepEqual(changed(F, start(F, row), row), {});
+  const row = { name: 'Priya', birthday: '1896-03-04', url: 'https://example.com', minutes: 10, rooms: ['kitchen'], cards: true }; assert.deepEqual(changed(F, start(F, row), row), {});
   assert.deepEqual(changed(F, { ...start(F, row), name: ' Priya K ' }, row), { name: 'Priya K' }); assert.deepEqual(changed(F, { ...start(F, row), url: '' }, row), { url: null });
   assert.deepEqual(changed(F, { ...start(F, row), rooms: [] }, row), { rooms: [] });
 });
 test('a birthday whose year nobody has said has no year', () => {
-  assert.deepEqual(start(F, { birthday: '1900-03-04' }).birthday, { d: '4', m: '3', y: '' }); assert.equal(tidy(F[1], { d: '4', m: '3', y: '' }), '1900-03-04'); assert.equal(tidy(F[1], { d: '4', m: '3', y: '1988' }), '1988-03-04'); assert.equal(tidy(F[1], { d: '', m: '', y: '' }), null);
+  assert.deepEqual(start(F, { birthday: '1896-03-04' }).birthday, { d: '4', m: '3', y: '' }); assert.equal(tidy(F[1], { d: '4', m: '3', y: '' }), '1896-03-04'); assert.equal(tidy(F[1], { d: '4', m: '3', y: '1988' }), '1988-03-04'); assert.equal(tidy(F[1], { d: '', m: '', y: '' }), null);
   assert.ok(wrong(F[1], { d: '31', m: '2', y: '' })); assert.equal(wrong(F[1], { d: '29', m: '2', y: '' }), null); assert.ok(wrong(F[1], { d: '4', m: '3', y: '88' })); assert.ok(wrong(F[1], { d: '4', m: '', y: '' }));
 });
 test('a web address is made whole, and only https', () => { assert.equal(tidy(F[2], 'example.com/a'), 'https://example.com/a'); assert.equal(tidy(F[2], 'http://example.com'), 'https://example.com'); assert.ok(wrong(F[2], 'not an address')); assert.equal(tidy(F[2], 'javascript:alert(1)').startsWith('https://'), true); });

@@ -1,6 +1,7 @@
 /* projects - the roadmap is drawn here and nowhere else. */
 .projects-tabs { margin-block-end: var(--s4); }
 .projects-more { display: flex; justify-content: flex-start; margin-block-start: var(--s2); }
+.projects-dry { margin-block-start: var(--s3); }
 .projects-can { color: var(--lamp); }
 :root[data-theme='light'] .projects-can { color: var(--ink); font-weight: 620; }
 .projects-state { max-width: 7rem; }

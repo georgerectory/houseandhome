@@ -8,7 +8,8 @@ import { now } from '../data/now.js';
 import { home, caught, ofKind, stateOf, activeNow, minute, beat, troubles, roomName } from '../home/runtime.js';
 import { activity, known, NOT_KNOWN } from '../kernel/capabilities.js';
 import { need, planRound } from '../domain/chores.js';
-import { likely, cost, onList } from '../domain/shopping.js';
+import { likely, cost, onList, oneEach } from '../domain/shopping.js';
+import { movingIn } from '../home/moving.js';
 import { occasions, nextEvent } from '../domain/dates.js';
 import { splitTotals, coming } from '../domain/bills.js';
 import { bills, goals, shared } from '../data/mine.js';
@@ -25,7 +26,7 @@ const none = { text: 'Nothing fitted yet', state: 'planned' }; const unknown = {
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const ready = (fn) => () => { if (!home.value) return { text: 'Starting' }; if (caught.value < 1) return { text: 'Catching up with the week' }; return fn(home.value); };
-export const wanted = () => rows('basket').filter((b) => onList(b, today()));
+export const wanted = () => oneEach(rows('basket').filter((b) => onList(b, today())));
 export const roundFor = (minutes, who) => (home.value ? planRound({ chores: rows('chores').filter((c) => c.status === 'active'), logs: rows('chore_logs'), today: today(), minutes, who, building: home.value.building }) : null);
 
 export const lines = {
@@ -43,6 +44,7 @@ export const lines = {
   calendar: () => { void minute.value; const e = nextEvent(diary(), now()); return { text: e ? `${e.title}, ${say.when(e.starts_at)}` : 'Nothing ahead' }; },
   occasions: () => { const o = occasions({ people: rows('people'), occasions: rows('occasions'), today: today() })[0]; return { text: o ? `${o.title}, ${say.inDays(o.days)}` : 'None recorded' }; },
   people: () => { const all = rows('people').filter((p) => p.status !== 'closed'); const trades = all.filter((p) => p.trade).length; return { text: `${plural(all.length - trades, 'person', 'people')}${trades ? `, ${plural(trades, 'trade')}` : ''}` }; },
+  moving: () => { const m = movingIn(); return { text: m ? `${m.group}: ${m.known} of ${m.of} known` : null }; },
   goals: () => { if (shared()) return { text: 'Not shown here' }; const g = goals().filter((x) => x.status === 'active'); const w = wantsToday(g, rows('goal_logs'), today()); const p = g.map((x) => ({ x, p: progress(x, rows('goal_logs'), today()) })); const week = p.filter((i) => i.x.kind === 'weekly' && !i.p.soon); const full = week.filter((i) => i.p.done).length; const over = p.filter((i) => ['once', 'count', 'measure'].includes(i.x.kind) && i.p.done).length; return { text: !g.length ? 'None yet' : [week.length ? `${full} of ${week.length} weekly ones full` : `${g.length - over} on the go`, over && `${over} finished`, w.length && `today: ${w[0].goal.title.toLowerCase()}`].filter(Boolean).join(', ') }; },
   notes: () => { if (shared()) return { text: 'Not shown here' }; const n = rows('inbox').filter((x) => x.status === 'open').length; return { text: n ? `${plural(n, 'note')} waiting` : 'Nothing waiting' }; },
   records: () => { const soon = rows('records').filter((r) => r.status === 'active' && r.ends_on && daysBetween(today(), r.ends_on) <= 45).sort((a, b) => (a.ends_on < b.ends_on ? -1 : 1))[0]; return { text: soon ? `${soon.title} ends ${say.inDays(daysBetween(today(), soon.ends_on))}` : 'Nothing expiring' }; },

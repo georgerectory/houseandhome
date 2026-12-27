@@ -132,8 +132,35 @@ export function fitOut(building) {
   if (utility) { const [x1, , , y2] = mainRect(utility); add('home_battery', utility, 'Home battery', x1 + 0.2, y2 - 0.7, 0.6, { status: 'planned' }); }
   if (kitchen) { const [x1, y1] = mainRect(kitchen); add('sprinkler', null, 'Garden watering', x1 + 2, y1 - 3, 0.05, { status: 'planned', level: kitchen.level }); }
 
-  // These stay put and carry the most, so they are on a cable.
-  return devices.map((d) => ({ ...d, cable: ['computer', 'nas', 'hub', 'access_point', 'router'].includes(d.kind), watts: KINDS[d.kind].watts ?? 0, battery: KINDS[d.kind].caps.includes('battery') && !['home_battery', 'vacuum'].includes(d.kind) }));
+  const how = join(devices.map((d) => ({ ...d, battery: KINDS[d.kind].caps.includes('battery') && !['home_battery', 'vacuum'].includes(d.kind) })));
+  return how.map((d) => ({ ...d, cable: CABLED.has(d.kind), watts: KINDS[d.kind].watts ?? 0 }));
+}
+
+// These stay put and carry the most, so they are on a cable.
+const CABLED = new Set(['computer', 'nas', 'hub', 'access_point', 'router']);
+// Nothing listens to these: what they use is read at the meter.
+const ALONE = new Set(['tap', 'shower', 'hob']);
+const THREAD = new Set(['lamp', 'blind', 'lock']);
+const REACH = 6;
+/** How each thing is joined, and through what: { by, via }. A cable goes
+ *  to the router. Wi-Fi goes to the nearest point. The rest speak to the
+ *  hub, and pass it on for each other: what is on the mains carries for
+ *  what is on a battery near it, and for its own kind further out. */
+function join(devices) {
+  const one = (kind) => devices.find((d) => d.kind === kind && d.status === 'in_use'); const router = one('router'); const hub = one('hub'); const points = devices.filter((d) => ['router', 'access_point'].includes(d.kind));
+  const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) + (a.level === b.level ? 0 : 3); const walls = (a, b) => far(a, b) + (a.room === b.room ? 0 : 2);
+  const least = (list, sum) => list.reduce((best, x) => (best && sum(best) <= sum(x) ? best : x), null);
+  const by = (d) => (ALONE.has(d.kind) ? 'none' : CABLED.has(d.kind) ? 'cable' : d.wifi ? 'wifi' : THREAD.has(d.kind) ? 'thread' : 'zigbee');
+  const via = new Map(devices.map((d) => [d, { cable: router, wifi: least(points, (p) => far(p, d)) }[by(d)] ?? null]));
+  for (const net of ['zigbee', 'thread']) {
+    const mine = devices.filter((d) => by(d) === net); const carries = hub ? [hub] : []; const hops = (d) => (d === hub ? 0 : far(d, via.get(d)) + hops(via.get(d)));
+    for (const d of mine.filter((x) => !x.battery).sort((a, b) => far(a, hub ?? a) - far(b, hub ?? b))) { const near = carries.filter((c) => far(c, d) <= REACH); via.set(d, least(near.includes(hub) ? [hub] : near.length ? near : carries, (c) => far(c, d) + hops(c))); if (via.get(d) && d.status === 'in_use') carries.push(d); }
+    for (const d of mine.filter((x) => x.battery)) via.set(d, least(carries, (c) => walls(c, d)));
+  }
+  // The gas meter speaks through the electricity meter beside it, as every
+  // pair of them does.
+  const [gas, electric] = [one('gas_meter'), one('elec_meter')]; if (gas && electric) via.set(gas, electric);
+  return devices.map((d) => ({ ...d, wifi: by(d) === 'wifi', ...(by(d) === 'cable' && { cable: true }), joined: d === router || by(d) === 'none' ? { by: d === router ? 'cable' : 'none' } : { by: by(d), via: via.get(d)?.id ?? null } }));
 }
 
 const round = (v) => Math.round(v * 1000) / 1000;

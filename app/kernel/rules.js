@@ -21,22 +21,6 @@ const OPS = {
 /** Whether a device's own word meets a test. What it has not said meets
  *  none, "is not" and "below" included: nothing acts on a guess. */
 const meets = (state, c) => state?.heard !== null && known(state?.[c.key]) && OPS[c.op ?? 'is'](state[c.key], c.value);
-const OP_WORDS = { is: 'is', not: 'is not', above: 'goes above', below: 'drops below' };
-/** What a reading is called in a sentence: "humidity goes above 68%". */
-const KEY_WORDS = { temp: 'temperature', humidity: 'humidity', co2: 'carbon dioxide', pm25: 'dust', watts: 'power', battery: 'battery', lpm: 'flow', level: 'level' };
-const PLURAL = { washer: 'washing machines', dishwasher: 'dishwashers' };
-const plural = (kind) => PLURAL[kind] ?? `${KINDS[kind].label.toLowerCase().replace(/s$/, '')}s`;
-/** One of the devices a target means: what a trigger waits for. */
-export function sayAny(target, house) {
-  if (target.id) return house.device(target.id)?.name ?? 'a device that is no longer here';
-  const fitted = house.devices.filter((d) => d.status === 'in_use' && matches(d, target));
-  if (fitted.length === 1) return `the ${KINDS[fitted[0].kind].label.toLowerCase()}`;
-  const room = target.room ? house.rooms.find((r) => r.id === target.room)?.name.toLowerCase() : null;
-  return `any ${target.kind ? KINDS[target.kind].label.toLowerCase() : 'device'}${room ? ` in the ${room}` : ''}`;
-}
-const sayTest = (w, house) => `${sayAny(w.target, house)}${KEY_WORDS[w.key] ? `'s ${KEY_WORDS[w.key]}` : ''} ${OP_WORDS[w.op ?? 'is']} ${sayValue(w)}`;
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
 export function matches(device, target = {}) {
   return ['id', 'kind', 'room', 'level'].every((k) => target[k] === undefined || target[k] === device[k])
     && (target.layer === undefined || KINDS[device.kind].layer === target.layer)
@@ -105,7 +89,7 @@ export function createRules(house, onError = () => {}) {
     const key = `${rule.id}|${i}`;
     if (w.type === 'time' || w.type === 'sun') {
       // Both days the stride touches, so 23:58 is not lost to midnight.
-      for (const day of new Set([from, to])) { const at = momentOn(w, day, house.place); if (at > from && at <= to && onDays(w.days, local(at).dow)) { fire(rule, to, w.type === 'time' ? `it was ${w.at}` : w.event); break; } }
+      for (const day of new Set([from, to])) { const at = momentOn(w, day, house.place); if (at > from && at <= to && onDays(w.days, local(at).dow)) { fire(rule, to, `it was ${w.type === 'time' ? w.at : saySun(w)}`); break; } }
     } else if (w.type === 'distance') {
       const near = house.people().find((p) => (!w.person || p.id === w.person) && p.home === false && p.approaching && p.miles <= w.miles);
       edge(rule, key, !!near, to, () => `${near.name} was ${near.miles.toFixed(1)} miles away`);
@@ -121,7 +105,7 @@ export function createRules(house, onError = () => {}) {
         // A smoke or leak alarm whose first word is an alert is news.
         if (s.heard === null || !known(s[w.key])) { heldSince.delete(k); edge(rule, k, KINDS[d.kind].cls === 'safety' ? false : null, to); continue; }
         const now = meets(s, w); if (!now) heldSince.delete(k); else if (!heldSince.has(k)) heldSince.set(k, to);
-        edge(rule, k, now && to - heldSince.get(k) >= (w.forMinutes ?? 0) * MIN, to, () => `${d.name} ${OP_WORDS[w.op ?? 'is']} ${sayValue(w)}`, { room: d.room });
+        edge(rule, k, now && to - heldSince.get(k) >= (w.forMinutes ?? 0) * MIN, to, () => sayWas(w, house, d), { room: d.room });
       }
     }
   }
@@ -163,42 +147,104 @@ export function nextRun(rule, t, place) {
 }
 
 // --- Saying a rule in words ------------------------------------------
+//
+// As somebody would say it to the person beside them: "When a room is
+// more than 68% humid for 2 minutes, turn on the extractor there."
 
-const sayDays = (days) => {
-  if (!days?.length || days.length === 7) return '';
-  const s = [...days].sort().join('');
-  if (s === '12345') return ' on weekdays';
-  if (s === '06') return ' at weekends';
-  return ` on ${days.map((d) => DAY_NAMES[d]).join(', ')}`;
-};
-const sayValue = (w) => {
-  const v = w.value;
-  if (w.key === 'open') return v ? 'open' : 'closed';
-  if (w.key === 'locked') return v ? 'locked' : 'unlocked';
-  if (w.key === 'on') return v ? 'on' : 'off';
-  if (w.key === 'motion') return v ? 'moving' : 'still';
-  if (w.key === 'alert') return v ? 'alerting' : 'clear';
-  if (w.key === 'phase') return String(v);
-  const unit = { temp: '\u00b0', humidity: '%', co2: ' ppm', watts: ' W', battery: '%', lpm: ' L/min', pm25: ' \u00b5g/m\u00b3' }[w.key] ?? '';
-  return `${v}${unit}`;
-};
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** Things in a row, the last joined by "and". */
+const list = (words, join = 'and') => (words.length < 2 ? words[0] ?? '' : `${words.slice(0, -1).join(', ')} ${join} ${words.at(-1)}`);
+const which = (days) => { const s = [...new Set(days ?? [])].sort().join(''); return s === '' || s === '0123456' ? 'any' : s === '12345' ? 'weekdays' : s === '06' ? 'weekends' : 'some'; };
+const sayDays = (days) => ({ any: '', weekdays: ' on weekdays', weekends: ' at weekends' }[which(days)] ?? ` on ${list([...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => `${DAY_NAMES[d]}s`))}`);
+const saySun = (w) => (w.offset ? `${Math.abs(w.offset)} minutes ${w.offset < 0 ? 'before' : 'after'} ${w.event}` : w.event);
+const long = (minutes) => (minutes % 60 === 0 && minutes >= 60 ? `${minutes / 60} ${minutes === 60 ? 'hour' : 'hours'}` : `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`);
 
+/** A thing by its own name in the middle of a sentence: "the back door",
+ *  but "Sam's lamp" and "TV" as they are written. */
+const called = (name) => (/^\S+['\u2019]s?\s/.test(name) ? name : `the ${/^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name}`);
+const an = (word) => `${/^[aeiou]/.test(word) ? 'an' : 'a'} ${word}`;
+const PLURAL = { washer: 'washing machines', dishwasher: 'dishwashers', strip_light: 'worktop lights', boiler: 'boilers' };
+const ONE = { contact: 'door' };
+const one = (kind) => ONE[kind] ?? KINDS[kind].label.toLowerCase();
+const plural = (kind) => PLURAL[kind] ?? `${one(kind).replace(/s$/, '')}s`;
+const fittedFor = (target, house) => house.devices.filter((d) => d.status === 'in_use' && matches(d, target));
+const roomOf = (id, house) => { const r = house.rooms.find((x) => x.id === id); return r ? called(r.name) : null; };
+const GONE = 'a device that is no longer here';
+
+/** One of the devices a target means: what a trigger waits for. */
+export function sayAny(target, house) {
+  if (target.id) return house.device(target.id) ? called(house.device(target.id).name) : GONE;
+  const word = target.kind ? one(target.kind) : 'device'; const room = target.room ? roomOf(target.room, house) : null;
+  return `${fittedFor(target, house).length === 1 ? `the ${word}` : an(word)}${room ? ` in ${room}` : ''}`;
+}
+/** The room a reading is of. A person cares how damp the bathroom is, not
+ *  which sensor said so. */
+function sayPlace(target, house, device = null) {
+  const kind = device?.kind ?? target.kind ?? house.device(target.id)?.kind; if (!['motion', 'radiator', 'purifier', 'aircon'].includes(kind)) return null;
+  const room = device?.room ?? target.room ?? house.device(target.id)?.room; if (room) return roomOf(room, house);
+  const fitted = fittedFor(target, house); return fitted.length === 1 && fitted[0].room ? roomOf(fitted[0].room, house) : 'a room';
+}
+
+/** A yes or no, five ways: it happens, it has lasted, it is so, it
+ *  happened, it had lasted. */
+const TURNS = {
+  open: [['opens', 'has been open', 'is open', 'opened', 'had been open'], ['shuts', 'has been shut', 'is shut', 'shut', 'had been shut']],
+  locked: [['is locked', 'has been locked', 'is locked', 'was locked', 'had been locked'], ['is unlocked', 'has been unlocked', 'is unlocked', 'was unlocked', 'had been unlocked']],
+  on: [['comes on', 'has been on', 'is on', 'came on', 'had been on'], ['goes off', 'has been off', 'is off', 'went off', 'had been off']],
+  playing: [['starts playing', 'has been playing', 'is playing', 'started playing', 'had been playing'], ['goes quiet', 'has been quiet', 'is quiet', 'went quiet', 'had been quiet']],
+  heating: [['starts to heat', 'has been heating', 'is heating', 'started to heat', 'had been heating'], ['stops heating', 'has not been heating', 'is not heating', 'stopped heating', 'had not been heating']],
+  phase: [['starts', 'has been running', 'is running', 'started', 'had been running'], ['finishes', 'has been finished', 'is not running', 'finished', 'had been finished']],
+  online: [['answers again', 'has been answering', 'is answering', 'answered again', 'had been answering'], ['stops answering', 'has not answered', 'is not answering', 'stopped answering', 'had not answered']],
+  leak: [['finds water', 'has found water', 'has found water', 'found water', 'had found water'], ['is dry again', 'has been dry', 'is dry', 'was dry again', 'had been dry']],
+  smoke: [['goes off', 'has been going off', 'is going off', 'went off', 'had been going off'], ['is clear again', 'has been clear', 'is clear', 'was clear again', 'had been clear']],
+};
+const MOVES = [['someone moves', 'someone has been moving', 'someone is moving', 'someone moved', 'someone had been moving'], ['it goes still', 'nobody has moved', 'nobody is moving', 'it went still', 'nobody had moved']];
+const THAN = { above: 'more than', below: 'less than', is: 'exactly', not: 'anything but' };
+/** A reading against a mark: "is more than 68% humid". */
+const READS = {
+  temp: (op, v) => `is ${{ above: 'warmer than', below: 'colder than', is: 'at', not: 'not at' }[op]} ${v}\u00b0`,
+  humidity: (op, v) => `is ${THAN[op]} ${v}% humid`,
+  co2: (op, v) => `has ${THAN[op]} ${v.toLocaleString('en-GB')} ppm of carbon dioxide in the air`,
+  pm25: (op, v) => `has ${THAN[op]} ${v} \u00b5g/m\u00b3 of dust in the air`,
+  watts: (op, v) => `draws ${THAN[op]} ${v.toLocaleString('en-GB')} W`,
+  battery: (op, v) => `has ${THAN[op]} ${v}% of its battery left`,
+  lpm: (op, v) => `reads ${THAN[op]} ${v} L/min`,
+};
+const past = (s) => s.replace(/^is /, 'was ').replace(/^has /, 'had ').replace(/^draws /, 'drew ');
+
+/** What a test looks for. `now` is a condition, true or not this moment;
+ *  `device` is the one that met it, and then it is told as what happened. */
+function sayTest(w, house, { now = false, device = null } = {}) {
+  const op = w.op ?? 'is'; const held = w.forMinutes && !now ? ` for ${long(w.forMinutes)}` : ''; const place = sayPlace(w.target, house, device); const named = device ? called(device.name) : sayAny(w.target, house); const thing = w.key === 'locked' ? named.replace(/\bdoor lock\b/, 'door').replace(/ lock$/, '') : named; const kind = device?.kind ?? w.target.kind ?? house.device(w.target.id)?.kind;
+  if (READS[w.key] && Number.isFinite(w.value)) { const s = READS[w.key](op, w.value); return `${(['temp', 'humidity', 'co2', 'pm25'].includes(w.key) && place) || thing} ${device ? past(s) : s}${held}`; }
+  const key = w.key === 'alert' ? (kind === 'leak' ? 'leak' : 'smoke') : w.key; const yes = w.key === 'phase' ? w.value === 'running' : w.value; const words = (w.key === 'motion' ? MOVES : Object.hasOwn(TURNS, key) ? TURNS[key] : null);
+  if (w.key === 'armed' && op === 'is') return `the alarm ${device ? 'was' : 'is'} ${{ off: 'turned off', home: 'set for the night' }[w.value] ?? 'set for going out'}`;
+  if (!words || !['is', 'not'].includes(op) || typeof yes !== 'boolean') return `${thing}: ${w.key} ${device ? 'was' : 'is'} ${op === 'is' ? '' : `${THAN[op]} `}${w.value}${held}`;
+  const said = words[(op === 'is') === yes ? 0 : 1][device ? (held ? 4 : 3) : now ? 2 : held ? 1 : 0];
+  return w.key === 'motion' ? `${said} ${place ? `in ${place}` : `by ${thing}`}${held}` : `${thing} ${said}${held}`;
+}
+/** Why a rule ran, as something that happened: "the bathroom was more
+ *  than 68% humid for 2 minutes". */
+const sayWas = (w, house, device) => sayTest(w, house, { device });
+
+const ALL_LIGHTS = ['ceiling_light', 'lamp', 'strip_light', 'outdoor_light'];
 /** The devices a target means, in words. */
 export function sayTarget(target, house) {
-  if (target.id) return house.device(target.id)?.name ?? 'a device that is no longer here';
-  if (target.room === 'same') { const { room: _, ...rest } = target; return `that room's ${plural(rest.kind)}`; }
-  const room = target.room ? house.rooms.find((r) => r.id === target.room)?.name : null;
-  const fitted = house.devices.filter((d) => d.status === 'in_use' && matches(d, target));
-  if (target.kind && fitted.length === 1 && !room) return `the ${KINDS[target.kind].label.toLowerCase()}`;
-  const what = target.kind ? plural(target.kind) : target.layer ? { light: 'lights', heat: 'heating', sound: 'speakers' }[target.layer] ?? target.layer : 'everything';
-  return room ? `the ${room.toLowerCase()} ${what}` : `all ${what}`;
+  if (target.id) return house.device(target.id) ? called(house.device(target.id).name) : GONE;
+  const there = target.room === 'same'; const { room: _, ...rest } = target; const fitted = fittedFor(there ? rest : target, house); const counts = new Map(); for (const d of fitted) counts.set(d.room, (counts.get(d.room) ?? 0) + 1);
+  const single = there ? counts.size > 0 && Math.max(...counts.values()) === 1 : fitted.length === 1; const room = !there && target.room ? roomOf(target.room, house) : null;
+  const what = target.kind ? (single ? KINDS[target.kind].label.toLowerCase() : target.kind === 'contact' ? 'door sensors' : plural(target.kind))
+    : target.layer === 'light' ? (target.kinds && !target.kinds.includes('outdoor_light') ? 'lights indoors' : !target.kinds || ALL_LIGHTS.every((k) => target.kinds.includes(k)) ? 'lights' : list(target.kinds.map(plural)))
+      : target.kinds ? list(target.kinds.map(plural)) : target.layer ? { heat: 'heating', sound: 'speakers and screens' }[target.layer] ?? target.layer : null;
+  if (!what) return room ? `everything in ${room}` : there ? 'everything there' : 'everything';
+  return `the ${what}${there ? ' there' : room ? ` in ${room}` : ''}${target.level && !room ? { ground: ' downstairs', first: ' upstairs' }[target.level] ?? ` on the ${target.level} floor` : ''}`;
 }
 
 export function sayTrigger(w, house) {
   switch (w.type) {
     case 'time': return `At ${w.at}${sayDays(w.days)}`;
-    case 'sun': return `${w.offset ? `${Math.abs(w.offset)} minutes ${w.offset < 0 ? 'before' : 'after'} ` : 'At '}${w.event}${sayDays(w.days)}`;
-    case 'state': return `When ${sayTest(w, house)}${w.forMinutes ? ` for ${w.forMinutes} minutes` : ''}`;
+    case 'sun': return `${w.offset ? '' : 'At '}${saySun(w)}${sayDays(w.days)}`;
+    case 'state': return `When ${sayTest(w, house)}`;
     case 'distance': return `When ${house.people().find((p) => p.id === w.person)?.name ?? 'someone'} is ${w.miles === 1 ? 'a mile' : `${w.miles} miles`} away and heading home`;
     case 'home': return w.event === 'first_arrives' ? 'When the first person comes home' : 'When the last person leaves';
     case 'event': return `When ${w.name} rings`;
@@ -209,35 +255,41 @@ export function sayTrigger(w, house) {
 export function sayCondition(c, house) {
   switch (c.type) {
     case 'between': return `it is between ${c.from} and ${c.to}`;
-    case 'days': return `it is${sayDays(c.days)}`;
+    case 'days': return { any: 'it is any day', weekdays: 'it is a weekday', weekends: 'it is the weekend' }[which(c.days)] ?? `it is a ${list(c.days.map((d) => DAY_NAMES[d]), 'or')}`;
     case 'dark': return 'it is dark';
-    case 'home': return c.nobody ? 'nobody is home' : 'someone is home';
-    case 'state': return sayTest(c, house).replace('goes above', 'is above').replace('drops below', 'is below');
+    case 'home': return c.nobody ? 'nobody is in' : `${house.people().find((p) => p.id === c.person)?.name ?? 'someone'} is in`;
+    case 'state': return sayTest(c, house, { now: true });
     default: return 'a condition holds';
   }
 }
 
-export function sayAction(a, house) {
-  if (a.type === 'scene') return `set the ${house.scenes.find((s) => s.id === a.scene)?.name ?? a.scene} scene`;
-  if (a.type === 'tell') return `tell everyone "${a.text}"`;
-  const s = a.set ?? {}; const who = sayTarget(a.target, house);
-  if (s.on === true) return `turn on ${who}${s.level !== undefined ? ` to ${s.level}%` : ''}`;
-  if (s.on === false) return `turn off ${who}`;
+/** One step. `when` is what set the rule off, so that a thing which is
+ *  the cause and the target both is "it" the second time. */
+export function sayAction(step, house, when = []) {
+  if (step.type === 'scene') return `set the house to ${house.scenes.find((s) => s.id === step.scene)?.name ?? step.scene}`;
+  if (step.type === 'tell') return `tell everyone "${step.text}"`;
+  const s = step.set ?? {}; const t = step.target ?? {}; const kind = t.kind ?? house.device(t.id)?.kind; const light = t.layer === 'light' || KINDS[kind]?.layer === 'light';
+  const it = when.length === 1 && when[0].type === 'state' && when[0].target.kind === t.kind && t.kind && t.room === 'same'; const who = it ? 'it' : sayTarget(t, house); const bright = s.level === undefined ? '' : s.level === 100 && light ? ' at full brightness' : ` at ${s.level}%`;
+  if (s.on === true) return `turn on ${who}${bright}`.replace('turn on it', 'turn it on');
+  if (s.on === false) return it ? 'turn it off' : `turn off ${who}`;
+  if (s.level !== undefined) return `set ${who} to ${s.level}%`;
   if (s.target !== undefined) return `set ${who} to ${s.target}\u00b0`;
-  if (s.locked !== undefined) return `${s.locked ? 'lock' : 'unlock'} ${who}`;
-  if (s.position !== undefined) return `${s.position === 0 ? 'close' : s.position === 100 ? 'open' : `set to ${s.position}%`} ${who}`;
-  if (s.open !== undefined) return s.open ? `open ${who}` : `shut ${who}`;
+  if (s.locked !== undefined) return `${s.locked ? 'lock' : 'unlock'} ${who.replace(/\bdoor lock(s?)\b/, 'door$1').replace(/ lock$/, '')}`;
+  if (s.position !== undefined) { const [up, down] = kind === 'blind' ? ['raise', 'lower'] : ['open', 'close']; return s.position === 0 ? `${down} ${who}` : s.position === 100 ? `${up} ${who}` : `set ${who} to ${s.position}% open`; }
+  if (s.open !== undefined) return kind === 'stopcock' ? (s.open ? 'turn the water back on' : 'shut off the water') : `turn ${s.open ? 'on' : 'off'} ${who}`;
   if (s.phase !== undefined) return `${s.phase === 'running' ? 'start' : 'stop'} ${who}`;
   if (s.playing !== undefined) return `${s.playing ? 'play' : 'pause'} ${who}`;
-  if (s.armed !== undefined) return s.armed === 'off' ? 'disarm the alarm' : `arm the alarm (${s.armed})`;
+  if (s.armed !== undefined) return { off: 'turn the alarm off', home: 'set the alarm for the night' }[s.armed] ?? 'set the alarm for going out';
   return `change ${who}`;
 }
+/** Every step, in one breath. */
+export const sayThen = (then, house, when) => list((then ?? []).map((x) => sayAction(x, house, when)));
 
-/** A whole rule as one sentence. */
+/** A whole rule as one sentence, with one full stop when it ends in speech. */
 export function sayRule(rule, house) {
-  const when = rule.when.map((w) => sayTrigger(w, house)).join(', or ').replace(/, or (At|When)/g, (m, w) => `, or ${w.toLowerCase()}`);
-  const only = rule.if?.length ? `, if ${rule.if.map((c) => sayCondition(c, house)).join(' and ')}` : '';
-  return `${when}${only}: ${rule.then.map((a) => sayAction(a, house)).join(', then ')}.`;
+  const when = list(rule.when.map((w, i) => { const s = sayTrigger(w, house); return i ? s.replace(/^(At|When)/, (m) => m.toLowerCase()) : s; }), 'or');
+  const only = rule.if?.length ? `, if ${list(rule.if.map((c) => sayCondition(c, house)))}` : '';
+  return `${when}${only}, ${sayThen(rule.then, house, rule.when)}.`.replace(/([.!?])"\.$/, '$1"');
 }
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -254,7 +306,7 @@ export function checkRule(rule, house) {
   if (!rule.then?.length) problems.push('It does nothing: add an action.');
   for (const w of [...(rule.when ?? []), ...(rule.if ?? [])]) {
     if (!Object.hasOwn(SOUND, w.type ?? '') || !SOUND[w.type](w)) { problems.push(`"${w.type}" is not written in a way this can run.`); continue; }
-    if (w.type === 'state' && !house.devices.some((d) => matches(d, w.target))) problems.push(`${sayAny(w.target, house)}: nothing matches.`);
+    if (w.type === 'state' && !house.devices.some((d) => matches(d, w.target))) problems.push(`It waits for ${sayAny(w.target, house)}, and there is none.`);
   }
   for (const a of rule.then ?? []) {
     if (a.type === 'scene') { if (!house.scenes.some((s) => s.id === a.scene)) problems.push('It uses a scene that does not exist.'); continue; }
@@ -262,10 +314,10 @@ export function checkRule(rule, house) {
     if (!a.target || !Object.keys(a.target).length) { problems.push('It does not say which devices.'); continue; }
     const { room, ...rest } = a.target; const target = room === 'same' ? rest : a.target;
     const hit = house.devices.filter((d) => d.status === 'in_use' && matches(d, target));
-    if (!hit.length) { problems.push(`${sayTarget(target, house)}: nothing fitted matches.`); continue; }
+    if (!hit.length) { problems.push(`It would change ${sayTarget(target, house)}, and nothing fitted matches.`); continue; }
     const bad = hit.map((d) => ({ d, c: checkSettings(d.kind, a.set) })).find((x) => x.c.error);
     if (bad) { problems.push(bad.c.error); continue; }
-    if (hit.some((d) => !ruleMay(d.kind, a.set))) problems.push(`${sayTarget(target, house)}: a person has to do that.`);
+    if (hit.some((d) => !ruleMay(d.kind, a.set))) problems.push(`It would ${sayAction({ ...a, target }, house)}: a person has to do that.`);
   }
   return problems;
 }

@@ -6,12 +6,16 @@
 .handbook-lede { font-size: var(--size-xl); font-weight: 500; line-height: 1.3; max-width: 34ch; text-wrap: balance; margin-block: var(--s2) var(--s4); }
 .handbook-sure { margin-block-end: var(--s4); }
 
+.handbook-words > div { padding-block: var(--s3); border-block-end: 1px solid var(--rule); }
+.handbook-words dt { font-weight: 580; } .handbook-words dd { margin: 0; color: var(--ink-2); max-width: 60ch; }
+
 .handbook-turns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); margin-block-start: var(--s6); border-block-start: 1px solid var(--rule-strong); }
 .handbook-turn { display: grid; align-content: start; gap: 0.1rem; padding-block: var(--s3); min-height: 4.5rem; text-align: end; text-decoration: none; } .handbook-turn--back { text-align: start; }
 .handbook-turn small { font-size: var(--size-s); color: var(--ink-2); } .handbook-turn b { font-weight: 580; line-height: 1.25; }
 @media (hover: hover) { .handbook-turn:hover b, .handbook-side a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; } }
 .handbook-side { display: none; }
 @media (min-width: 900px) {
+  .handbook-words > div { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--s4); }
   .handbook-parts { columns: 2; column-gap: 3rem; } .handbook-parts > .sec { break-inside: avoid; margin-block: 0 var(--s6); }
 }
 @media (min-width: 1040px) {

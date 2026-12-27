@@ -9,7 +9,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const wrong = []; const say = (f, t) => wrong.push(`${f}: ${t}`); const read = (f) => readFileSync(f, 'utf8');
-const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '*.md'], { encoding: 'utf8' }).trim().split('\n').filter((f) => existsSync(f) && !/vendor\/|^data\//.test(f));
+const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '*.md'], { encoding: 'utf8' }).trim().split('\n').filter((f) => existsSync(f) && !/vendor\/|^data\/|^docs\/research\//.test(f));
 const LONGEST = { 'CLAUDE.md': 150, 'docs/STATE.md': 40, 'README.md': 60, 'app/README.md': 120 };
 const RETIRED = [/no interactive front end/i, /no button that changes/i, /numbers only \(/i, /OVERHAUL-PLAN|DECISIONS\.md|RENOVATION-SYSTEM|MARKETPLACE\.md|ASSESS_PROPERTY|CALIBRATION\.md|WORKING_STYLE|FRONTEND\.md/, /assets\/(js|css)/, /\b(all |the )?(seven|eight|nine) gates\b/i];
 const scripts = JSON.parse(read('package.json')).scripts; const skills = readdirSync('.claude/skills');

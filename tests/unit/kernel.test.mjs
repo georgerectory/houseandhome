@@ -118,8 +118,19 @@ test('a rule that would unlock or disarm is refused before it is saved', () => {
 test('a rule reads as a sentence and knows when it runs next', () => {
   const rule = { id: 'r', name: 'x', enabled: true, when: [{ type: 'time', at: '07:00', days: [1, 2, 3, 4, 5] }], if: [{ type: 'home' }], then: [{ target: { kind: 'lamp' }, set: { on: true, level: 40 } }] };
   const { house, at } = make([rule]);
-  assert.equal(sayRule(rule, house), 'At 07:00 on weekdays, if someone is home: turn on the lamp to 40%.');
+  assert.equal(sayRule(rule, house), 'At 07:00 on weekdays, if someone is in, turn on the lamp at 40%.');
   const next = nextRun(rule, at(), house.place); assert.equal(local(next).minutes, 420); assert.equal(dateKey(next), '2026-06-11');
+});
+
+test('a rule is said as somebody would say it, and why it ran as something that happened', () => {
+  const { house } = make(); const then = [{ target: { kind: 'lamp' }, set: { on: false } }]; const on = (...when) => sayRule({ when, then }, house); const state = (target, key, value, more) => ({ type: 'state', target, key, value, ...more });
+  assert.equal(on({ type: 'sun', event: 'sunset', offset: 15 }, { type: 'time', at: '23:00', days: [0, 6] }), '15 minutes after sunset or at 23:00 at weekends, turn off the lamp.');
+  assert.equal(on(state({ kind: 'lamp' }, 'on', true, { forMinutes: 60 })), 'When the lamp has been on for 1 hour, turn off the lamp.');
+  assert.equal(on(state({ kind: 'leak' }, 'alert', true)), 'When the leak sensor finds water, turn off the lamp.');
+  assert.equal(on(state({ kind: 'motion' }, 'humidity', 68, { op: 'above', forMinutes: 2 })), 'When a room is more than 68% humid for 2 minutes, turn off the lamp.');
+  assert.equal(on(state({ kind: 'washer' }, 'phase', 'idle')), 'When a washing machine finishes, turn off the lamp.');
+  assert.equal(sayRule({ when: [state({ kind: 'extractor' }, 'on', true, { forMinutes: 25 })], then: [{ target: { kind: 'extractor', room: 'same' }, set: { on: false } }] }, house), 'When an extractor has been on for 25 minutes, turn it off.');
+  assert.equal(sayRule({ when: [{ type: 'home', event: 'last_leaves' }], if: [{ type: 'days', days: [1, 5] }], then: [...then, { target: { kind: 'lock' }, set: { locked: true } }, { type: 'tell', text: 'Locked.' }] }, house), 'When the last person leaves, if it is a Monday or Friday, turn off the lamp, lock the door and tell everyone "Locked."');
 });
 
 test('days are local: a clock change does not lose or repeat one', () => {
@@ -216,7 +227,7 @@ test('a failed step stops the sequence and says so', () => {
   const rule = { id: 'l', name: 'Leak', critical: true, enabled: true, when: [{ type: 'state', target: { kind: 'leak' }, key: 'alert', value: true }], then: [{ target: { kind: 'stopcock' }, set: { open: false } }, { type: 'tell', text: 'The water is off.' }] };
   const { house, go } = make([rule], { bare: true }); house.use('simulated', { apply: () => { throw new Error('jammed'); } });
   house.report('leak', { alert: true }); go(MIN);
-  assert.ok(!house.events.some((e) => e.text === 'The water is off.')); assert.equal(house.events.at(-1).level, 'alarm'); assert.match(house.events.at(-1).text, /could not shut the stopcock/);
+  assert.ok(!house.events.some((e) => e.text === 'The water is off.')); assert.equal(house.events.at(-1).level, 'alarm'); assert.match(house.events.at(-1).text, /could not shut off the water/);
 });
 
 test('one broken rule is switched off and the rest carry on', () => {

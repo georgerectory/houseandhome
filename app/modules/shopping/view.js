@@ -1,16 +1,17 @@
 // Shopping: what to buy, by shop, and one press to send for it.
-import { html, useState } from '../../vendor/ui.js';
-import { Page, Section, Schedule, Row, Button, Icon, Sheet, Tick, styles } from '../../ui/kit.js';
+import { html, useEffect, useState } from '../../vendor/ui.js';
+import { Page, Section, Schedule, Row, Button, Icon, Sheet, Tick, Blank, styles } from '../../ui/kit.js';
 import { setQuery } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
-import { rows, today } from '../../data/store.js';
+import { rows, today, catchUp } from '../../data/store.js';
 import { mode } from '../../data/session.js';
-import { likely, onList, cost, asText, gentler, daysLeft } from '../../domain/shopping.js';
+import { likely, onList, oneEach, cost, asText, gentler, daysLeft } from '../../domain/shopping.js';
 import { daysBetween } from '../../kernel/time.js';
-import { byShop, readList, guess, split, waiting, gotToday, names, pack, asItems } from './sums.js';
+import { byShop, readList, guess, split, waiting, gotToday, names, next, pack, asItems } from './sums.js';
 import { buy, back, laterProduct, got, ungot, order, inOrder, arrived, didNotBuy, share, askLess } from './acts.js';
 import { Item, Off } from './row.js';
-import { Usuals, Product, Line } from './usuals.js';
+import { Usuals, Product, Line, Starter } from './usuals.js';
+import { mayEdit } from '../../home/edit.js';
 
 await styles(import.meta.url);
 const live = (t) => rows(t).filter((x) => x.status !== 'closed');
@@ -25,8 +26,9 @@ function Add() {
     ${will.length > 0 && html`<p class="t-s t-2" aria-live="polite">Adds ${will.map((x, i) => html`${i ? ', ' : ''}<b>${x.quantity > 1 ? `${x.quantity} x ` : ''}${x.label}</b>`)}</p>`}</form>`;
 }
 
-/** A total never hides what it left out. */
-const sum = (total, unpriced) => [total > 0 && say.pounds(total), unpriced > 0 && `${unpriced} not priced`].filter(Boolean).join(', ');
+/** A total never hides what it left out. With no price at all there is no
+ *  total, and nothing to say about one. */
+const sum = (total, unpriced) => (total > 0 ? [say.pounds(total), unpriced > 0 && `${unpriced} not priced`].filter(Boolean).join(', ') : '');
 
 /** A shop's own line: how much, and the one press that deals with it.
  *  `low` is a shop's worth of things not on the list yet. */
@@ -37,10 +39,10 @@ function Shop({ g, low }) {
     ${asking && html`<${Sheet} title=${`Order from ${g.shop}`} onClose=${() => ask(false)}><div class="stack"><p>For a real household this opens ${g.shop} in a new tab, basket filled, ready to pay there. This one is invented, so nothing is opened.</p><${Schedule} label="What would be in the basket">${g.items.map((it) => html`<${Row} key=${it.id ?? it.product_id} title=${it.label} sub=${pack(products.find((p) => p.id === it.product_id))} end=${html`<span class="row__fig">${it.quantity}</span>`} />`)}<//><div><${Button} kind="main" icon="check" onClick=${() => { ask(false); order(g.shop, g.items); }}>Mark as ordered<//></div></div><//>`}</div>`;
 }
 
-function Buying({ list }) {
-  const groups = byShop(list, rows('products')); const have = gotToday(rows('basket'), today());
-  return html`<${Section} title="Buying" class="shopping-buying" side=${list.length ? `${list.length === 1 ? '1 thing' : `${list.length} things`}, about ${sum(cost(list, rows('products')), groups.reduce((a, g) => a + g.unpriced, 0))}` : null}>
-    ${!list.length && html`<p class="empty">Nothing to buy.</p>`}
+function Buying({ list, soon }) {
+  const groups = byShop(list, rows('products')); const have = gotToday(rows('basket'), today()); const about = sum(cost(list, rows('products')), groups.reduce((a, g) => a + g.unpriced, 0));
+  return html`<${Section} title="Buying" class="shopping-buying" side=${list.length ? [list.length === 1 ? '1 thing' : `${list.length} things`, about && `about ${about}`].filter(Boolean).join(', ') : null}>
+    ${!list.length && html`<p class="empty">Nothing to buy.${soon ? ` ${soon.p.name} is next, ${say.inDays(soon.left)}.` : ''}</p>`}
     ${groups.map((g) => html`<div key=${g.shop} role="group" aria-label=${g.shop}><${Shop} g=${g} />${g.aisles.map(([a, items]) => html`<div class="shopping-aisle" key=${a}><h4 class=${g.aisles.length === 1 && a === 'Other' ? 'sr' : null}>${a}</h4><div role="list" aria-label=${a}>${items.map((it) => html`<${Item} key=${it.id} it=${it} />`)}</div></div>`)}</div>`)}
     ${have.length > 0 && html`<details class="shopping-got"><summary>Got today: ${have.length}</summary><${Schedule}>${have.map((it) => html`<${Row} key=${it.id} done lead=${html`<${Tick} on=${true} label=${`${it.label}, got`} onChange=${() => ungot(it)} />`} title=${it.label} />`)}<//></details>`}<//>`;
 }
@@ -58,8 +60,8 @@ function Low({ low }) {
 }
 
 function Later({ list }) {
-  const k = today();
-  return html`<${Section} title="Not now" class="shopping-later">${list.length ? html`<div role="list" aria-label="Not now">${list.map((it) => html`<${Off} key=${it.id} title=${it.label} sub=${it.until ? `Asks again ${say.inDays(daysBetween(k, it.until))}` : 'Kept until you want it'} add=${() => back(it)} onOpen=${() => back(it)} left=${{ text: 'Buy', go: () => back(it) }} />`)}</div>` : html`<p class="shopping-none">Slide a line across, or open it.</p>`}<//>`;
+  const k = today(); if (!list.length) return null;
+  return html`<${Section} title="Not now" class="shopping-later"><div role="list" aria-label="Not now">${list.map((it) => html`<${Off} key=${it.id} title=${it.label} sub=${it.until ? `Asks again ${say.inDays(daysBetween(k, it.until))}` : 'Kept until you want it'} add=${() => back(it)} onOpen=${() => back(it)} left=${{ text: 'Buy', go: () => back(it) }} />`)}</div><//>`;
 }
 
 function Coming() {
@@ -67,10 +69,18 @@ function Coming() {
   return html`<${Section} title="On its way"><${Schedule}>${list.map((o) => { const it = inOrder(o); const when = o.arrives_on ? (o.arrives_on < k ? `was due ${say.near(o.arrives_on).toLowerCase()}` : say.near(o.arrives_on)) : o.placed_on === k ? 'Ordered today' : `Ordered ${say.date(o.placed_on)}`; return html`<${Row} key=${o.id} icon="buying" title=${it.length ? names(it) : o.label ?? o.shop} sub=${html`${o.shop}, ${say.pounds(o.total)}. ${when}<span class="shopping-order"><${Button} small icon="check" onClick=${() => arrived(o)}>Received<//><${Button} small kind="quiet" onClick=${() => didNotBuy(o)}>Didn't buy<//></span>`} />`; })}<//><//>`;
 }
 
+/** Two people in two aisles: while this is open, what the other has got is
+ *  looked for every few seconds rather than once a minute. */
+const TOGETHER = 15000;
+function useCompany() { useEffect(() => { const t = setInterval(() => { if (mode.value === 'live' && document.visibilityState === 'visible') catchUp(); }, TOGETHER); return () => clearInterval(t); }, []); }
+
 export default function Shopping({ route }) {
-  const k = today(); const basket = rows('basket'); const list = basket.filter((b) => onList(b, k)); const low = likely({ products: live('products'), basket, today: k, within: 3 }); const usual = route.query.tab === 'usuals'; const open = rows('products').find((p) => p.id === route.query.item); const line = basket.find((b) => b.id === route.query.line && b.state === 'wanted');
-  const acts = html`<${Button} icon=${usual ? 'left' : 'clock'} onClick=${() => setQuery({ tab: usual ? null : 'usuals' })}>${usual ? 'The list' : 'Usuals'}<//>`;
-  return html`<${Page} title=${usual ? 'Usuals' : 'Shopping'} lede=${usual ? `${live('products').filter((p) => p.is_staple).length} things, soonest out first` : null} acts=${acts}>
-    ${usual ? html`<${Usuals} products=${live('products').filter((p) => p.is_staple).map((p) => ({ p, left: daysLeft(p, k) }))} />` : html`<${Add} /><div class="shopping"><${Buying} list=${list} /><div class="shopping-side"><${Low} low=${low} /><${Later} list=${waiting(basket, k)} /><${Coming} /></div></div>`}
+  useCompany(); const [picking, pick] = useState(false);
+  const k = today(); const basket = rows('basket'); const products = live('products'); const usuals = products.filter((p) => p.is_staple); const list = oneEach(basket.filter((b) => onList(b, k))); const low = likely({ products, basket, today: k, within: 3 }); const usual = route.query.tab === 'usuals'; const open = products.find((p) => p.id === route.query.item); const line = list.find((b) => b.id === route.query.line || b.also?.includes(route.query.line));
+  const fresh = !usuals.length && !list.length && !waiting(basket, k).length && !gotToday(basket, k).length; const start = mayEdit() && html`<${Button} kind="main" icon="check" onClick=${() => pick(true)}>Pick the usuals<//>`;
+  const acts = !fresh && html`<${Button} icon=${usual ? 'left' : 'clock'} onClick=${() => setQuery({ tab: usual ? null : 'usuals' })}>${usual ? 'The list' : 'Usuals'}<//>`;
+  return html`<${Page} title=${usual ? 'Usuals' : 'Shopping'} lede=${usual && usuals.length ? `${usuals.length} ${usuals.length === 1 ? 'thing' : 'things'}, soonest out first` : null} acts=${acts}>
+    ${usual ? html`<${Usuals} products=${usuals.map((p) => ({ p, left: daysLeft(p, k) }))} start=${start} onMore=${() => pick(true)} />` : html`<${Add} />${fresh ? html`<${Blank} icon="buying" title="Start with what you always buy" act=${start}>Tick the ordinary things once. After that they are offered again before they run out.<//>` : html`<div class="shopping"><${Buying} list=${list} soon=${next(usuals, basket, k)} /><div class="shopping-side"><${Low} low=${low} /><${Later} list=${waiting(basket, k)} /><${Coming} /></div></div>`}`}
+    ${picking && html`<${Starter} listToo=${!usuals.length} onClose=${() => pick(false)} />`}
     ${open && html`<${Product} key=${open.id} p=${open} onClose=${() => setQuery({ item: null })} />`}${line && html`<${Line} key=${line.id} it=${line} onClose=${() => setQuery({ line: null })} />`}<//>`;
 }

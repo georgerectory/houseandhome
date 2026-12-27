@@ -1,6 +1,6 @@
 // layers.js - what each layer of the drawing shows, worked out from the
 // running house. Returns plain lists; the drawing knows no devices.
-import { KINDS, tintOf, isActive, known, describe } from '../../kernel/capabilities.js';
+import { KINDS, tintOf, isActive, known, describe, NOT_KNOWN } from '../../kernel/capabilities.js';
 import { KIND_ICON } from '../../ui/icons.js';
 import { rects } from '../../kernel/places.js';
 import { roomNeed } from '../../domain/chores.js';
@@ -19,6 +19,22 @@ const LIGHTS = new Set(['ceiling_light', 'lamp', 'strip_light', 'outdoor_light']
 export const glowOf = (k) => (!known(k) ? '#ffcf7d' : k < 2500 ? '#ffb347' : k < 3300 ? '#ffcf7d' : k < 4500 ? '#ffeccb' : '#dbe9ff');
 const mix = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const [x, y] = [p(a), p(b)]; return `#${x.map((v, i) => Math.round(v + (y[i] - v) * Math.min(1, Math.max(0, k))).toString(16).padStart(2, '0')).join('')}`; };
 export const warmthColour = (t, C) => (t < 18 ? mix(C.water, C.lamp, (t - 14) / 4) : mix(C.lamp, C.heat, (t - 18) / 4));
+
+/** How a system is, in a word or a figure: the answer somebody opens the
+ *  list for, never how many things are in it. */
+export function howIs(layer, house, state) {
+  const all = house.devices.filter((d) => d.status === 'in_use' && KINDS[d.kind].layer === layer); if (!all.length) return 'Nothing fitted'; const of = (...kinds) => all.filter((d) => kinds.includes(d.kind));
+  const said = (key, list = all) => list.filter((d) => state(d.id)?.online !== false && known(state(d.id)?.[key])).map((d) => state(d.id)[key]); const fig = (v, say) => (v === undefined ? NOT_KNOWN : say(v));
+  if (said('alert').some(Boolean) || said('triggered').some(Boolean)) return layer === 'water' ? 'Leak' : 'Alarm';
+  if (layer === 'light') { const lamps = of(...LIGHTS); if (!lamps.length) return 'Nothing fitted'; const on = said('on', lamps); const n = on.filter(Boolean).length; return n ? `${n} on` : on.length === lamps.length ? 'All off' : NOT_KNOWN; }
+  if (layer === 'heat') { const t = said('temp', of('radiator')); return t.length ? `${(t.reduce((a, x) => a + x, 0) / t.length).toFixed(1)}\u00b0` : NOT_KNOWN; }
+  if (layer === 'power') return fig(said('watts', of('elec_meter'))[0], (w) => (w >= 1000 ? `${(w / 1000).toFixed(1)} kW` : `${Math.round(w)} W`));
+  if (layer === 'water') return said('open', of('stopcock'))[0] === false ? 'Shut off' : fig(said('lpm', of('water_meter'))[0], (x) => (x > 0.05 ? `${x.toFixed(1)} L/min` : 'None in use'));
+  if (layer === 'network') return fig(said('up', of('router'))[0], (up) => (up ? 'Online' : 'No internet'));
+  if (layer === 'sound') { const on = [...said('playing', of('speaker')), ...said('on', of('tv'))]; return on.some(Boolean) ? 'Playing' : on.length === all.length ? 'Quiet' : NOT_KNOWN; }
+  if (layer === 'security') { const doors = said('open', of('contact')); const locks = said('locked', of('lock')); if (doors.some(Boolean)) return 'Open'; if (locks.includes(false)) return 'Unlocked'; const n = of('contact', 'lock').length; return !n || doors.length + locks.length < n ? NOT_KNOWN : locks.length ? 'Locked' : 'Shut'; }
+  return null;
+}
 
 /** Every device as the drawing wants it: what it is, where, and how it
  *  looks now. `room` is the one being looked into, where nothing is left

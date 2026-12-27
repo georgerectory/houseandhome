@@ -13,8 +13,17 @@ import { fitDays, goodDays, notInDiary } from '../../domain/dates.js';
 import { daysBetween } from '../../kernel/time.js';
 import { upcoming } from '../../engine/diary.js';
 import { doable, stuck, holdingUp, isOpen, readyWord } from '../../home/plans/plan.js';
-import { NotWorkedOut, listed, plural } from '../../home/plans/which-house.js';
+import { listed, plural } from '../../home/plans/which-house.js';
+import { haveKeys } from '../../home/plans/stage.js';
 import { Job, Few, howLong, whose, where } from '../../home/plans/parts.js';
+import { NotSorted } from './first.js';
+
+/** What to start with on the day the house is theirs. How long there is
+ *  today, and the days that are clear, wait until then. */
+function OnceOurs({ d }) {
+  const list = doable(d.work_item_readiness, d.items, { minutes: 2400 });
+  return html`<${Section} title="First, once it is yours" note="These wait for nothing but the keys.">${list.length ? html`<${Few} label="First, once it is yours" list=${list} show=${5} row=${(i) => html`<${Job} key=${i.id} i=${i} />`} />` : html`<p class="empty">Nothing can start on the first day: each job waits for another, or for something to be bought.</p>`}<//>`;
+}
 
 const TIMES = [{ id: '30', label: '30 min' }, { id: '120', label: '2 hours' }, { id: '480', label: 'A day' }];
 
@@ -22,7 +31,7 @@ function Today({ d, q }) {
   const minutes = TIMES.some((t) => t.id === q.time) ? q.time : '120'; const list = doable(d.work_item_readiness, d.items, { minutes: +minutes, setting: q.dry ? 'indoor' : null }); const [first, ...rest] = list;
   return html`<${Section} title="Today" side=${html`<${Segmented} label="How long there is" options=${TIMES} value=${minutes} onChange=${(v) => setQuery({ time: v === '120' ? null : v })} />`}>
     ${first ? html`<a class="projects-first" href=${link('projects', first.id)}><b>${first.title}</b><span>${where(first, howLong(first) ?? 'Nobody has timed it', whose(first))}</span></a>${rest.length > 0 && html`<${Few} label="Also possible" list=${rest} show=${5} row=${(i) => html`<${Job} key=${i.id} i=${i} />`} />`}` : html`<p class="empty">Nothing is ready that fits${q.dry ? ' indoors' : ''}.</p>`}
-    <div class="projects-more"><${Button} small pressed=${q.dry ? 'true' : 'false'} onClick=${() => setQuery({ dry: q.dry ? null : '1' })}>Indoors only<//></div><//>`;
+    <div class="projects-more projects-dry"><${Button} small pressed=${q.dry ? 'true' : 'false'} onClick=${() => setQuery({ dry: q.dry ? null : '1' })}>Indoors only<//></div><//>`;
 }
 
 function Stuck({ d }) {
@@ -51,6 +60,6 @@ function Dates({ d }) {
 }
 
 export function Now({ d, q }) {
-  if (!listed(d)) return html`<${NotWorkedOut} data=${d} what="What can start, what is stuck and what is dated are worked out" />`;
-  return html`<div class="cols cols--main"><div><${Today} d=${d} q=${q} /><${Stuck} d=${d} /></div><div><${ClearDays} d=${d} /><${Dates} d=${d} /></div></div>`;
+  if (!listed(d)) return html`<${NotSorted} d=${d} />`; const keys = haveKeys(d);
+  return html`<div class="cols cols--main"><div>${keys ? html`<${Today} d=${d} q=${q} />` : html`<${OnceOurs} d=${d} />`}<${Stuck} d=${d} /></div><div>${keys && html`<${ClearDays} d=${d} />`}<${Dates} d=${d} /></div></div>`;
 }

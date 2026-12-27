@@ -1,0 +1,7 @@
+/* pick - a ready-made list, and one press at the foot of it. */
+.pick h3 { padding-block-end: var(--s2); }
+.pick__row { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--target); padding-block: var(--s2); text-align: start; border-block-end: 1px solid var(--rule); }
+.pick__box { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border: 1.5px solid var(--ink-2); border-radius: var(--radius); }
+.pick__box .icon { width: 1.05rem; height: 1.05rem; opacity: 0; }
+[aria-checked='true'] > .pick__box { background: var(--ink); border-color: var(--ink); color: var(--ground); } [aria-checked='true'] > .pick__box .icon { opacity: 1; }
+.pick__end { position: sticky; inset-block-end: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); padding-block: var(--s3) max(var(--s3), env(safe-area-inset-bottom)); background: var(--sheet); border-block-start: 1px solid var(--rule-strong); }

@@ -50,7 +50,6 @@
 .recipes-night[aria-pressed='true'] small { color: inherit; }
 .recipes-day { display: block; width: 3.6rem; font-size: 0.9375rem; color: var(--ink-2); }
 .recipes-day b { color: var(--ink); font-weight: 560; }
-.recipes-thumb { width: 3rem; flex: none; }
 .recipes-needs { display: grid; gap: var(--s3); justify-items: start; padding-block-start: var(--s4); color: var(--ink-2); }
 
 .recipes-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--s5) var(--s4); padding-block-start: var(--s4); }
@@ -65,6 +64,12 @@
 .recipes-when { display: grid; gap: var(--s1); padding-block: var(--s3); font-size: 0.9375rem; }
 .recipes-serves { display: flex; align-items: center; }
 .recipes-serves b { min-width: 3.4rem; text-align: center; font-weight: 560; color: var(--ink); }
+/* A box and its button, side by side while there is room. */
+.recipes-ask { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s2); max-width: 34rem; }
+.recipes-ask > .field { flex: 1 1 14rem; min-width: 0; } .recipes-ask > p { flex-basis: 100%; }
+[data-large] .recipes-steps li { grid-template-columns: 1.5rem minmax(0, 1fr); } [data-large] .recipes-steps small { grid-column: 2; }
+[data-large] .recipes-night { font-size: 0.75rem; overflow: hidden; } [data-large] .recipes-night small { font-size: 0.6rem; }
+[data-large] .recipes-dim[data-parts] { flex-wrap: wrap; } [data-large] .recipes-leaf { flex-basis: 92%; }
 .recipes-basics, .recipes-note { color: var(--ink-2); padding-block-start: var(--s3); }
 .recipes-buy { padding-block-start: var(--s4); }
 .recipes-steps { counter-reset: s; display: grid; }

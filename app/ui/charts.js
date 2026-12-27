@@ -5,16 +5,16 @@
 import { html, useState, useRef, useEffect } from '../vendor/ui.js';
 import { addDays, clock, dateKey, fromKey, local } from '../kernel/time.js';
 
-const nice = (max) => { if (max <= 0) return 1; const p = 10 ** Math.floor(Math.log10(max)); return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * p).find((v) => v >= max * 1.0001) ?? 10 * p; };
+export const nice = (max) => { if (max <= 0) return 1; const p = 10 ** Math.floor(Math.log10(max)); return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((m) => m * p).find((v) => v >= max * 1.0001) ?? 10 * p; };
 const num = (v, d = 0) => (v === null || v === undefined || !Number.isFinite(v) ? '-' : v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d }));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** An axis says exactly where its line is: 7.5, never 8. */
-const tick = (v) => num(v, [0, 1].find((d) => Math.abs(v - +v.toFixed(d)) < 1e-9) ?? 2);
+export const tick = (v) => num(v, [0, 1].find((d) => Math.abs(v - +v.toFixed(d)) < 1e-9) ?? 2);
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const dayName = (key) => DAYS[local(fromKey(key)).dow];
 
 /** Measure the box so text is drawn at its true size at every width. */
-function useWidth(ref) {
+export function useWidth(ref) {
   const [w, set] = useState(0);
   useEffect(() => { const o = new ResizeObserver(([e]) => set(Math.round(e.contentRect.width))); o.observe(ref.current); return () => o.disconnect(); }, []);
   return w;
@@ -28,7 +28,7 @@ function useWidth(ref) {
 export const TimeChart = (props) => (props.series.some((s) => s.points.some((p) => Number.isFinite(p[1]))) ? html`<${TimeLines} ...${props} />` : html`<p class="t-2">No record yet.</p>`);
 /** Room for the longest figure on the side, which is the one that says
  *  what is being measured. */
-const room = (text) => Math.max(38, 12 + Math.ceil(text.length * 7));
+export const room = (text) => Math.max(38, 12 + Math.ceil(text.length * 7));
 function TimeLines({ series, unit = '', height = 190, floor = 0, digits = 0, label, area = true, line, from, to }) {
   const box = useRef(null); const w = useWidth(box); const [at, setAt] = useState(null);
   const pts = series.flatMap((s) => s.points);

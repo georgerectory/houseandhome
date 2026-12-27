@@ -1,34 +1,48 @@
 // usuals.js - what is always in the house, and how long until each is not.
 import { html, useState } from '../../vendor/ui.js';
-import { Section, Schedule, Row, Button, Icon, Sheet, Meter, Figures, Figure } from '../../ui/kit.js';
+import { Section, Schedule, Row, Button, Icon, Sheet, Switch, Meter, Figures, Figure, Blank } from '../../ui/kit.js';
 import { AsTable } from '../../ui/charts.js';
 import { setQuery } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
 import { rows, today } from '../../data/store.js';
-import { daysLeft, onList } from '../../domain/shopping.js';
+import { AISLES, daysLeft, onList } from '../../domain/shopping.js';
 import { sayEvery } from '../../domain/chores.js';
 import { daysBetween } from '../../kernel/time.js';
 import { WHEN, inTime, each, pence, pack } from './sums.js';
-import { buy, drop, got, later, ranOut, justBought, laterProduct } from './acts.js';
+import { buy, drop, got, later, often, ranOut, justBought, laterProduct, stock } from './acts.js';
 import { link } from '../../shell/router.js';
-import { dinnerFor } from '../../domain/joined.js';
+import { boughtFor, dinnerFor } from '../../domain/joined.js';
+import { notYet } from '../../domain/larder.js';
 import { EditSheet, mayEdit } from '../../home/edit.js';
+import { PickSheet } from '../../home/pick.js';
 import { Bigger } from './row.js';
 
 const left = (n) => (n === null ? 'Not known' : n === 1 ? '1 day' : `${n} days`);
 /** A date worked out from a habit is never said as if somebody looked. */
-const habit = (p) => [p.last_bought_on && `Bought ${say.date(p.last_bought_on)}`, p.reorder_interval_days && `usually ${sayEvery(p.reorder_interval_days)}`].filter(Boolean).join(', ');
-export function Usuals({ products }) {
+const habit = (p) => { const s = [p.last_bought_on && `bought ${say.date(p.last_bought_on)}`, p.reorder_interval_days && `usually ${sayEvery(p.reorder_interval_days)}`].filter(Boolean).join(', '); return s ? s[0].toUpperCase() + s.slice(1) : 'Now and then'; };
+export function Usuals({ products, start, onMore }) {
+  const [adding, add] = useState(false); const form = adding && html`<${EditSheet} list="products" title="Add a usual" with=${{ is_staple: true }} onClose=${() => add(false)} />`;
+  if (!products.length) return html`<${Blank} icon="clock" title="What you buy again and again" act=${start && html`${start}<${Button} icon="plus" onClick=${() => add(true)}>Add one<//>`}>Each is offered on the list before it runs out.<//>${form}`;
   const on = new Map(rows('basket').filter((b) => (b.state === 'ordered' || onList(b, today())) && b.product_id).map((b) => [b.product_id, b.state])); const groups = WHEN.map((w) => ({ ...w, list: products.filter((x) => inTime(x.left) === w.id).sort((a, b) => (a.left ?? 1e6) - (b.left ?? 1e6)) })).filter((g) => g.list.length);
-  return html`<div class="shopping-usuals">${groups.map((g) => html`<${Section} key=${g.id} title=${g.label} side=${g.list.length}><${Schedule} label=${g.label}>${g.list.map(({ p, left: n }) => html`<${Row} key=${p.id} title=${p.name} onOpen=${() => setQuery({ item: p.id })}
-    sub=${n !== null && n <= 0 ? habit(p) : html`<span class="shopping-left"><${Meter} value=${n === null ? 0 : n / p.reorder_interval_days} label=${n === null ? 'Not known' : `${Math.max(0, n)} of ${p.reorder_interval_days} days left`} /><span>${left(n)}</span></span>`}
+  const all = (g) => { const want = g.list.filter((x) => !on.has(x.p.id)); return g.id === 'new' && want.length > 1 ? html`<${Button} small icon="plus" onClick=${() => buy(want.map((x) => ({ product: x.p, label: x.p.name })), 'usual')}>Add all ${want.length}<//>` : g.list.length; };
+  return html`${mayEdit() && html`<div class="flow shopping-more"><${Button} small icon="plus" onClick=${() => add(true)}>Add one<//>${notYet(rows('products')).length > 5 && html`<${Button} small kind="quiet" icon="check" onClick=${onMore}>Pick from a list<//>`}</div>`}${form}<div class="shopping-usuals">${groups.map((g) => html`<${Section} key=${g.id} title=${g.label} side=${all(g)}><${Schedule} label=${g.label}>${g.list.map(({ p, left: n }) => html`<${Row} key=${p.id} title=${p.name} onOpen=${() => setQuery({ item: p.id })}
+    sub=${n === null || n <= 0 ? habit(p) : html`<span class="shopping-left"><${Meter} value=${n / p.reorder_interval_days} label=${`${n} of ${p.reorder_interval_days} days left`} /><span>${left(n)}</span></span>`}
     end=${on.has(p.id) ? html`<span class="shopping-on" title=${on.get(p.id) === 'ordered' ? 'On its way' : 'On the list'}><${Icon} name=${on.get(p.id) === 'ordered' ? 'buying' : 'check'} class="t-ok" /><span class="sr">${on.get(p.id) === 'ordered' ? 'On its way' : 'On the list'}</span></span>` : html`<${Button} kind="quiet" icon="plus" label=${`Add ${p.name}`} onClick=${() => buy([{ product: p, label: p.name }], 'usual')} />`} />`)}<//><//>`)}</div>`;
 }
 
-/** Something on the list that is not a usual: only what can be done with it. */
+/** The ordinary things, ticked, to keep in one go. */
+export function Starter({ listToo, onClose }) {
+  const [both, set] = useState(listToo); const all = notYet(rows('products')); const groups = AISLES.map((a) => ({ title: a, items: all.filter((t) => t.aisle === a).map((t) => ({ id: t.name, label: t.name, sub: `About ${sayEvery(t.days)}` })) })).filter((g) => g.items.length);
+  return html`<${PickSheet} tight title="The usuals" note="How often is a first guess for two people. Say when something runs out and it is put right." groups=${groups} start=${all.filter((t) => t.first).map((t) => t.name)} word=${(n) => `Add ${n}`} onKeep=${(ids) => stock(all.filter((t) => ids.has(t.name)), both)} onClose=${onClose}><span class="flow"><${Switch} label="On the list now as well" on=${both} onChange=${set} /><span aria-hidden="true">On the list now</span></span><//>`;
+}
+
+/** Something on the list that is not a usual: what can be done with it, who
+ *  it is for, and the way for it to become one. */
 export function Line({ it, onClose }) {
-  const act = (fn) => () => { fn(); onClose(); };
-  return html`<${Sheet} title=${it.label} onClose=${onClose}><div class="stack"><p class="t-2">${it.added_by && rows('people').find((x) => x.id === it.added_by)?.name ? `${rows('people').find((x) => x.id === it.added_by).name} asked for it.` : 'On the list.'}</p><div class="flow"><${Button} kind="main" icon="check" onClick=${act(() => got([it]))}>Got it<//><${Button} onClick=${act(() => later(it))}>Not now<//><${Button} kind="quiet" icon="bin" onClick=${act(() => drop(it))}>Take it off<//></div></div><//>`;
+  const [making, make] = useState(false); const act = (fn) => () => { fn(); onClose(); }; const by = rows('people').find((x) => x.id === it.added_by); const whose = boughtFor(it, rows('people'));
+  if (making) return html`<${EditSheet} list="products" title="Buy this often" with=${{ name: it.label, aisle: it.aisle && it.aisle !== 'Other' ? it.aisle : null, reorder_interval_days: 7 }} keep=${(said) => { often(it, said); onClose(); }} onClose=${() => make(false)} />`;
+  return html`<${Sheet} title=${it.label} onClose=${onClose}><div class="stack"><p class="t-2">${by ? `${by.name} asked for it.` : 'On the list.'}</p><div class="flow"><${Button} kind="main" icon="check" onClick=${act(() => got([it]))}>Got it<//><${Button} onClick=${act(() => later(it))}>Not now<//><${Button} kind="quiet" icon="bin" onClick=${act(() => drop(it))}>Take it off<//></div>
+    ${whose ? html`<${Schedule}><${Row} icon="occasions" title=${`${whose.name}'s birthday`} href=${link('occasions')} /><//>` : mayEdit() && html`<${Schedule}><${Row} icon="clock" title="We buy this often" sub="Offered again before it runs out" onOpen=${() => make(true)} /><//>`}</div><//>`;
 }
 
 export function Product({ p, onClose }) {

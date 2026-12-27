@@ -1,12 +1,128 @@
-/* network - the drawing earns its place here: weak spots are places. */
-.network__is { display: flex; align-items: center; gap: var(--s3); font-size: var(--size-xl); font-weight: 620; font-stretch: 112%; line-height: 1.1; }
-.network__is .icon { width: 1.9rem; height: 1.9rem; }
-.network__draw .draw { height: min(48svh, 24rem); margin-inline: calc(var(--gutter) * -1); }
-.network__draw .draw__turn { inset-inline-start: calc(var(--gutter) - var(--s3)); }
-/* Four posts, filled as far as the signal goes. */
-.network__bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 1rem; color: var(--network); }
-.network__bars i { width: 4px; height: calc(25% * var(--n)); background: var(--rule-strong); }
-.network__bars i[data-on='true'] { background: currentColor; }
-.network__sig { display: inline-flex; align-items: center; gap: var(--s2); }
-.network__pick { margin-block: var(--s2); overflow-x: auto; }
-@media (min-width: 1040px) { .network__draw .draw { height: 26rem; margin-inline: 0; } .network__draw .draw__turn { inset-inline-start: 0; } }
+/* network - the map is one nested list, set out down the page on a phone
+   and from left to right on a wide screen. The joining lines are drawn
+   behind it from where everything came to stand, so nothing here draws one. */
+
+.network-is { max-width: none; font-size: var(--size-xl); font-weight: 480; font-stretch: 104%; line-height: 1.2; color: var(--ink-2); text-wrap: pretty; }
+.network-is strong { font-weight: 620; font-stretch: 112%; color: var(--ink); }
+.network-is strong.t-warn { color: var(--warn); }
+.network-top .network-needs { margin-block-start: var(--s5); }
+.network-lead { display: grid; place-items: center; width: 1.35rem; }
+@media (min-width: 1040px) {
+  .network-top:has(> .network-needs) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(1.5rem, 3vw, 3rem); align-items: start; }
+  .network-top .network-needs { margin-block-start: 0; }
+}
+/* The answer first, then room before what it rests on. */
+.network-is + .cols { margin-block-start: var(--s5); }
+.network-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 0.9rem; color: var(--network); }
+.network-bars i { width: 3px; height: calc(25% * var(--n)); background: var(--rule-strong); }
+.network-bars i[data-on] { background: currentColor; }
+
+/* --- The map, on a phone ---------------------------------------------- */
+.network-map { position: relative; margin-block-start: var(--s5); --pic: 1.6rem; --post: 2.5rem; }
+.network-lines { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.network-lines .wire { stroke-width: 1.5; }
+.network-lines .wire--zigbee, .network-lines .wire--thread, .network-lines .wire--bluetooth { stroke-width: 2.2; }
+/* Too short for a dash to be seen as one. */
+.network-lines .network-turn.wire--wifi { stroke-dasharray: none; }
+.network-lines .network-lit { stroke: var(--network); stroke-width: 3; }
+/* A cross in a gap: broken, and not to be taken for the dashes of Wi-Fi. */
+.network-lines .network-cut { stroke: var(--warn); stroke-dasharray: none; }
+.network-lines .network-break { stroke: var(--warn); stroke-width: 1.8; }
+.network-lines .network-gap { stroke: var(--ground); stroke-width: 11; }
+.network-map[data-chosen] .network-lines__all { opacity: 0.45; }
+.network-tree { position: relative; }
+.network-pic { flex: none; width: var(--pic); height: var(--pic); fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.network-pic path { vector-effect: non-scaling-stroke; }
+.network-marks { display: flex; flex-wrap: wrap; gap: 4px; padding-block: 3px; }
+.network-marks .path-mark { width: 7px; height: 7px; }
+
+.network-post__at { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 4rem; text-decoration: none; }
+.network-post__at .network-pic { --pic: var(--post); }
+.network-post__words { min-width: 0; }
+.network-post__name { display: block; font-weight: 620; }
+.network-post__words small, .network-way__words > small, .network-thing__words small, .network-thing__rate { font-size: var(--size-s); color: var(--ink-2); }
+.network-post__words small, .network-way__words > small, .network-thing__words small { display: block; overflow-wrap: anywhere; }
+.network-map small.t-warn { color: var(--warn); }
+
+.network-way { padding-inline-start: calc(var(--post) + var(--s3)); }
+.network-way__head { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 3.5rem; padding-block: var(--s2); border-block-end: 1px solid var(--rule); }
+/* Open, the line that runs to its columns stands where the rule was. */
+.network-way[data-open] > .network-way__head { border-color: transparent; }
+.network-way__words { flex: 1; min-width: 0; }
+.network-way__name { font-weight: 560; overflow-wrap: anywhere; }
+.network-way__words > small:empty { display: none; }
+.network-way__n { font-weight: 560; }
+.network-way__more { width: 1.1rem; height: 1.1rem; color: var(--ink-3); }
+.network-way__in { padding: var(--s1) 0 var(--s4) calc(var(--pic) + var(--s3)); columns: 17rem; column-gap: var(--s6); }
+.network-room { break-inside: avoid; }
+.network-room__name { padding-block: var(--s3) var(--s1); font-size: var(--size-s); font-weight: 560; color: var(--ink-2); }
+.network-thing__at { display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: var(--target); padding-block: var(--s1); }
+/* The mark hangs out to the left, so that every name starts on one line. */
+.network-thing__at > .path-mark { margin-inline: calc(-1 * var(--s3) - 4px + var(--in, 0) * 1.1rem) 0; }
+.network-thing__words { flex: 1; min-width: 0; }
+.network-thing__name { overflow-wrap: anywhere; }
+.network-thing__end { display: flex; align-items: center; gap: var(--s2); white-space: nowrap; }
+.network-way__note { max-width: 34ch; padding-block: var(--s2); }
+[data-wide] .network-way__note { padding-inline-start: 2.25rem; }
+.network-key { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin-block-start: var(--s5); font-size: var(--size-s); color: var(--ink-2); }
+.network-key li { display: flex; align-items: center; gap: var(--s2); }
+.network-key .path-wire { position: static; width: 1.75rem; height: 0.75rem; }
+
+/* At twice the size of words the pictures give way to them. */
+[data-large] .network-map:not([data-wide]) { --pic: 1.1rem; --post: 1.4rem; }
+[data-large] .network-map:not([data-wide]) .network-way { padding-inline-start: calc(var(--post) + var(--s2)); }
+[data-large] .network-map:not([data-wide]) .network-way__head { flex-wrap: wrap; gap: var(--s1) var(--s2); }
+[data-large] .network-map:not([data-wide]) .network-way__words { flex-basis: calc(100% - var(--pic) - var(--s2)); }
+[data-large] .network-map:not([data-wide]) .network-way__n { margin-inline-start: calc(var(--pic) + var(--s2)); }
+[data-large] .network-thing__end { display: none; }
+
+/* --- The same list on its side ---------------------------------------- */
+.network-map[data-wide] { --pic: 1.75rem; --post: 4rem; --head: 2.75rem; --stand: 5.25rem; --trunk: 2.5rem; --name: 8.25rem; min-height: 23rem; margin-block-start: var(--s6); }
+[data-wide] .network-post { display: flex; align-items: flex-start; }
+[data-wide] .network-post__at { flex-direction: column; justify-content: flex-start; gap: var(--s1); width: var(--stand); min-height: 0; text-align: center; flex: none; }
+[data-wide] .network-posts, [data-wide] .network-post > .network-ways { flex: 1; min-width: 0; }
+[data-wide] .network-post__name { line-height: 1.25; }
+[data-wide] .network-posts > .network-post { padding-inline-start: 1.25rem; }
+/* No line can be drawn to these, but they stand on the same lanes. */
+[data-wide] .network-lost { padding-inline-start: calc(1.25rem + 2 * var(--stand)); margin-block-start: var(--s4); }
+[data-wide] .network-ways { padding-inline-start: var(--trunk); }
+[data-wide] .network-way { display: flex; align-items: flex-start; padding: 0; margin-block-start: var(--s4); }
+/* The first stands level with what it hangs from: half a post, less half a head. */
+[data-wide] .network-way:first-child { margin-block-start: calc((var(--post) - var(--head)) / 2); }
+[data-wide] .network-ways > .network-post { margin-block-start: var(--s4); }
+[data-wide] .network-way__head { width: calc(var(--stand) + var(--trunk) + var(--name)); flex: none; height: var(--head); min-height: 0; padding: 0; border: 0; line-height: 1.25; }
+/* What hangs from a hub gives up the room the hub takes, so that every
+   lane on the map stands on the same few lines. */
+[data-wide] .network-ways .network-ways .network-way__head { width: var(--name); }
+[data-wide] .network-way__in { flex: 1; min-width: 0; padding-block: calc(var(--head) / 2 + 0.7rem) 0; padding-inline: 0; columns: 4 11rem; column-gap: var(--s4); }
+[data-wide] .network-room { padding: 0 0 var(--s3) 2.25rem; }
+[data-wide] .network-room__name { padding-block: 0 2px; }
+[data-wide] .network-thing__at { min-height: 1.75rem; padding-block: 2px; }
+@media (pointer: coarse) { [data-wide] .network-thing__at { min-height: var(--target); } }
+[data-wide] .network-way__more { display: inline-block; margin-inline-start: var(--s1); vertical-align: -0.2em; }
+.network-sum > span:nth-child(2) { white-space: nowrap; }
+/* The key stands in the corner the drawing leaves empty. */
+[data-wide] .network-key { position: absolute; inset-block-start: 9.5rem; inset-inline-start: 0.75rem; display: grid; gap: var(--s1); margin: 0; }
+/* Shut, each room is one line of marks on the same lanes. */
+.network-way__in--shut { cursor: pointer; }
+.network-sum { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: 1.75rem; padding-inline-start: 2.25rem; break-inside: avoid; font-size: var(--size-s); color: var(--ink-2); }
+.network-sum .network-marks { justify-content: flex-end; }
+.network-at { position: absolute; inset-inline-start: 1.6rem; width: 1px; height: 1px; }
+
+/* One chosen: its own path stays in ink, and the rest goes back a little.
+   Every word can still be read, and every mark keeps its shape. */
+[data-chosen] [data-is='quiet'] > :is(.network-post__at, .network-way__head), [data-chosen] .network-thing[data-is='quiet'], [data-chosen] .network-sum[data-is='quiet'], [data-chosen] .network-room__name { color: var(--ink-3); }
+[data-chosen] [data-is='quiet'] > :is(.network-post__at, .network-way__head) small:not(.t-warn), [data-chosen] .network-thing[data-is='quiet'] small:not(.t-warn) { color: inherit; }
+[data-chosen] :is(.network-thing, .network-sum)[data-is='quiet'] .path-mark[data-is='ok'] { background: var(--ink-3); border-color: var(--ink-3); }
+[data-chosen] .network-thing[data-is='quiet'] .network-bars { color: var(--ink-3); }
+[data-chosen] .network-thing[data-is='lit'] .network-thing__name { font-weight: 620; }
+[data-wide] :is(.network-thing__at, .network-post__at, .network-way__head)[aria-pressed='true'] { background: linear-gradient(90deg, var(--press), var(--press)) 0 / 100% 100% no-repeat; }
+@media (hover: hover) { button.network-thing__at:hover .network-thing__name, .network-way__head:hover .network-way__name, .network-post__at:hover .network-post__name { text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 0.2em; } }
+
+.network-seek { width: 15rem; max-width: 100%; }
+.network-draw .draw { height: min(48svh, 24rem); margin-inline: calc(var(--gutter) * -1); }
+.network-draw .draw__turn { inset-inline-start: calc(var(--gutter) - var(--s3)); }
+@media (min-width: 1040px) { .network-draw .draw { height: 34rem; margin-inline: 0; } .network-draw .draw__turn { inset-inline-start: 0; } }
+
+.network-chosen { position: sticky; inset-block-end: calc(var(--bar) + var(--s3)); z-index: 4; display: flex; align-items: center; gap: var(--s3); margin-block-start: var(--s4); padding: var(--s2) var(--s2) var(--s2) var(--s4); background: var(--raised); border: 1px solid var(--rule-strong); border-radius: var(--radius); }
+@media (min-width: 900px) { .network-chosen { inset-block-end: var(--s4); } }

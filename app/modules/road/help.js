@@ -66,7 +66,7 @@ export function stops(x) {
   return out;
 }
 /** Every rule a house breaks or misses, by its code and in words. */
-export const misses = (x) => x.rules.filter((c) => c.pass === false).map((c) => ({ code: c.code, text: `${c.severity === 'block' ? 'Breaks' : 'Misses'} ${c.code}: ${ruleWords(c).replace(/^No /, 'no ')}` }));
+export const misses = (x) => x.rules.filter((c) => c.pass === false).map((c) => ({ code: c.code, text: `${c.severity === 'block' ? 'Breaks' : 'Misses'} a rule: ${ruleWords(c).replace(/^No /, 'no ')}` }));
 /** The next step written down for a house, its long label cut at the colon. */
 export function nextStep(row, today) {
   const s = row.next_step; if (!s) return null; const what = s.step.split(':')[0]; const on = String(s.due_on).slice(0, 10); if (row.auction_on && on === row.auction_on.slice(0, 10)) return what;

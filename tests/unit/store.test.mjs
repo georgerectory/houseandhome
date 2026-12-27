@@ -86,3 +86,21 @@ test('a refused change can be tried again, words and all', async () => {
 test('undo puts back a list, though a list read back is another list', async () => {
   const s = await phone(); const d = shared({ events: [{ id: 'e1', title: 'Lunch', people: ['a'] }] }); await s.openLive(d.api); const m = s.patch('events', 'e1', { people: ['a', 'b'] }); await wait(10); await m.undo(); await wait(10); assert.deepEqual(d.lists.events[0].people, ['a']);
 });
+
+/** The same database, which also takes a hundred at a time. */
+function byHundreds(opts) {
+  const d = shared({ spend: [] }, opts); const calls = [];
+  d.api.insertMany = async (t, list) => { calls.push(list.length); await wait(1); if (opts?.lost?.(calls.length)) throw new Error('No answer from the database.'); (d.lists[t] ??= []).push(...structuredClone(list)); };
+  d.api.updateMany = async (t, ids, c) => { await wait(1); for (const r of d.lists[t]) if (ids.includes(r.id)) Object.assign(r, c); };
+  return { ...d, calls };
+}
+const PAID = (n) => Array.from({ length: n }, (_, i) => ({ what: `Shop ${i}`, amount: i + 1, on_date: '2027-01-02', category: 'other' }));
+test('a year of payments goes a hundred to a call, and one Undo closes them all', async () => {
+  const s = await phone(); const said = listen(s); const d = byHundreds(); await s.openLive(d.api); const a = s.addMany('spend', PAID(250));
+  assert.equal(s.rows('spend').length, 250, 'shown at once'); await a.sent; assert.deepEqual(d.calls, [100, 100, 50]); assert.equal(d.lists.spend.length, 250); assert.equal(s.pendingWrites.value, 0); assert.equal(said.length, 0);
+  const open = s.rows('spend')[0].status; await a.undo(); assert.ok(open !== s.rows('spend')[0].status, 'closed, not removed'); assert.equal(d.lists.spend.filter((r) => r.status === open).length, 0); assert.equal(d.lists.spend.length, 250);
+});
+test('a hundred that did not arrive is sent one at a time, and only the bad one is lost', async () => {
+  const s = await phone(); const said = listen(s); const d = byHundreds({ lost: (n) => n === 1, fail: (op, t, b) => b.what === 'Shop 3' }); await s.openLive(d.api); const a = s.addMany('spend', PAID(120)); await a.sent; await wait(40);
+  assert.equal(d.lists.spend.length, 119); assert.equal(s.rows('spend').length, 119); assert.equal(said.length, 1, 'said once'); assert.equal(new Set(d.lists.spend.map((r) => r.id)).size, 119, 'nobody twice');
+});

@@ -30,8 +30,15 @@ const WANTS = [[/net_pay_now/, 'take-home pay and the planned monthly costs'], [
 export const missing = (plan) => (plan?.missing ?? []).map((m) => WANTS.find(([r]) => r.test(m))?.[1] ?? 'a figure nobody has written down');
 /** The spare in force when the plan starts, and the next change to it. */
 export function spareAt(plan) { const after = plan.spare.filter((s) => monthsBetween(plan.start, s.from) > 0); return { now: spareIn(plan.start, plan.spare), next: after[0] ?? null }; }
-/** Work with no room of its own is not one of the plan's groups. */
-export const leftOut = (rows, plan) => (plan.items.some((i) => i.id === 'room:whole-house') ? 0 : Number(rows.find((r) => r.dim === 'room' && r.key === 'whole-house')?.cost_base ?? 0));
+/** Work with no room of its own that no group of the plan holds. Some of
+ *  it is marked for day one or the essentials, so is in there already:
+ *  naming it again would count it twice. */
+const IN_PLAN = ['case:low', 'plan:essentials'];
+export function leftOut(rows, plan, items = []) {
+  if (plan.items.some((i) => i.id === 'room:whole-house')) return 0; const all = Number(rows.find((r) => r.dim === 'room' && r.key === 'whole-house')?.cost_base ?? 0);
+  const held = items.filter((i) => !i.room_id && !['done', 'dropped'].includes(i.status) && (i.tags ?? []).some((t) => IN_PLAN.includes(t)));
+  return Math.max(0, all - add(held, (i) => Number(i.cost_expected ?? 0)));
+}
 /** Each group as a stretch of time: from when the last one was paid for
  *  to when this one is. What never fits is kept, and says so. */
 export function spans(plan, run) {

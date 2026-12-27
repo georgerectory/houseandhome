@@ -11,7 +11,7 @@
 .shopping-low + .shopping-low { margin-block-start: var(--s4); }
 .shopping-on { display: grid; place-items: center; width: var(--target); height: var(--target); }
 .shopping-aisle > h4 { font-size: var(--size-s); font-weight: 480; color: var(--ink-2); padding-block: var(--s2) 0; }
-.shopping-none { color: var(--ink-2); padding-block: var(--s2); }
+.shopping-more { padding-block-end: var(--s4); }
 
 /* The line, and what is under it when it moves. */
 .shopping-slide { position: relative; touch-action: pan-y; overflow: clip; border-block-end: 1px solid var(--rule); }

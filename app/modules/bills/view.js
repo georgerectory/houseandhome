@@ -1,7 +1,7 @@
 // Bills: when money leaves, how much of it anybody has checked, and what
 // could cost less. Read only: a money figure is changed in conversation.
 import { html, useState } from '../../vendor/ui.js';
-import { Page, Section, Schedule, Row, Figures, Figure, Button, Empty, State, styles } from '../../ui/kit.js';
+import { Page, Section, Schedule, Row, Figures, Figure, Blank, Button, Empty, State, styles } from '../../ui/kit.js';
 import { say } from '../../shell/words.js';
 import { rows, today } from '../../data/store.js';
 import { bills as ours, shared } from '../../data/mine.js';
@@ -55,7 +55,7 @@ export default function Bills({ route }) {
   const [all, setAll] = useState(false); const bills = ours(); const t = today();
   if (shared()) return html`<${Page} title="Bills"><${Empty}>Money is not shown on a shared screen.<//><//>`;
   const one = route.rest[0] && bills.find((b) => b.id === route.rest[0]); if (one) return html`<${One} key=${one.id} b=${one} />`;
-  if (!bills.length) return html`<${Page} title="Bills"><${Empty}>No bills are recorded yet.<//><//>`;
+  if (!bills.length) return html`<${Page} title="Bills"><${Blank} icon="bills" title="Every bill in one place" ask="Set up our bills with me, one at a time: council tax, energy, water, broadband, insurance and phones.">What leaves each month and on which day, when a deal ends, and what could cost less.<//><//>`;
   const s = splitTotals(bills, t); const m = month(bills, t); const ideas = savings({ bills, today: t }); const sums = byMonth(bills, t); const bill = (x) => bills.find((b) => x.id.endsWith(b.id)); const n = (k) => `${k} ${k === 1 ? 'bill' : 'bills'}`; const later = bills.filter((b) => b.is_active !== false && b.deal_ends_on && b.deal_ends_on >= t && !ideas.some((i) => i.id === `end-${b.id}`)).sort((a, b) => (a.deal_ends_on < b.deal_ends_on ? -1 : 1));
   return html`<${Page} title="Bills"><${Figures} across=${2}>
       <${Figure} label=${html`<${Key} of=${true} /> Confirmed`} value=${say.pounds(s.sure.month)} unit="a month" note=${`${say.pounds(s.sure.year)} a year, ${n(s.sure.n)}`} />

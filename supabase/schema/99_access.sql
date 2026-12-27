@@ -63,7 +63,7 @@ declare t text; p record;
 begin
   foreach t in array array['home_people','home_prices','home_orders','home_basket','home_meals','home_chores','home_chore_logs',
     'home_occasions','home_gifts','home_present_budgets','home_cards','home_goals','home_goal_logs','home_logins','home_records','home_inbox',
-    'home_devices','home_rules','home_days','home_log'] loop
+    'home_devices','home_rules','home_days','home_log','home_spend','home_readings','home_tariffs','home_drawings','home_setup'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('alter table public.%I force row level security', t);
   end loop;
@@ -82,13 +82,15 @@ begin
   end loop;
 
   -- Lists only a person reads.
-  foreach t in array array['home_people','home_orders','home_cards','home_logins','home_records','home_inbox'] loop
+  foreach t in array array['home_people','home_orders','home_cards','home_logins','home_records','home_inbox',
+    'home_readings','home_tariffs','home_drawings','home_setup'] loop
     execute format('create policy %I on public.%I for select to authenticated using (public.is_household_member(household_id))', t || '_read', t);
   end loop;
 
   -- Changing them takes a person with a say.
   foreach t in array array['consumables','recipes','recipe_ingredients','scheduled_events','home_people','home_prices','home_orders','home_basket',
-    'home_meals','home_chores','home_occasions','home_cards','home_logins','home_records','home_inbox'] loop
+    'home_meals','home_chores','home_occasions','home_cards','home_logins','home_records','home_inbox',
+    'home_readings','home_setup'] loop
     execute format('create policy %I on public.%I for insert to authenticated with check (public.my_role(household_id) in (''owner'',''member''))', t || '_insert', t);
     execute format('create policy %I on public.%I for update to authenticated using (public.my_role(household_id) in (''owner'',''member'')) with check (public.my_role(household_id) in (''owner'',''member''))', t || '_update', t);
   end loop;
@@ -136,6 +138,18 @@ create policy home_present_budgets_update on public.home_present_budgets for upd
   using (public.my_role(household_id) in ('owner','member') and person_id <> public.my_person(household_id))
   with check (public.my_role(household_id) in ('owner','member') and person_id <> public.my_person(household_id));
 
+-- A PAYMENT that would give a present away is hidden the same way, and so
+-- it is left out of that person's totals. The page always says that
+-- presents kept from the reader are never counted, whether or not there
+-- are any.
+create policy home_spend_read on public.home_spend for select to authenticated
+  using (public.is_household_member(household_id) and (hidden_from is null or hidden_from <> public.my_person(household_id)));
+create policy home_spend_insert on public.home_spend for insert to authenticated
+  with check (public.my_role(household_id) in ('owner','member') and (hidden_from is null or hidden_from <> public.my_person(household_id)));
+create policy home_spend_update on public.home_spend for update to authenticated
+  using (public.my_role(household_id) in ('owner','member') and (hidden_from is null or hidden_from <> public.my_person(household_id)))
+  with check (public.my_role(household_id) in ('owner','member') and (hidden_from is null or hidden_from <> public.my_person(household_id)));
+
 -- GOALS. A private one is its owner's alone, and cannot be made anybody
 -- else's from a browser. Its log follows it: the subquery runs under
 -- the goal's own policy.
@@ -171,6 +185,7 @@ begin
     ('home_basket',        'product_id, label, aisle, quantity, price, state, until, source, added_by, order_id, at'),
     ('home_orders',        'shop, label, placed_on, arrives_on, total, status'),
     ('recipes',            'name, picture, serves, prep_minutes, cook_minutes, tags, steps, note, source, liked, status'),
+    ('recipe_ingredients', 'recipe_id, consumable_id, label, quantity, amount, unit, basic, sort, status'),
     ('home_meals',         'on_date, meal, recipe_id, label, cook, servings, status'),
     ('home_chores',        'title, rooms, every_days, minutes, "order", importance, kind, months, assigned_to, last_done_on, status'),
     ('home_chore_logs',    'chore_id, done_on, done_by, skipped, undone'),
@@ -184,14 +199,18 @@ begin
     ('home_logins',        'service, category, where_kept, two_step, reviewed_on, notes, status'),
     ('home_records',       'title, kind, device, starts_on, ends_on, url, notes, status'),
     ('home_inbox',         'text, at, "by", status'),
-    ('home_days',          'property_id, on_date, electricity_kwh, gas_kwh, water_l, cost, indoors_c, outdoors_c, online_share')) v(t, cols)
+    ('home_spend',         'on_date, amount, what, shop, category, paid_by, order_id, bill_id, source, ref, hidden_from, status'),
+    ('home_readings',      'meter, on_date, value, unit, estimated, new_meter, note, status'),
+    ('home_setup',         'key, state, on_date, by'),
+    ('home_days',          'property_id, on_date, electricity_kwh, gas_kwh, water_l, cost, indoors_c, outdoors_c, online_share, data_gb, humidity, degree_days, by_use')) v(t, cols)
   loop
     execute format('grant select on public.%I to authenticated', r.t);
     execute format('grant insert (id, household_id, %s) on public.%I to authenticated', r.cols, r.t);
     execute format('grant update (%s) on public.%I to authenticated', r.cols, r.t);
   end loop;
 end $$;
-grant select on public.home_devices, public.home_rules, public.home_log, public.home_bills, public.home_events to authenticated;
+grant select on public.home_devices, public.home_rules, public.home_log, public.home_bills, public.home_events,
+  public.home_tariffs, public.home_drawings, public.home_meter_readings, public.home_rates, public.home_use, public.home_setup_here, public.home_records_here, public.home_drawn, public.home_work_spend to authenticated;
 revoke all on public.home_log from anon;
 
 -- ---------------------------------------------------------------

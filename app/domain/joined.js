@@ -18,6 +18,9 @@ export const arrivals = (orders, today) => orders.filter((o) => o.status === 'pl
 export const dinners = (meals, recipes) => meals.filter(open).map((meal) => ({ meal, on: meal.on_date, recipe: recipes.find((r) => r.id === meal.recipe_id) ?? null })).filter((d) => d.recipe || d.meal.label);
 /** The next dinner that uses something from the shop, or null. */
 export const dinnerFor = (productId, meals, recipes, today) => (productId ? dinners(meals, recipes).filter((d) => d.on >= today && d.recipe?.ingredients?.some((i) => i.product_id === productId)).sort((a, b) => (a.on < b.on ? -1 : 1))[0] ?? null : null);
+/** Whose card or present a line of the list is, or null. The list is read
+ *  by everybody, so only what is hidden from nobody ever gets there. */
+export const boughtFor = (line, people) => (line.source === 'occasion' ? people.find((p) => p.status !== 'closed' && String(line.label ?? '').endsWith(` for ${p.name}`)) ?? null : null);
 
 /** The rules that wait for a device, and those that move it. */
 export function rulesOf(device, house) {
@@ -46,3 +49,9 @@ export const goalsFor = (event, goals) => goals.filter((g) => g.status === 'acti
 const LEADS = [[/\b(buy|find|move)\b.*\b(house|home)\b/i, 'Finding a house', 'road', '#/road'], [/\b(cook|recipe|meal|dinner)/i, 'Recipes', 'recipes', '#/recipes'], [/\b(christmas|birthday|present|card)s?\b/i, 'Birthdays and cards', 'occasions', '#/occasions'], [/\b(walk|pub|trip|holiday|weekend|visit)s?\b/i, 'Days that are clear', 'calendar', '#/calendar?view=clear'], [/\bpasswords?\b/i, 'Logins', 'key', '#/records'], [/\b(sav(e|ing)|spend|budget|bill)s?\b/i, 'Bills and what could be saved', 'bills', '#/bills'], [/\b(clean|tidy)/i, 'Jobs', 'chores', '#/chores']];
 /** The screen that helps with a goal, or null. */
 export const leadOf = (goal) => { const l = LEADS.find(([said]) => said.test(goal.title)); return l ? { title: l[1], icon: l[2], href: l[3] } : null; };
+
+/** How well a thing hears the Wi-Fi, in a word. Under -67 dBm video starts
+ *  to suffer; under -75 it drops out. */
+export const signalWord = (db) => (db >= -55 ? 'Strong' : db >= -67 ? 'Good' : db >= -75 ? 'Fair' : 'Weak');
+/** How soon it answers, in a word. Past 50 ms a call begins to lag. */
+export const replyWord = (ms) => (ms < 20 ? 'Quick' : ms < 50 ? 'Fine' : 'Slow');

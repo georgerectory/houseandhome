@@ -2,7 +2,9 @@
 import { addDays, daysBetween } from '../kernel/time.js';
 
 export const PER_YEAR = { weekly: 52, monthly: 12, quarterly: 4, biannual: 2, annual: 1, one_off: 0, variable: 12 };
-export const yearly = (b) => (b.amount ?? 0) * PER_YEAR[b.cadence ?? 'monthly'];
+/** Council tax is often paid in ten: `free_months` are the ones without. */
+const times = (b) => PER_YEAR[b.cadence ?? 'monthly'] - ((b.cadence ?? 'monthly') === 'monthly' ? (b.free_months ?? []).length : 0);
+export const yearly = (b) => (b.amount ?? 0) * times(b);
 export const totals = (bills) => { const y = bills.filter((b) => b.is_active !== false && b.amount !== null).reduce((a, b) => a + yearly(b), 0); return { year: y, month: y / 12, day: y / 365, unknown: bills.filter((b) => b.is_active !== false && (b.amount === null || b.amount === undefined)).length }; };
 
 /** Only these may be stated as fact. */
@@ -22,11 +24,11 @@ const step = (key, cadence, day) => { const [y, m, d] = key.split('-').map(Numbe
 export function dueNext(b, today) {
   const day = b.due_day ?? (b.next_due_on ? +b.next_due_on.slice(8) : null); let k = b.next_due_on ?? null;
   if (!k && b.due_day && MONTHS[b.cadence ?? 'monthly'] === 1) k = `${today.slice(0, 8)}${two(Math.min(b.due_day, lastOf(+today.slice(0, 4), +today.slice(5, 7))))}`;
-  for (let n = 0; k && k < today && n < 400; n++) k = step(k, b.cadence, day); return { on: k, day };
+  const free = (d) => (b.free_months ?? []).includes(+d.slice(5, 7)); for (let n = 0; k && (k < today || free(k)) && n < 400; n++) k = step(k, b.cadence, day); return { on: k, day };
 }
 /** Each payment due in the next `days`, in order. */
 export function coming(bills, today, days = 30) {
-  const out = []; for (const b of live(bills, today)) { let { on: k, day } = dueNext(b, today); for (let n = 0; k && daysBetween(today, k) <= days && !(b.ends_on && k > b.ends_on) && n < 400; n++) { out.push({ bill: b, on: k, days: daysBetween(today, k) }); k = step(k, b.cadence, day); } }
+  const out = []; for (const b of live(bills, today)) { let { on: k, day } = dueNext(b, today); for (let n = 0; k && daysBetween(today, k) <= days && !(b.ends_on && k > b.ends_on) && n < 400; n++) { if (!(b.free_months ?? []).includes(+k.slice(5, 7))) out.push({ bill: b, on: k, days: daysBetween(today, k) }); k = step(k, b.cadence, day); } }
   return out.sort((a, b) => (a.on < b.on ? -1 : 1));
 }
 

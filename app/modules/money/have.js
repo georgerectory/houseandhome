@@ -9,6 +9,7 @@ import { houseFunds } from '../../engine/selectors.js';
 import { isTrusted } from '../../engine/format.js';
 import { Fold, money, plural, howSure } from '../../home/plans/which-house.js';
 import { nice } from '../../home/plans/plan.js';
+import { NoMoney } from './first.js';
 
 const KIND = { savings: 'Savings', current_account: 'Current account', credit_card: 'Credit card', loan: 'Loan', overdraft: 'Overdraft', investment: 'Investment', pension: 'Pension', cash: 'Cash' };
 const BECOMES = { shopping_list: ['Things to buy', 'Once checked, a line on the buying list'], one_time_costs: ['One-off costs', 'Once checked, a job with a price'], one_off_costs: ['One-off costs', 'Once checked, a job with a price'], ongoing_bills: ['Bills', 'Once checked, a bill'], subscriptions: ['Subscriptions', 'Once checked, a bill with a review date'], expenses: ['Spending', 'Once checked, spending against a job'], gift_cards: ['Gift cards', 'Held against something to buy, or dropped'], savings: ['Savings', 'Tells the pot something, never sets it'], investments_history: ['Investments', 'To look back on only'], debts: ['Debts', 'Once checked, an account'] };
@@ -22,6 +23,7 @@ const Account = ({ a }) => html`<${Row} title=${a.name} sub=${[KIND[a.kind] ?? n
 export function Have({ d }) {
   const f = houseFunds(d); const good = f.accounts.filter((a) => isTrusted(a.confidence)).sort(inTurn); const loose = [...f.unconfirmed].sort(inTurn); const old = d.carried_finance.filter((c) => (c.review_status ?? 'pending') === 'pending');
   const groups = [...old.reduce((m, c) => { const k = c.source_group ?? 'other'; if (!m.has(k)) m.set(k, []); m.get(k).push(c); return m; }, new Map())].sort((a, b) => b[1].length - a[1].length); const bills = lines.bills?.();
+  if (!d.accounts.length && !old.length) return html`<${NoMoney} d=${d} />`;
   return html`${good.length ? html`<${Figures} across=${3}><${Figure} label="Ours" value=${money(Math.round(f.netPosition))} note="after what is owed" /><${Figure} label="For the work" value=${money(Math.round(f.earmarkedAssets))} note=${f.totalAssets ? `of ${money(Math.round(f.totalAssets))} saved` : null} /><${Figure} label="Owed" value=${money(Math.round(f.totalLiabilities))} note=${f.totalLiabilities ? 'taken off what is ours' : null} /><//>${f.undrawnFacilities > 0 && html`<p class="money-borrow"><b>${money(Math.round(f.undrawnFacilities))}</b> more could be borrowed. That is not money, and a lender will not count it towards a deposit.</p>`}` : html`<p class="empty">No balance is confirmed, so there is no total to give.</p>`}
     <div class="cols cols--2 money-body"><div>${good.length > 0 && html`<${Section} title="Counted" side="Confirmed"><${Schedule}>${good.map((a) => html`<${Account} key=${a.id} a=${a} />`)}<//><//>`}
       ${loose.length > 0 && html`<${Section} title="Not counted" side="Not confirmed"><${Schedule}>${loose.map((a) => html`<${Account} key=${a.id} a=${a} />`)}<//><//>`}

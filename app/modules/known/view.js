@@ -2,7 +2,7 @@
 // doing up a house, in one place to search and read. The words are the
 // database's; each thing says where it came from and what it is joined to.
 import { html, useEffect, useState } from '../../vendor/ui.js';
-import { Page, Section, Schedule, Row, Seek, Empty, Note, Button, styles } from '../../ui/kit.js';
+import { Page, Section, Schedule, Row, Seek, Blank, Empty, Note, Button, styles } from '../../ui/kit.js';
 import { Words, marked, readingStyles } from '../../ui/reading.js';
 import { link, setQuery } from '../../shell/router.js';
 import { say } from '../../shell/words.js';
@@ -36,7 +36,7 @@ function Found({ q }) {
 }
 function Shelves() {
   const a = useAsk(shelves, 'shelves'); if (!a.data) return html`<${Waiting} a=${a} />`; const n = a.data;
-  if (!Object.keys(n).length) return html`<${Empty}>Nothing has been found out yet. Send Claude a listing, a document or a thought and it is kept here.<//>`;
+  if (!Object.keys(n).length) return html`<${Blank} icon="search" title="Everything found out, in one place" act=${html`<${Button} kind="main" href="#/road">Find a house<//>`} ask="Here is a document about the house. Read it, and keep what matters.">Listings, surveys, prices, what you have said and what you decided, each with where it came from.<//>`;
   return html`<div class="known-shelves gap-t">${GROUPS.map(([title, types]) => [title, types.filter((t) => n[t])]).filter(([, t]) => t.length).map(([title, types]) => html`<${Section} key=${title} title=${title}><${Schedule}>${types.map((t) => html`<${Row} key=${t} icon=${iconOf(t)} title=${many(t)} end=${html`<span class="row__fig">${n[t].toLocaleString('en-GB')}</span>`} href=${link('known', t)} />`)}<//><//>`)}</div>`;
 }
 function Shelf({ type, q }) {

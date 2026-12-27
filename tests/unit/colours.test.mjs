@@ -29,7 +29,7 @@ test('words read on every surface', () => {
   for (const [name, t] of Object.entries(THEMES)) {
     for (const k of ['ink', 'ink-2', 'ink-3', 'ok', 'warn', 'alarm', 'light', 'heat', 'power', 'water', 'network', 'security', 'sound', 'clean', 'works']) for (const p of PAPERS) assert.ok(contrast(t[k], t[p]) >= 4.5, `${name}: ${k} on ${p} is ${contrast(t[k], t[p]).toFixed(2)} to 1`);
     assert.ok(contrast(t['lamp-ink'], t.lamp) >= 7, `${name}: words on a lit button`); assert.ok(contrast(t.ink, t['alarm-ground']) >= 7, `${name}: words on an alarm`);
-    for (const p of PAPERS) assert.ok(contrast(t.focus, t[p]) >= 3, `${name}: the focus ring on ${p}`);
+    for (const k of ['focus', 'edge']) for (const p of PAPERS) assert.ok(contrast(t[k], t[p]) >= 3, `${name}: ${k} on ${p} is ${contrast(t[k], t[p]).toFixed(2)} to 1`);
   }
 });
 

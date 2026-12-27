@@ -1,8 +1,8 @@
 # The plan: a home operating system we own
 
-25 December 2026. `docs/STATE.md` says what is in flight; this says what
-is being built, why, and how we will know each part works. It replaces
-two older plans, which stay in the history of this repository.
+27 December 2026, version 1.2. `docs/STATE.md` says what is in flight;
+this says what is built, what is left, why, and how we will know each part
+works.
 
 ## What it is for
 
@@ -10,15 +10,18 @@ One place that finds a house, plans and costs its renovation, and then
 runs the home for two people for years. It is ours: our code, our
 database, our own box in the cupboard when there is a house. Outside
 services are used only to reach a device or a meter that offers no other
-way in. Running cost: nothing beyond electricity.
+way in. Running cost: electricity, and under two pounds a month for the
+AI that answers when plain rules cannot.
 
-Two ways in, and the split is the point:
+Three ways in, and the split is the point:
 
 - **Conversation with Claude** does the thinking and the filing: plans,
   scope, figures, research, new automations, tidying the data.
 - **The app** is for living with it: see the house, switch things, tick
   a chore, flick through recipes, drag what we want into the basket,
   order. Nobody has to feed it.
+- **Ada** (stages 14 to 20) is the app without the pressing: said or
+  typed, the same acts, the same rules, the same undo.
 
 ## Decisions, and why
 
@@ -51,7 +54,8 @@ laptop:
 | **House** | The same drawing full size: layers, floors, any room, any device, a day replayed. Then warmth and air, lights and blinds, energy and water, appliances, network, security, sound, automations |
 | **Household** | Shopping, recipes, jobs, calendar, birthdays and cards, people, goals, records |
 | **Plans** | Projects, buying for the work, money, bills, finding a house, second-hand, materials, the drawings, the handbook, what we know |
-| **Find or add** | Finds anything, switches what it finds, and takes down whatever is typed |
+| **Data** | What was used and spent, against what is usual, and what changed |
+| **Find or add** | Finds anything, switches what it finds, and takes down whatever is typed. It becomes Ada |
 
 Every module answers one question in one line before it is opened, and
 is always in one of four states, shown the same way everywhere: **live**,
@@ -72,27 +76,176 @@ fitting it takes), **needs attention**.
 - Example people and data are invented. The public repository holds
   nothing about who we are.
 
-## Stages, and how we know each is done
+## What is built
+
+| Stage | Where it stands |
+|---|---|
+| 1. Kernel and simulator | Done. A simulated year adds up to its meters; no rule can unlock a door |
+| 2. Design system and shell | Done, and audited twice. A last pass is in stage 11 |
+| 3. The drawn house | Done. Turns, slides and zooms; a list beside it shows, hides and finds everything |
+| 4. Household | Done. 37 repairs found by the audit are partly made (`docs/AUDIT.md`) |
+| 5. House | Done, with a map of the network. All 49 repairs made |
+| 6. Plans | Done. 31 repairs found, partly made (`docs/AUDIT.md`) |
+| 7. Schema | Done and live. 128 tables, all guarded, digests match |
+| 8. Hub | Written and tested against pretend devices. Has never met a real one |
+| 9. Instructions | Done, and checked for naming only what exists |
+| 10. Data, moving in, a year of example life | Done in 1.2 |
+
+## What is left
+
+In this order. Each is a release of its own, small enough to finish.
 
 | Stage | Done when |
 |---|---|
-| 1. Kernel and simulator | A simulated week uses believable power, gas and water; every reading adds up to its meter; a rule cannot unlock a door |
-| 2. Design system and shell | Every screen works at phone, iPad and laptop size, light and dark, by keyboard, with nothing under 24px and no console error |
-| 3. The drawn house | Turns slowly, stops when touched, shows every device in place, long press switches it, and a list does the same without the drawing |
-| 4. Household modules | Each works with example data today, writes and undoes, and searches |
-| 5. House modules | Each reads the kernel only, and shows cost or comfort in plain words |
-| 6. Plans modules | All 70 things the old site did are still there or were retired on purpose, listed |
-| 7. Schema | Applies clean to a real Postgres; isolation, private and hidden rules proven; live digests match |
-| 8. Hub | Runs the same kernel; serves the app; adapters for Shelly, MQTT, Hue, Octopus, ping; survives a restart |
-| 9. Instructions | CLAUDE.md under 150 lines, the rest as rules and skills, and a check that fails when a document names something that does not exist |
-| 10. Release | Version, changelog, every gate green, reviewed by independent readers |
+| 11. Finish the audit | `docs/AUDIT.md` is empty; two readers who have not seen the app find nothing that stops them; every screen passes at twice the text, by keyboard and with VoiceOver |
+| 12. The edge cases | All 86 situations listed for the example couple can be opened, and no screen lies in any of them |
+| 13. Take away | Every screen has shown why it stays. Two that answer one question become one. The app is smaller after this stage than before it |
+| 14 to 20. Ada | Below |
+| 21. The research | Each area of the pack is taken in with the stage that needs it (`docs/research/README.md`) |
+| 22. A real house | Its drawing, the box, then one kind of device at a time: meters, leak and smoke sensors, heating, lights, doorbell, locks |
 
-## After this release
-
-1. Wake the database, apply the schema, load the private lists.
-2. The owner decides when it goes live (the site publishes from `main`).
-3. When there is a house: draw it, confirm the fit-out, buy the box.
-   Then one device type at a time, in this order: meters, leak and smoke
-   sensors, heating, lights, doorbell, locks.
+Bills need a payment day, one person a real name, and a few targets a
+real number. Those come from the owner, in conversation.
 
 What to buy, what to avoid, and what each costs is in `docs/DEVICES.md`.
+
+# Ada: talking to the house
+
+"Hey Ada, my back hurts, what can I do in fifteen minutes?" "Zoom in to
+the lounge and show me the temperature and the volume." "Every weekday at
+seven, warm the bathroom." Said or typed, on any screen.
+
+## The idea that keeps it small
+
+**One list of what can be done, read by everything.** Today a button, the
+Find box and a rule each reach the same acts by their own road. They
+become one catalogue, a new file `acts.js` in `app/domain`: about 35 acts, each with its
+arguments, how risky it is, how it is undone, what to say after, and the
+ways people ask for it. From that one file come:
+
+- the grammar that understands a sentence with no AI;
+- the short menu of tools an AI may choose from, when one is needed;
+- what the Find box offers, and "what can I say?" on each screen;
+- the tests.
+
+So Ada adds no second way of doing anything. A new act is one entry.
+Nothing is possible only by voice, and nothing only by pressing.
+
+## Who answers
+
+| | Does | Needs | Cost |
+|---|---|---|---|
+| 1. The grammar | Switches, scenes, timers, lists, jobs, diary, dinner, "show me", "how much", "undo", "the other one", simple rules | Nothing: it runs in the page and on the hub, with no internet | None |
+| 2. Find | Anything in the house's own records, by its words | Nothing | None |
+| 3. A small model | Puts an odd sentence into the same acts, up to three at once; asks one question back when it must | The internet | About a tenth of a penny a time |
+| 4. A larger model | A rule with several conditions, or "why" across many figures | The internet, and a press on "Think harder" | A penny or so, a few times a month |
+| 5. Kept for Claude | What none of them could do, with the sentence kept | Nothing | None |
+
+Each hands on only when it is not sure. Two near answers become two
+buttons, never a guess. Ada never says it did something that the house
+has not confirmed.
+
+**What the money says.** Forty requests a day, a quarter reaching the
+small model, two short calls each: about 40p a month at the December 2026
+price ($0.10 for a million tokens in, $0.50 out). All forty: under £2. So
+rules come first because they are instant, private and work with the
+internet down, not to save money, and no cleverness is spent on saving
+pennies. A limit of £5 a month is set at the provider and again in our
+own count; when it is reached, 1, 2 and 5 carry on.
+
+**What leaves the house.** The sentence, the screen's name, and the names
+of rooms and devices. Never a surname, an address, a balance, a lock, or
+who is in. The model picks the act; our own code looks up the figure and
+writes the answer, so it can neither see the money nor make it up. It is
+never shown a calendar entry, a recipe page or an email, so there is
+nothing in front of it to be tricked by. The key is on the hub, or in the
+database's own store of secrets until there is one, and never in a page.
+
+## What it may do
+
+| Kind | Examples | What happens |
+|---|---|---|
+| Look | Show, ask, read out, zoom | At once |
+| Do | A light, a list, a job ticked, a timer | At once, with Undo for ten seconds and "undo that" for ten minutes |
+| Do with care | More than eight things together, heat by over two degrees, a new rule, anything closed for good | Says back what it will do and waits for a press or "yes" |
+| A person's hand | Unlock, open a gate, disarm, spend | Opens the right screen with the button on it. Ada never presses it, whoever asks and however |
+| Never | Smoke, leak, carbon monoxide, boiler: switched | Reads them out only |
+
+The kernel refuses these, not the prompt: `house.command` is told that
+Ada asked, and treats it as it treats a rule. "Everything off" leaves the
+fridge, the network and the hub on. Private things are read out only to
+the person signed in, and on a shared screen not at all.
+
+## Four things it must be very good at
+
+**Jobs for the body and the time you have.** Each job gains seven marks,
+none to a lot: bending, lifting, reaching, kneeling, standing, pushing,
+grip. "Bad back" leaves out bending, lifting and pushing; "not the
+toilets" leaves out a job, a room or a kind; "15 minutes" is the round
+the app already plans, cut to fit. The answer is one round of two or three
+jobs with their minutes, and "Something else" beside it. What somebody
+says of their health is used for that answer and kept nowhere.
+
+**The drawing.** `house.show` writes what the address already holds
+(room, floor, layer) and one thing more: what to lay over it. The drawing
+goes there, the rest goes quiet, and the figures stand in the room with a
+line to what they measure. Each is a control: press the temperature and
+the heating opens, drag it and the room warms. "Volume" gives the room's
+cubic metres, and the speaker's level as well when one is playing. The
+same figures are a list for whoever cannot see the drawing.
+
+**Automations.** A sentence becomes a rule in the form the kernel already
+runs, is read back in plain words, and is tried on last week before it is
+kept: "It would have run five times. The bathroom would have cost 40p."
+Then one press. A rule that can never happen, fights another or touches a
+lock is refused with the reason.
+
+**Not understanding.** It says so in four words, shows the nearest two
+things, and keeps the sentence. At the start of a conversation Claude
+reads what was missed, adds the way of saying it to the catalogue with a
+test, and it is understood for good, for nothing. That loop is how the
+free part grows.
+
+## How it is heard
+
+| Where | How | What is known, December 2026 |
+|---|---|---|
+| Any screen | The Ada button: type, or press the microphone on the keyboard | Works everywhere today, nothing to install |
+| Phone, app open | Hold the button and talk | The browser's own recogniser worked in installed apps on iOS 26 and is reported broken on 27, so it is tried, tested and has a way round: the hub does it |
+| Phone, app shut | "Hey Siri, Ask Ada": a shortcut that takes the words to the hub and speaks the answer | A web page cannot listen in the background on an iPhone, and nothing we build will change that |
+| Wall panel, iPad on a stand | "Hey Ada", heard in the page itself, sent nowhere until it is said | Open engines run in a browser and train on a made-up phrase. The microphone needs the hub to be served securely |
+| A room with no screen | A small microphone with its own wake word and a switch that cuts it off | Last, and only if the rest is used |
+
+Words become text on the hub by two programs: one that knows only our
+sentences and names, quick on small hardware, then an open one for the
+rest. Sound is never kept and never leaves the house. Ada speaks only
+when spoken to, in nine words where nine will do, quieter at night; a
+light coming on is its own answer. "Hey Ada" runs its vowels together, so
+it is tested against "Okay Ada" with the kettle and the television on
+before anything is trained.
+
+## Stages
+
+| Stage | What | Done when |
+|---|---|---|
+| 14. The catalogue | `acts.js`; buttons, Find and rules read it; undo in one place. No AI, no voice | Nothing looks different, and there is less code than before |
+| 15. Understanding | The grammar, rooms and things by any name, "it", "the other one", two requests at once; the Find tab becomes Ada | 95 in 100 everyday sentences from a set of 1,000 it was not written from; under 1 wrong act in 500; answered in 50 ms; 40 KB at most |
+| 16. The drawing and the jobs | `house.show` with figures laid over it; the seven marks on every job | Every example at the top of this part works typed, with the internet off |
+| 17. Rules by saying them | Sentence to rule, read back, tried on last week | 30 real sentences make the right rule or ask the right question; none can touch a lock |
+| 18. The small model | On the hub, or a function in the database until there is one; the limit; the count; what was missed, kept | 200 odd sentences: 95 in 100 right, none dangerous; a month costs what this page says; with the line cut, nothing else is slower |
+| 19. Speaking | Hold to talk, the shortcut, the answer read out | A light is on within a second of the last word, at home; twenty phrases each in two voices, with the kettle on |
+| 20. "Hey Ada" | The wake word on a panel; then, if wanted, a microphone in a room | Fewer than one false start in two days, and nineteen in twenty heard across the room; a mark on the screen whenever it listens |
+
+14 to 17 need no hub, no key and no money, and are most of the use. If 18
+to 20 never happened, 14 to 17 would still have been worth it.
+
+## What it will not become
+
+- No platform, no framework, no memory of conversations beyond the last
+  few minutes. What is worth keeping goes in a list that can be seen.
+- No screens written by a model. It chooses among ours, so they stay
+  tested, quick and the same tomorrow.
+- No remarks nobody asked for, beyond what already needs one of us.
+- No personality. It is brief, plain and says when it does not know.
+- If after two months the voice is used less than once a day, stage 20 is
+  taken out again.

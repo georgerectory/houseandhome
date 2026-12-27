@@ -10,10 +10,9 @@ matches. `docs/PLAN.md` lists every piece still to do, in order.
 
 ## Next, in this order
 
-1. **Finish the audit**: jobs and shopping, plans, and the last of the
-   frame round every screen; then a review by fresh eyes.
-2. **Talking to it** (`docs/PLAN.md`, stage 12): the part that needs no
-   AI first.
+1. **Finish the audit** (`docs/AUDIT.md`), then a review by fresh eyes.
+2. **Ada**, talking to it (`docs/PLAN.md`, stages 14 to 20): the part that
+   needs no AI, no hub and no voice first.
 3. **The research** in `docs/research/BRIEF.md` is being done elsewhere.
    When a pack arrives: `docs/research/README.md` says how to take it in
    cheaply. Do not read it whole.

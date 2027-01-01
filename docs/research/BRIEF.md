@@ -140,9 +140,20 @@ would cost and what it would win. "Keep" is a good answer when it is true.
 ### Set up, once
 
 1. Look at the tools you have: web search, opening pages, files, a shell,
-   git, helpers (subagents). If you have a folder or a repository, keep
-   everything there and commit after each batch. If you have only a chat,
-   produce each area as downloadable files as you finish it.
+   git, helpers (subagents), and any that schedule a message to yourself.
+   - **Somewhere to keep it.** If a repository is attached and it is
+     empty or already holds this research, work there. If not, and you can
+     make one, the person who gave you this file asks you to create a new
+     **private** repository called `research-pack` and work in that. Never
+     use one that holds anything else, and never a public one. Commit and
+     push after every batch: the machine you are on can vanish.
+   - **Only a chat?** Then produce each area as downloadable files as you
+     finish it.
+   - **Keep yourself going.** If you can schedule messages to this same
+     session, the person asks you to set up one that repeats every hour
+     and says "continue". One only: look for it before making another. It
+     picks the work up after a pause or a usage limit. Remove it when
+     section 4's targets are met, or if the person says stop.
 2. Try to open five different kinds of page (a documentation site, GitHub,
    a Reddit thread, a news article, an academic paper). If opening pages is
    blocked, tell the person in one line which setting to change (network
@@ -216,7 +227,8 @@ If you run out of allowance, write `STATE.md` so that a stranger could go
 on, and stop. When the person says **"continue"**, read this file and
 `STATE.md` and go on from there without asking anything.
 
-Never ask the person a question about the project. If this file does not
+The person has other things to do. They paste this once and expect files.
+Never ask them a question about the project. If this file does not
 say, choose the reading that suits two people in one house, and write the
 assumption in `gaps.md`.
 
@@ -836,5 +848,5 @@ to change, best first, at most 12 to a screen.
 Do not reply with a plan and do not ask for permission. Set up (section 4),
 write the wave 1 questions, and begin searching. At the end of each
 session, say in four lines at most: findings so far of 5,000, pages opened
-of 2,000, which wave is ready to hand over, and what to type next
-("continue").
+of 2,000, which wave is ready and where its zip is, and whether you will
+carry on by yourself or need them to type "continue".

@@ -2,20 +2,23 @@
 
 What is in flight. Rewritten in place, 40 lines at most.
 
-## Version 1.2, 27 December 2026
+## Version 1.2, and a pause
 
-The Data page, the network map, moving in, a year of example life and
-the tables behind them. The live database has them and its fingerprint
-matches. `docs/PLAN.md` lists every piece still to do, in order.
+1 January 2027. 1.2 is on `main` with the plans below. The live database
+matches it. **The owner has asked for a pause: nothing is being built.**
 
 ## Next, in this order
 
-1. **Finish the audit** (`docs/AUDIT.md`), then a review by fresh eyes.
-2. **Ada**, talking to it (`docs/PLAN.md`, stages 14 to 20): the part that
-   needs no AI, no hub and no voice first.
-3. **The research** in `docs/research/BRIEF.md` is being done elsewhere.
-   When a pack arrives: `docs/research/README.md` says how to take it in
-   cheaply. Do not read it whole.
+1. **Take in the research** (`docs/PLAN.md`, stage 11;
+   `docs/research/README.md` says how). The owner has the files and will
+   send them. Count and sort them; do not read them whole. Deliveries so
+   far: none.
+2. **The area map** (`docs/MAP.md`, stage 12, M1 to M8). Begin with M1, the
+   sums. Tested before planning; what the tests said is at its top. The
+   owner's words are signal S-127, which names two saved limits that
+   disagree and must be settled first.
+3. **Finish the audit** (`docs/AUDIT.md`), the edge cases, then take away.
+4. **Ada**, talking to it (stages 16 to 22).
 
 ## House-finding
 

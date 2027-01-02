@@ -1,6 +1,6 @@
 # The area map: is a house here worth saving?
 
-1 January 2027. A plan: nothing here is built. It is stage 12 of
+2 January 2027. A plan: nothing here is built. It is stage 12 of
 `docs/PLAN.md`, in eight steps, and adds to Finding a house rather than
 starting something beside it.
 
@@ -24,7 +24,7 @@ ten minutes away is an irritation. An hour away it is a reason to stop.
 
 ## What was tested before planning
 
-Done on 1 January 2027. What failed is as useful as what worked.
+Done on 1 and 2 January 2027. What failed is as useful as what worked.
 
 | Question | How | Answer |
 |---|---|---|
@@ -35,6 +35,11 @@ Done on 1 January 2027. What failed is as useful as what worked.
 | Can it change as a finger moves? | 480,000 squares, 20 layers each, all worked out and painted again | 19 thousandths of a second. The map stayed at 60 pictures a second while moving, on a machine with no graphics card. A real phone is still to be tried |
 | Hexagons or squares? | 52,000 hexagons drawn as shapes | A second and a half to appear. A painted grid is quicker and finer, so: a grid |
 | Can a computer tell a valley? | Ground heights, 22 places to tune on, then 18 it had never seen | The textbook method got 14 of 22. Comparing a place with the ground 1 km and 3 km round it got 15 of 18 unseen: every valley, all flat land, half the hilltops. So it says the figures ("hills rise 250 m above it") and uses the one word only when it is sure |
+| Can we work out drive times ourselves? | 159,000 real roads, speeds by class of road, out to 70 places with minutes on record | Yes, in 25 seconds, telling nobody. 93 in 100 agree within 10% or five minutes, with no tuning |
+| Are the minutes on record right? | The same 70 against a ruler | **Probably not.** They fit a straight line almost perfectly, which real roads never do, so they look like estimates. They are replaced, not trusted |
+| Would compass rings do? | 1,381 settlements, rings by ruler against rings by road | No. Within an hour, **one place in five lands in the wrong ring**. Places across an estuary are 20 minutes further than they look |
+| How long does the whole area take? | 130,000 squares of 250 m, each given its minutes | A tenth of a second, once the roads are worked out |
+| Do the outside sources answer? | Asked each one | Roads, names, built-up areas, heights, schools, protected places, noise and satellite: yes. Flooding is still to be tried |
 | How big is the map engine? | MapLibre 6, compressed | 410 KB, fetched only when the map is opened |
 | How good is the earlier review of places? | The rows | 73 villages and towns with minutes, notes and prices, and **no pin on any of them**. They cover the far side of the search only. The near side has to be made |
 | How full is a house's record? | The same 42 | 29 to 46 in 100 of what we ask is known. Most of the rest is about the *place*, which a map can fill in by itself. That is the largest single gain here |
@@ -121,9 +126,10 @@ minutes, 70 on a weekday morning" when they differ by ten or more.
 **How it is worked out.** Once, by our own sums, over the Ordnance Survey
 road network, out from each place that matters, with a speed for each
 class of road in and out of a built-up area, and time lost at junctions
-and in settlements. The speeds are then put right against the 71 drive
-times already on record and 20 looked up by hand. Nobody is told where
-home is. It is done again only if home moves.
+and in settlements. The speeds are then put right against 20 journeys
+looked up by hand, chosen to be awkward: across water, through a town,
+along a valley. The times already on record are no use for this (see the
+tests). Nobody is told where home is. It is done again only if home moves.
 
 ## How a house is scored
 
@@ -549,7 +555,7 @@ the owner.
 |---|---|---|
 | M1. The sums | The formula, rings, grid and wants, tried on invented houses and on past verdicts; `brain_score` to match | A better house never scores lower and a flaw never costs less further away, over 100,000 tries; at least as good on past verdicts as in the test above; each verdict shows its working |
 | M2. The files | The tool that fetches, cuts and builds the map's files, with a date and licence on each; the private store | It can be run again from nothing in under half an hour; the files refuse anyone not signed in; 40 known places come out right |
-| M3. Distance | Minutes to every square, rings, weekday morning | Within 10% or five minutes of the recorded times for nine places in ten, and of 20 looked up by hand |
+| M3. Distance | Minutes to every square, rings, weekday morning | Within 10% or five minutes for 18 of 20 journeys looked up by hand, half of them awkward ones; every place on record then has its real minutes, with the old figure kept in the note |
 | M4. The map | The tab, backgrounds, moving, the sheet, layers, the list, the invented valley | It opens in two seconds on a phone, moves at 50 pictures a second or better on a real iPhone, and works by keyboard and with VoiceOver |
 | M5. Places | Kinds of place, land, facts; the 73 pinned; the near side reviewed | Every settlement inside the limit has a kind, a pin and a date; 50 checked by eye, 45 right |
 | M6. On foot, and wants | Walks, comfort, schools, shops, stations | 20 walks looked at one by one on the satellite picture: 18 described as a person would |
@@ -580,7 +586,8 @@ account for the satellite picture.
 
 ## Where this came from
 
-Read on 1 January 2027, from summaries of each page unless it says tested.
+Read on 1 and 2 January 2027, from summaries of each page unless it says
+tested.
 Prices and terms are to be read again before M2 and M4.
 
 - Map engine: [Protomaps on PMTiles and

@@ -4,8 +4,8 @@ What is in flight. Rewritten in place, 40 lines at most.
 
 ## Version 1.2, and a pause
 
-1 January 2027. 1.2 is on `main` with the plans below. The live database
-matches it. **The owner has asked for a pause: nothing is being built.**
+2 January 2027. 1.2 is on `main` with the plans below; the live site opens
+and the live database matches. **The owner has asked for a pause: nothing is being built.**
 
 ## Next, in this order
 
@@ -13,10 +13,9 @@ matches it. **The owner has asked for a pause: nothing is being built.**
    `docs/research/README.md` says how). The owner has the files and will
    send them. Count and sort them; do not read them whole. Deliveries so
    far: none.
-2. **The area map** (`docs/MAP.md`, stage 12, M1 to M8). Begin with M1, the
-   sums. Tested before planning; what the tests said is at its top. The
-   owner's words are signal S-127, which names two saved limits that
-   disagree and must be settled first.
+2. **The area map** (`docs/MAP.md`, stage 12, M1 to M8). M1, the sums,
+   first. What was tested is at its top. The owner's words are S-127: two
+   saved limits disagree, and M3 replaces the recorded drive minutes.
 3. **Finish the audit** (`docs/AUDIT.md`), the edge cases, then take away.
 4. **Ada**, talking to it (stages 16 to 22).
 
